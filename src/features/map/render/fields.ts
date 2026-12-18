@@ -83,6 +83,30 @@ export function distanceField(inside: Uint8Array, w: number, h: number): Float32
 }
 
 /**
+ * `inside` (w × h) grown by `l`, `t`, `r`, `b` cells on each side, each new
+ * cell copying the nearest one of the grid: what touches the border carries on
+ * past it. For water that leaves the map, so the map's edge is not a shore.
+ */
+export function extendEdges(
+  inside: Uint8Array,
+  w: number,
+  h: number,
+  pad: { l: number; t: number; r: number; b: number },
+): { inside: Uint8Array; w: number; h: number } {
+  const W = w + pad.l + pad.r
+  const H = h + pad.t + pad.b
+  const out = new Uint8Array(W * H)
+  for (let y = 0; y < H; y++) {
+    const iy = Math.min(h - 1, Math.max(0, y - pad.t))
+    for (let x = 0; x < W; x++) {
+      const ix = Math.min(w - 1, Math.max(0, x - pad.l))
+      out[y * W + x] = inside[iy * w + ix]
+    }
+  }
+  return { inside: out, w: W, h: H }
+}
+
+/**
  * Closed contours where `field` (w × h samples at cell centers, row-major)
  * crosses `level`, as polylines in cell units (a sample at (x + 0.5, y + 0.5)).
  * Outside the grid counts as below the level, so every contour closes.

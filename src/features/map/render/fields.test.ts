@@ -3,6 +3,7 @@ import {
   caveJitter,
   clipOutside,
   distanceField,
+  extendEdges,
   holeLoops,
   isoContours,
   rampAt,
@@ -24,6 +25,18 @@ describe("raster fields", () => {
     expect(d[1 * 9 + 1]).toBe(1)
     // The center is 4 cells from the outside on every side.
     expect(d[4 * 9 + 4]).toBe(4)
+  })
+
+  it("carries what touches the border on past it", () => {
+    // Water filling the left half, cut by the grid's left edge.
+    const grown = extendEdges(rect(6, 4, 0, 0, 3, 4), 6, 4, { l: 5, t: 0, r: 0, b: 0 })
+    expect(grown.w).toBe(11)
+    expect(grown.h).toBe(4)
+    const d = distanceField(grown.inside, grown.w, grown.h)
+    // The old edge column is now well inside, not on a shore.
+    expect(d[1 * 11 + 5]).toBeGreaterThan(1)
+    // The real shore, on the right, keeps its distance.
+    expect(d[1 * 11 + 7]).toBe(1)
   })
 
   it("traces closed iso-contours, one per region and hole", () => {

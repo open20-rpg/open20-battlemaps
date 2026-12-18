@@ -28,6 +28,7 @@ import {
   caveJitter,
   clipOutside,
   distanceField,
+  extendEdges,
   holeLoops,
   isoContours,
   rampAt,
@@ -422,7 +423,22 @@ function waterComposite(
       inside[y * w + x] = pixels[((y + y0) * W + x + x0) * 4 + 3] > 0 ? 1 : 0
     }
   }
-  const dist = distanceField(inside, w, h)
+  // Water that reaches the map's edge carries on past it: grow it there before
+  // measuring, so the edge gets no shallow band and no ripples, as if the
+  // water went on (it is cut by the map, not ended by it).
+  const reach = Math.ceil((Math.max(ramp[ramp.length - 1].d, ...WATER_RIPPLE_ROWS) + 1) * res)
+  const pad = {
+    l: x0 === 0 ? reach : 0,
+    t: y0 === 0 ? reach : 0,
+    r: x1 === W - 1 ? reach : 0,
+    b: y1 === H - 1 ? reach : 0,
+  }
+  const grown = extendEdges(inside, w, h, pad)
+  const grownDist = distanceField(grown.inside, grown.w, grown.h)
+  const dist = new Float32Array(w * h)
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) dist[y * w + x] = grownDist[(y + pad.t) * grown.w + x + pad.l]
+  }
 
   // The body: each pixel its ring color, clipped to the exact polygons.
   const colorAt = (tiles: number) => {
@@ -475,10 +491,10 @@ function waterComposite(
     // The ripples: the shore offset inward with round corners (the distance
     // field's iso-lines), in map space.
     WATER_RIPPLE_ROWS.forEach((inset, row) => {
-      const loops = isoContours(dist, w, h, inset * res).map((loop) =>
+      const loops = isoContours(grownDist, grown.w, grown.h, inset * res).map((loop) =>
         simplifyLoop(loop, 0.35).map((p) => ({
-          x: map.width - (p.x + x0) / res,
-          y: (p.y + y0) / res,
+          x: map.width - (p.x + x0 - pad.l) / res,
+          y: (p.y + y0 - pad.t) / res,
         })),
       )
       const tint = paperTint(colorAt(inset), WATER_RIPPLE_TINT)
