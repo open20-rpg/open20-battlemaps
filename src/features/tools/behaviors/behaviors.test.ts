@@ -520,6 +520,48 @@ describe("painting", () => {
     expect(dig.strokes?.[0].radius).toBe(0.5)
   })
 
+  it("Water's Libre outline can be drawn freehand and comes out rounded with Suavizar", () => {
+    setParams("water", { shape: "path", smooth: false })
+    down("water", 2, 2)
+    const ring = Array.from({ length: 24 }, (_, i) => {
+      const a = (i / 24) * Math.PI * 2
+      return [6 + 4 * Math.cos(a + Math.PI), 6 + 4 * Math.sin(a + Math.PI)] as const
+    })
+    for (const [x, y] of ring) move("water", x, y)
+    up("water", 2, 6)
+    const raw = entities().find((e) => e.toolId === "water")
+    expect(raw).toMatchObject({ closed: true })
+    expect(raw?.points?.length).toBeGreaterThan(20)
+    setParams("water", { shape: "path", smooth: true })
+    down("water", 20, 2)
+    move("water", 26, 2)
+    move("water", 26, 8)
+    move("water", 20, 8)
+    up("water", 20, 8)
+    const smooth = entities().filter((e) => e.toolId === "water")[1]
+    // four corners in, many rounded points out, none outside the drawn box
+    expect(smooth?.points?.length).toBeGreaterThan(8)
+    for (const p of smooth?.points ?? []) {
+      expect(p.x).toBeGreaterThanOrEqual(20)
+      expect(p.x).toBeLessThanOrEqual(26)
+    }
+  })
+
+  it("Water's Libre outline still takes clicked vertices", () => {
+    setParams("water", { shape: "path", smooth: false })
+    for (const [x, y] of [
+      [1, 1],
+      [5, 1],
+      [5, 5],
+    ] as const) {
+      down("water", x, y)
+      up("water", x, y)
+      move("water", x, y, { buttons: 0 })
+    }
+    act("water", (b, c) => b.onDoubleClick?.(c, at(1, 5)))
+    expect(entities().find((e) => e.toolId === "water")?.points?.length).toBeGreaterThanOrEqual(3)
+  })
+
   it("Water rectangles become closed polygon bodies", () => {
     setParams("water", { shape: "rectangle" })
     down("water", 1, 1)

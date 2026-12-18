@@ -21,6 +21,7 @@ import {
 } from "../../map/model/geometry"
 import { insertVertexPatches, vertexPatches } from "../../map/model/links"
 import { ellipseSides } from "../../map/render/waterGeometry"
+import { smoothPath } from "../../map/render/lineGeometry"
 import { type MapEntity, type Vec2 } from "../../map/model/types"
 import { newId } from "../../map/model/geometry"
 import { tileSizeForZoom } from "../../map/render/viewport"
@@ -141,7 +142,16 @@ export interface PolylineOptions {
    * drawn (pending points plus the hovered one).
    */
   preview?: (ctx: ToolCtx, points: Vec2[]) => MapEntity[]
+  /**
+   * Dragging from the first point draws the outline freehand (a point every
+   * few pixels, unsnapped) and releasing finishes it; clicks still add vertices.
+   */
+  freehand?: boolean
 }
+
+/** Least screen distance (px) between freehand points, and the drag that starts freehand. */
+const FREEHAND_STEP_PX = 5
+const FREEHAND_START_PX = 6
 
 /** Draft ghosts for a preview function, when there are enough points to build anything. */
 function ghosts(
@@ -167,7 +177,13 @@ export function polylineController(
 ): Required<
   Pick<
     ToolBehavior,
-    "onPointerDown" | "onPointerMove" | "onDoubleClick" | "onKeyDown" | "onDeactivate" | "onWheel"
+    | "onPointerDown"
+    | "onPointerMove"
+    | "onPointerUp"
+    | "onDoubleClick"
+    | "onKeyDown"
+    | "onDeactivate"
+    | "onWheel"
   >
 > {
   let points: Vec2[] = []
@@ -176,6 +192,9 @@ export function polylineController(
   let hover: Vec2 | null = null
   let arcHover = false
   let arcSegments: number = ARC_SEGMENTS.default
+  /** Where a possible freehand drag started (button down on the first point). */
+  let freeStart: Vec2 | null = null
+  let free = false
   /** The points a click at `p` adds: `p`, or (arc) the arc to it. */
   const toward = (p: Vec2, arc: boolean): Vec2[] =>
     arc && points.length > 0
@@ -196,6 +215,8 @@ export function polylineController(
     points = []
     added = []
     hover = null
+    freeStart = null
+    free = false
     setDraft([])
   }
   const finish = (ctx: ToolCtx, mods: FinishMods = { ctrlKey: false }) => {
@@ -220,10 +241,25 @@ export function polylineController(
         finish(ctx, e)
         return
       }
+      if (opts.freehand && points.length === 0 && e.button === 0) freeStart = { x: e.x, y: e.y }
       push(toward(p, e.shiftKey))
       show(ctx)
     },
     onPointerMove: (ctx, e) => {
+      if (freeStart && (e.buttons & 1) !== 0) {
+        const raw = { x: e.x, y: e.y }
+        if (!free && dist(raw, freeStart) > screenTiles(FREEHAND_START_PX)) {
+          free = true
+          points = [freeStart]
+          added = [1]
+        }
+        if (free) {
+          if (dist(raw, points[points.length - 1]) >= screenTiles(FREEHAND_STEP_PX)) push([raw])
+          hover = null
+          show(ctx)
+          return
+        }
+      }
       hover = ctx.snap(e, opts.step ?? 1)
       arcHover = e.shiftKey
       if (points.length > 0) show(ctx)
@@ -234,6 +270,12 @@ export function polylineController(
       arcHover = true
       show(ctx)
       return true
+    },
+    onPointerUp: (ctx, e) => {
+      const drawn = free
+      freeStart = null
+      free = false
+      if (drawn) finish(ctx, e)
     },
     onDoubleClick: (ctx, e) => finish(ctx, e),
     onKeyDown: (ctx, e) => {
@@ -253,6 +295,18 @@ export function polylineController(
 
 // -- shapes ------------------------------------------------------------------
 
+/**
+ * A closed outline with its corners rounded (Suavizar): a freehand outline is
+ * thinned first (a point every half tile at least), so its hand tremor goes too.
+ */
+export function smoothOutline(points: readonly Vec2[]): Vec2[] {
+  const thin: Vec2[] = []
+  for (const p of points)
+    if (thin.length === 0 || dist(p, thin[thin.length - 1]) >= 0.5) thin.push(p)
+  if (thin.length < 3) return [...points]
+  return smoothPath(thin, 1, true)
+}
+
 /** Polygon for a dragged shape (rectangle/ellipse) between two corners. */
 export function shapePolygon(shape: Shape | null, a: Vec2, b: Vec2): Vec2[] {
   // Ellipses get a number of sides that depends on their size.
@@ -268,6 +322,8 @@ export function shapeController(
   commit: (ctx: ToolCtx, polygon: Vec2[]) => void,
   /** Entities `commit` would create from the polygon (live preview while dragging). */
   preview?: (ctx: ToolCtx, polygon: Vec2[]) => MapEntity[],
+  /** Whether a "path" outline (clicked or freehand) is rounded before it's committed. */
+  smooth?: (ctx: ToolCtx) => boolean,
 ): Required<
   Pick<
     ToolBehavior,
@@ -280,7 +336,13 @@ export function shapeController(
     | "onWheel"
   >
 > {
-  const poly = polylineController({ minPoints: 3, closed: true, commit, preview })
+  const poly = polylineController({
+    minPoints: 3,
+    closed: true,
+    freehand: true,
+    commit: (ctx, pts) => commit(ctx, smooth?.(ctx) ? smoothOutline(pts) : pts),
+    preview,
+  })
   let start: Vec2 | null = null
   let current: Vec2 | null = null
   const shapeOf = (ctx: ToolCtx) => (ctx.params.shape as Shape | null) ?? "rectangle"
@@ -308,8 +370,9 @@ export function shapeController(
       current = ctx.snap(e)
       show(ctx)
     },
-    onPointerUp: (ctx) => {
-      if (shapeOf(ctx) === "path" || !start || !current) return
+    onPointerUp: (ctx, e) => {
+      if (shapeOf(ctx) === "path") return poly.onPointerUp(ctx, e)
+      if (!start || !current) return
       const a = start
       const b = current
       start = current = null

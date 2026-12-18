@@ -97,16 +97,19 @@ export function createWaterBehavior(): ToolBehavior {
     params,
   })
   // Alt (invert) draws a shape that cuts the water away instead.
-  const shape = shapeController((ctx, polygon: Vec2[]) =>
-    addEntities([
-      makeEntity(ctx, {
-        layer: 0,
-        points: polygon,
-        closed: true,
-        position: polygon[0],
-        params: { ...params(ctx), ...(erasing(ctx) ? { erase: true } : {}) },
-      }),
-    ]),
+  const shape = shapeController(
+    (ctx, polygon: Vec2[]) =>
+      addEntities([
+        makeEntity(ctx, {
+          layer: 0,
+          points: polygon,
+          closed: true,
+          position: polygon[0],
+          params: { ...params(ctx), ...(erasing(ctx) ? { erase: true } : {}) },
+        }),
+      ]),
+    undefined,
+    (ctx) => ctx.params.smooth === true,
   )
   const pick = (ctx: ToolCtx): ToolBehavior =>
     ((ctx.params.shape as Shape | null) ?? "brush") === "brush" ? brush : shape

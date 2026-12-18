@@ -500,6 +500,8 @@ export const TOOL_TREE: ToolNode[] = [
           shape("brush", true),
           // The five stamp sizes (cells.ts).
           brushSize(0, 4, 1, 1),
+          // Rounds the corners of a "Libre" outline (clicked or drawn freehand).
+          switchParam("smooth", "tools.smooth", false),
           customColor("deepColor", "tools.deepColor", "#3aa19a", WATER_PRESETS),
           customColor("shallowColor", "tools.shallowColor", "#8bceb0", WATER_PRESETS),
           sliderParam("blendDistance", "tools.blendDistance", 0.5, 4, 0.1, 1.5),
