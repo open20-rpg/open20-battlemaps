@@ -5,12 +5,13 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 use std::fs;
 use std::sync::Arc;
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager};
 
 use super::library::LibraryState;
 use super::recolor::strip_trailing_commas;
 use super::registry::{pack_dir, read_registry};
+use super::translations::{fold, language_code, pack_translations};
 
 /// Tag name -> pack-relative texture paths.
 pub(crate) type TagMap = HashMap<String, HashSet<String>>;
@@ -109,14 +110,44 @@ fn pack_names(app: &AppHandle, pack_id: &str, category: &str) -> Arc<Vec<String>
     names
 }
 
-/// Tag names available for `category` across every enabled pack.
-pub(crate) fn tags_for_category(app: &AppHandle, category: &str) -> Vec<String> {
+/// A tag and how it's shown.
+#[derive(Debug, PartialEq, Eq, Serialize)]
+pub struct TagLabel {
+    /// Its name in the packs: what searches filter by.
+    tag: String,
+    /// The same in the interface's language, if a pack translates it.
+    label: String,
+}
+
+/// Tags available for `category` across every enabled pack, in the order of
+/// their labels.
+pub(crate) fn tags_for_category(app: &AppHandle, category: &str, language: &str) -> Vec<TagLabel> {
+    let code = language_code(language).unwrap_or_default();
     let reg = read_registry(app);
-    let mut out = BTreeSet::new();
+    let mut names = BTreeSet::new();
+    let mut labels = HashMap::new();
     for (id, _) in reg.iter().filter(|(_, r)| r.enabled) {
-        out.extend(pack_names(app, id, category).iter().cloned());
+        let translations = pack_translations(app, id, &code);
+        for name in pack_names(app, id, category).iter() {
+            if let Some(label) = translations.tags.get(name) {
+                labels.insert(name.clone(), label.clone());
+            }
+            names.insert(name.clone());
+        }
     }
-    out.into_iter().collect()
+    label_tags(names, &labels)
+}
+
+fn label_tags(names: BTreeSet<String>, labels: &HashMap<String, String>) -> Vec<TagLabel> {
+    let mut out: Vec<TagLabel> = names
+        .into_iter()
+        .map(|tag| TagLabel {
+            label: labels.get(&tag).unwrap_or(&tag).clone(),
+            tag,
+        })
+        .collect();
+    out.sort_by_cached_key(|t| fold(&t.label));
+    out
 }
 
 /// Read every enabled pack's tags (and colorable set) in the background, so
@@ -162,6 +193,21 @@ mod tests {
         assert_eq!(names_for_category([&tags], "objects"), vec!["Furniture"]);
         assert_eq!(names_for_category([&tags], "terrain"), vec!["Ground"]);
         assert!(names_for_category([&tags], "walls").is_empty());
+    }
+
+    #[test]
+    fn tags_are_labelled_and_sorted_in_the_language() {
+        let names = BTreeSet::from(["Trees".to_string(), "Wood".into(), "Bones".into()]);
+        let labels = HashMap::from([("Trees".to_string(), "Árboles".to_string())]);
+        let out = label_tags(names, &labels);
+        let shown: Vec<_> = out
+            .iter()
+            .map(|t| (t.tag.as_str(), t.label.as_str()))
+            .collect();
+        assert_eq!(
+            shown,
+            [("Trees", "Árboles"), ("Bones", "Bones"), ("Wood", "Wood")]
+        );
     }
 
     #[test]

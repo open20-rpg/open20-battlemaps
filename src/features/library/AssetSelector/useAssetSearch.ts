@@ -57,7 +57,8 @@ export function useAssetSearch({
   scrollRef,
   initialQuery = "",
 }: UseAssetSearchOptions) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const { language } = i18n
 
   const [queryInput, setQueryInput] = useState(initialQuery)
   // What a fresh search looks for: the suggestion, until the category changes.
@@ -111,7 +112,7 @@ export function useAssetSearch({
    * last one that finished until it lands; a search typed by the user is
    * pending meanwhile too.
    */
-  const searchKey = [browserKey, category, packId, tag, idsKey, libraryRev].join("\u0000")
+  const searchKey = [browserKey, category, packId, tag, idsKey, libraryRev, language].join("\u0000")
   const [settledKey, setSettledKey] = useState<string | null>(null)
   const [userPending, setUserPending] = useState(false)
 
@@ -132,6 +133,7 @@ export function useAssetSearch({
           packId,
           tag,
           ids: idsKey === null ? undefined : idsKey ? idsKey.split("\n") : [],
+          language,
         })
           .then((res) => {
             if (mine !== gen.current) return
@@ -151,7 +153,7 @@ export function useAssetSearch({
           }),
       )
     },
-    [browserKey, category, packId, tag, idsKey, t, scrollRef, searchKey],
+    [browserKey, category, packId, tag, idsKey, language, t, scrollRef, searchKey],
   )
 
   /** A search the user asked for (typed, cleared): shows as loading until done. */

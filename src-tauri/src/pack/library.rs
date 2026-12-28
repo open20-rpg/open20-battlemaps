@@ -17,6 +17,7 @@ use tauri::{AppHandle, Manager};
 use super::assetdefs::{def_for, pack_asset_defs};
 use super::recolor::{pack_colorable_set, ColorCfg};
 use super::registry::{pack_dir, read_registry};
+use super::translations::{fold, language_code, pack_translations, Translations};
 use super::Result;
 
 /// One indexed asset (kept lightweight; the thumbnail path is derived on demand).
@@ -24,8 +25,11 @@ use super::Result;
 struct CacheItem {
     rel_path: String,
     name: String,
-    /// The words of its name, lowercase ("Table_Round_Wood" → table, round, wood).
+    /// The words of its name, folded ("Table_Round_Wood" → table, round, wood).
     words: Vec<String>,
+    /// The words of the pack's own name when `name` is a translation: they
+    /// still find it, after what matches in the interface's language.
+    own_words: Vec<String>,
     /// The words of the folders it sits in, below its category (weaker matches).
     folder_words: Vec<String>,
 }
@@ -63,7 +67,7 @@ pub struct LibrarySearch {
 /// Session-scoped library caches. Cleared when packs change.
 #[derive(Default)]
 pub struct LibraryState {
-    /// key = "<packId>/<category>" -> indexed items for that pack folder.
+    /// key = "<packId>/<category>/<language>" -> indexed items for that pack folder.
     indexes: Mutex<HashMap<String, Arc<Vec<CacheItem>>>>,
     /// Cached search results per browser instance (caller-provided key), served
     /// in windows. Keyed so multiple asset browsers can be open at once (e.g.
@@ -77,6 +81,8 @@ pub struct LibraryState {
     pub(crate) tags: Mutex<HashMap<String, Arc<super::tags::TagMap>>>,
     /// "packId/category" -> that pack's tag names for the category, sorted.
     pub(crate) tag_names: Mutex<HashMap<String, Arc<Vec<String>>>>,
+    /// "packId/language" -> what that pack translates (see `translations.rs`).
+    pub(crate) translations: Mutex<HashMap<String, Arc<Translations>>>,
     /// packId -> tileset/wall definitions (see `assetdefs.rs`).
     pub(crate) defs: Mutex<HashMap<String, Arc<super::assetdefs::AssetDefs>>>,
 }
@@ -104,6 +110,9 @@ pub(crate) fn clear_library(app: &AppHandle) {
     };
     if let Ok(mut d) = state.defs.lock() {
         d.clear();
+    };
+    if let Ok(mut t) = state.translations.lock() {
+        t.clear();
     };
     // Packs changed: read the new set's tags ahead of the Tags tab.
     super::tags::prewarm(app);
@@ -164,8 +173,13 @@ fn extra_folders(category: &str) -> &'static [&'static str] {
 }
 
 /// Walk `textures/<category>` of a pack (and its [`extra_folders`]) and
-/// collect its files.
-fn build_category_index(app: &AppHandle, pack_id: &str, category: &str) -> Vec<CacheItem> {
+/// collect its files, named in the translations' language.
+fn build_category_index(
+    app: &AppHandle,
+    pack_id: &str,
+    category: &str,
+    translations: &Translations,
+) -> Vec<CacheItem> {
     let Ok(dir) = pack_dir(app, pack_id) else {
         return Vec::new();
     };
@@ -210,19 +224,30 @@ fn build_category_index(app: &AppHandle, pack_id: &str, category: &str) -> Vec<C
                 .unwrap_or(&path)
                 .to_string_lossy()
                 .replace('\\', "/");
-            let words = split_words(&name);
             // Folders below textures/<category>/ (the file name itself excluded).
             let folder_words = rel
                 .split('/')
                 .skip(2)
                 .collect::<Vec<_>>()
                 .split_last()
-                .map(|(_, dirs)| dirs.iter().flat_map(|d| split_words(d)).collect())
+                .map(|(_, dirs)| {
+                    // Folders are often tags too: translated as those.
+                    dirs.iter()
+                        .flat_map(|d| [Some(*d), translations.tags.get(*d).map(String::as_str)])
+                        .flatten()
+                        .flat_map(split_words)
+                        .collect()
+                })
                 .unwrap_or_default();
+            let translated = translations.asset(category, &name).map(str::to_string);
             out.push(CacheItem {
                 rel_path: rel,
-                name,
-                words,
+                own_words: translated
+                    .as_ref()
+                    .map(|_| split_words(&name))
+                    .unwrap_or_default(),
+                words: split_words(translated.as_deref().unwrap_or(&name)),
+                name: translated.unwrap_or(name),
                 folder_words,
             });
         }
@@ -266,7 +291,8 @@ pub(crate) fn packs_with_category(app: &AppHandle, category: &str) -> Vec<String
 }
 
 /// The words of a name or a query: split on anything that isn't a letter or a
-/// digit (underscores, spaces, dashes) and at camelCase humps, lowercase.
+/// digit (underscores, spaces, dashes) and at camelCase humps, lowercase and
+/// without accents.
 fn split_words(s: &str) -> Vec<String> {
     let mut out = Vec::new();
     let mut cur = String::new();
@@ -283,12 +309,37 @@ fn split_words(s: &str) -> Vec<String> {
             out.push(std::mem::take(&mut cur));
         }
         prev_lower = c.is_lowercase();
-        cur.extend(c.to_lowercase());
+        cur.push(c);
     }
     if !cur.is_empty() {
         out.push(cur);
     }
-    out
+    out.iter().map(|w| fold(w)).collect()
+}
+
+/// Words that say nothing on their own in a query ("mesa de madera" also means
+/// a "Mesa redonda, madera"): left out of it, by language.
+fn fillers(language: &str) -> &'static [&'static str] {
+    match language {
+        "es" => &["de", "del", "con", "y", "el", "la", "los", "las"],
+        _ => &[],
+    }
+}
+
+/// The words a query looks for. One of just fillers looks for them: it's
+/// likely the beginning of a word being typed.
+fn query_words(query: &str, language: &str) -> Vec<String> {
+    let words = split_words(query);
+    let telling: Vec<String> = words
+        .iter()
+        .filter(|w| !fillers(language).contains(&w.as_str()))
+        .cloned()
+        .collect();
+    if telling.is_empty() {
+        words
+    } else {
+        telling
+    }
 }
 
 /// A word without its plural ending ("tables" → "table", "boxes" → "box").
@@ -299,6 +350,17 @@ fn singular(w: &str) -> &str {
         .unwrap_or(w)
 }
 
+/// Whether two words are the same but for their plural, in English or in
+/// Spanish ("barriles" → "barril", "cruces" → "cruz").
+fn same_noun(a: &str, b: &str) -> bool {
+    let plural_of = |p: &str, s: &str| {
+        p.strip_suffix("es").is_some_and(|stem| {
+            stem == s || (stem.ends_with('c') && s.strip_suffix('z') == stem.strip_suffix('c'))
+        })
+    };
+    singular(a) == singular(b) || plural_of(a, b) || plural_of(b, a)
+}
+
 /// How well one typed word matches one word of a name (lower is better):
 /// the same word, the same in singular/plural, its beginning, or (3+ letters)
 /// anywhere inside it.
@@ -306,7 +368,7 @@ fn word_score(word: &str, typed: &str) -> Option<u32> {
     if word == typed {
         return Some(0);
     }
-    if singular(word) == singular(typed) {
+    if same_noun(word, typed) {
         return Some(1);
     }
     if word.starts_with(typed) {
@@ -327,11 +389,26 @@ fn rank(item: &CacheItem, typed: &[String]) -> Option<u32> {
     if typed.is_empty() {
         return Some(0);
     }
+    rank_words(&item.words, &item.folder_words, typed).or_else(|| {
+        // Not in the shown language: only by whole words or how they begin,
+        // since "pan" shouldn't bring every "Panel Door" along.
+        let known = typed.iter().all(|t| {
+            let begins = |w: &String| word_score(w, t).is_some_and(|s| s <= 2);
+            item.own_words.iter().any(begins)
+        });
+        let score = known.then(|| rank_words(&item.own_words, &[], typed))??;
+        Some(OWN_NAME_RANK + score)
+    })
+}
+
+/// Added to what's found by the pack's own name: after every other match.
+const OWN_NAME_RANK: u32 = 1_000_000;
+
+fn rank_words(words: &[String], folder_words: &[String], typed: &[String]) -> Option<u32> {
     let mut total = 0u32;
     let mut last_pos: Option<usize> = None;
     for t in typed {
-        let in_name = item
-            .words
+        let in_name = words
             .iter()
             .enumerate()
             .filter_map(|(i, w)| word_score(w, t).map(|s| (s * 10 + i.min(9) as u32, i)))
@@ -344,8 +421,7 @@ fn rank(item: &CacheItem, typed: &[String]) -> Option<u32> {
                 last_pos = Some(i);
                 s
             }
-            None => item
-                .folder_words
+            None => folder_words
                 .iter()
                 .filter_map(|w| word_score(w, t))
                 .min()
@@ -353,7 +429,7 @@ fn rank(item: &CacheItem, typed: &[String]) -> Option<u32> {
         };
         total += score;
     }
-    Some(total * 100 + item.words.len().min(99) as u32)
+    Some(total * 100 + words.len().min(99) as u32)
 }
 
 /// What a library search matches. Deserialized straight from the frontend
@@ -369,6 +445,10 @@ pub struct SearchFilter {
     pub tag: Option<String>,
     /// Only these asset ids (Library "Used" tab).
     pub ids: Option<HashSet<String>>,
+    /// The interface's language: names come (and are searched) in it where
+    /// the packs are translated.
+    #[serde(default)]
+    pub language: String,
 }
 
 /// Run a library search over all enabled packs and cache the results.
@@ -392,17 +472,23 @@ pub(crate) fn search(
         .collect();
     enabled.sort();
 
-    let typed = split_words(&filter.query);
+    let language = language_code(&filter.language).unwrap_or_default();
+    let typed = query_words(&filter.query, &language);
     let mut results: Vec<(u32, LibItemLite)> = Vec::new();
 
     for pack_id in &enabled {
-        let key = format!("{pack_id}/{category}");
+        let key = format!("{pack_id}/{category}/{language}");
         let index = {
             let mut idx = state.indexes.lock().unwrap();
             if let Some(existing) = idx.get(&key) {
                 existing.clone()
             } else {
-                let built = Arc::new(build_category_index(app, pack_id, category));
+                let built = Arc::new(build_category_index(
+                    app,
+                    pack_id,
+                    category,
+                    &pack_translations(app, pack_id, &language),
+                ));
                 idx.insert(key, built.clone());
                 built
             }
@@ -441,7 +527,7 @@ pub(crate) fn search(
     }
 
     // Best matches first; ties (and an empty search) in name order.
-    results.sort_by_cached_key(|(score, a)| (*score, a.name.to_lowercase()));
+    results.sort_by_cached_key(|(score, a)| (*score, fold(&a.name)));
     let results: Vec<LibItemLite> = results.into_iter().map(|(_, a)| a).collect();
     let total = results.len();
     state.results.lock().unwrap().insert(key, results);
@@ -723,9 +809,45 @@ mod tests {
         CacheItem {
             rel_path: rel.into(),
             words: split_words(&name),
+            own_words: Vec::new(),
             name,
             folder_words,
         }
+    }
+
+    fn translated(rel: &str, name: &str) -> CacheItem {
+        let own = item(rel);
+        CacheItem {
+            words: split_words(name),
+            own_words: own.words,
+            name: name.into(),
+            ..own
+        }
+    }
+
+    #[test]
+    fn translated_assets_are_found_in_both_languages() {
+        let table = translated("textures/objects/Round Table.webp", "Mesa redonda");
+        let tree = translated("textures/objects/Barrel Tree.webp", "Árbol de barriles");
+        let q = |i: &CacheItem, s: &str| rank(i, &query_words(s, "es"));
+        assert!(q(&table, "mesas").is_some());
+        assert!(q(&table, "la mesa redonda").is_some());
+        assert!(q(&tree, "arbol").is_some());
+        assert!(q(&tree, "barril").is_some());
+        // By its own name too, after anything found in the shown one.
+        assert!(q(&table, "round table") > q(&tree, "barril"));
+        assert!(q(&table, "able").is_none());
+        assert!(q(&table, "mesa table").is_none());
+    }
+
+    #[test]
+    fn spanish_plurals_and_fillers() {
+        assert!(same_noun("cruces", "cruz"));
+        assert!(same_noun("barril", "barriles"));
+        assert!(!same_noun("mesa", "mes"));
+        assert_eq!(query_words("mesa de madera", "es"), ["mesa", "madera"]);
+        assert_eq!(query_words("la", "es"), ["la"]);
+        assert_eq!(query_words("la mesa", "en"), ["la", "mesa"]);
     }
 
     #[test]

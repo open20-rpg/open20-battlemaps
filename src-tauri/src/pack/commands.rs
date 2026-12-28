@@ -17,6 +17,7 @@ use super::recipes::{self, Measure, RecipeFile};
 use super::registry::{
     build_installed, pack_dir, packs_root, read_registry, update_registry, InstalledPack,
 };
+use super::tags::TagLabel;
 use super::userpack::{
     self, AssetEdit, EditResult, ImportItem, ImportPreview, ImportReport, PackMeta, UserAssetInfo,
     UserPackInfo,
@@ -311,10 +312,16 @@ pub fn release_library_search(app: AppHandle, key: String) {
 
 /// Tag names available for a category across enabled packs (Library Tags tab).
 #[tauri::command]
-pub async fn library_tags(app: AppHandle, category: String) -> Result<Vec<String>> {
-    tauri::async_runtime::spawn_blocking(move || super::tags::tags_for_category(&app, &category))
-        .await
-        .map_err(|e| PackError::Other(e.to_string()))
+pub async fn library_tags(
+    app: AppHandle,
+    category: String,
+    language: String,
+) -> Result<Vec<TagLabel>> {
+    tauri::async_runtime::spawn_blocking(move || {
+        super::tags::tags_for_category(&app, &category, &language)
+    })
+    .await
+    .map_err(|e| PackError::Other(e.to_string()))
 }
 
 /// Library thumbnails of placed asset ids (None when missing).
