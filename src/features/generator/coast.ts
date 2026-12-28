@@ -137,17 +137,19 @@ export function makeCoast(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft {
   const coast = island
     ? null
     : crossing(
-        { x: -BEYOND, y: h * dice.range(0.52, 0.62) + (bay ? h * 0.14 : 0) },
-        { x: w + BEYOND, y: h * dice.range(0.52, 0.62) + (bay ? h * 0.14 : 0) },
+        { x: -BEYOND, y: h * (bay ? dice.range(0.66, 0.76) : dice.range(0.6, 0.69)) },
+        { x: w + BEYOND, y: h * (bay ? dice.range(0.66, 0.76) : dice.range(0.6, 0.69)) },
         1.8,
         dice,
         bay
           ? [
-              { x: w * 0.24, y: h * 0.62 },
-              { x: w * 0.5, y: h * dice.range(0.36, 0.42) },
-              { x: w * 0.76, y: h * 0.62 },
+              { x: w * 0.2, y: h * 0.64 },
+              { x: w * 0.31, y: h * 0.47 },
+              { x: w * 0.5, y: h * dice.range(0.36, 0.41) },
+              { x: w * 0.69, y: h * 0.47 },
+              { x: w * 0.8, y: h * 0.64 },
             ]
-          : [{ x: w * 0.5, y: h * dice.range(0.52, 0.6) }],
+          : [{ x: w * 0.5, y: h * dice.range(0.6, 0.67) }],
       )
   const own = dice.fork("island")
   const land = island

@@ -1,6 +1,7 @@
+import { pointInPolygon } from "../map/model/geometry"
 import { type Vec2 } from "../map/model/types"
 import { type PropValues } from "../rooms/recipe"
-import { rectPoints, type Rect } from "../rooms/shapes"
+import { type Rect } from "../rooms/shapes"
 import { Canvas, smooth, type GeneratorKit } from "./canvas"
 import { LEVEL, type MapDraft } from "./dungeon"
 import { distanceField } from "./field"
@@ -132,6 +133,7 @@ const SIZES: Record<string, { yard: [number, number]; keep: [number, number]; wi
   huge: { yard: [60, 54], keep: [14, 16], wings: 2 },
 }
 const WALK = 2.4
+const WING = 8
 const TOWER = 8
 
 export function makeCastle(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft {
@@ -142,47 +144,64 @@ export function makeCastle(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft {
   const dice = rng.fork("layout")
   const moat = picks.moat === "yes"
   const rim = moat ? 11 : 7
-  const outer = { w: s.yard[0] + 2 * WALK, h: s.yard[1] + 2 * WALK }
+  const keepBox = { w: s.keep[0] + s.wings * WING, h: s.keep[1] }
+  // The back corners cut: the keep stands further in, where it fits between them.
+  const cut = picks.shape === "angled" ? Math.round(s.yard[0] * dice.range(0.24, 0.31)) : 0
+  const set = Math.max(1.6, (keepBox.w + 3 - (s.yard[0] - 2 * cut)) / 2)
+  const size = { w: s.yard[0], h: s.yard[1] + Math.round(set - 1.6) }
+  const outer = { w: size.w + 2 * WALK, h: size.h + 2 * WALK }
   const w = Math.max(o.custom?.width ?? 0, Math.ceil(outer.w + 2 * rim))
   const h = Math.max(o.custom?.height ?? 0, Math.ceil(outer.h + 2 * rim))
   const c = new Canvas(w, h, rng, kit, LEVEL)
   // The middle line of the walk, where towers stand at its corners.
   const ring: Rect = {
-    x: (w - s.yard[0]) / 2 - WALK / 2,
-    y: (h - s.yard[1]) / 2 - WALK / 2,
-    w: s.yard[0] + WALK,
-    h: s.yard[1] + WALK,
+    x: (w - size.w) / 2 - WALK / 2,
+    y: (h - size.h) / 2 - WALK / 2,
+    w: size.w + WALK,
+    h: size.h + WALK,
   }
-  const yard: Rect = { x: (w - s.yard[0]) / 2, y: (h - s.yard[1]) / 2, w: s.yard[0], h: s.yard[1] }
+  const yard: Rect = { x: (w - size.w) / 2, y: (h - size.h) / 2, ...size }
+  const walls = cutCorners(ring, cut)
   const gate = { x: w / 2, y: ring.y + ring.h }
-  const inYard = (x: number, y: number) =>
-    x > yard.x - 1 && y > yard.y - 1 && x < yard.x + yard.w + 1 && y < yard.y + yard.h + 1
+  const inYard = (x: number, y: number) => pointInPolygon({ x, y }, walls)
   layGround(c, b)
   const patchy = c.noise("yard", 3)
   c.paint(t.yard, (x, y) => (inYard(x, y) ? 1 : 0))
-  const keepBox = {
-    w: s.keep[0] + s.wings * 8,
-    h: s.keep[1],
-  }
   const keepAt = {
     x: Math.round(w / 2 - keepBox.w / 2),
-    y: yard.y + 1.6,
+    y: yard.y + set,
   }
-  const door = { x: keepAt.x + (s.wings === 2 ? 8 : 0) + s.keep[0] / 2, y: keepAt.y + s.keep[1] }
+  const door = { x: keepAt.x + (s.wings === 2 ? WING : 0) + s.keep[0] / 2, y: keepAt.y + s.keep[1] }
   const way = [
     { x: gate.x, y: h + 3 },
     { x: gate.x, y: gate.y - 5 },
     { x: door.x, y: door.y + 0.4 },
   ]
-  if (moat) dig(c, b, ring, gate, dice)
+  if (moat) dig(c, b, walls, gate, dice)
   c.paint(t.paving, (x, y) => (inYard(x, y) ? smooth(0.5, 0.66, patchy(x, y)) * 0.8 : 0))
   roads(c, { ...b, roadEdge: t.yard }, [{ line: way, width: 3 }], t.paving)
-  curtain(c, t, ring, gate, dice)
+  curtain(c, t, walls, gate, dice)
+  if (cut > 0) {
+    const { x, y } = ring
+    for (const [from, side] of [
+      [x, 1],
+      [x + ring.w, -1],
+    ]) {
+      const corner = [
+        { x: from, y },
+        { x: from + side * (cut + 2), y },
+        { x: from, y: y + cut + 2 },
+      ]
+      c.takePolygon(corner)
+    }
+  }
   if (moat)
     bridge(c, way.slice(0, 2).reverse().flatMap(split), { x: gate.x, y: gate.y + 8.1 }, 5.6, 3)
   keep(c, t, keepAt, s, door, dice)
   c.takeRect(keepAt.x - 0.8, keepAt.y - 1.8, keepBox.w + 1.6, keepBox.h + 2.8)
-  furnishYard(c, yard, keepAt.y + keepBox.h, dice)
+  // A garden in bloom has no place in the snow.
+  const open = picks.theme === "snow" ? OPEN_YARD.filter((y) => y.id !== "garden") : OPEN_YARD
+  furnishYard(c, yard, keepAt.y + keepBox.h, open, dice)
 
   const dark = picks.time !== "day"
   const stuff = CASTLE_SPRITES.slice(3, 8)
@@ -200,15 +219,26 @@ export function makeCastle(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft {
       if (dark) c.light(at, { range: 7, intensity: 0.7, color: "#ffb668" })
     }
   }
-  const off = distanceField(
-    w,
-    h,
-    (x, y) =>
-      x > ring.x - 1 && y > ring.y - 1 && x < ring.x + ring.w + 1 && y < ring.y + ring.h + 1,
-  )
-  c.takeRect(ring.x - 1.4, ring.y - 1.4, ring.w + 2.8, ring.h + 2.8)
-  grow(c, b, { where: (x, y) => smooth(moat ? 6.5 : 3.2, moat ? 8.5 : 5.5, off(x, y)) })
+  const off = distanceField(w, h, inYard)
+  c.takePolygon(walls, 1.4)
+  grow(c, b, { where: (x, y) => smooth(moat ? 7.5 : 4.2, moat ? 9.5 : 6.5, off(x, y)) })
   return { canvas: c, ambient: ambientAt(picks.time, picks.theme === "snow") }
+}
+
+/** A rectangle, clockwise from its top left, with `cut` tiles off each of its two top corners. */
+function cutCorners({ x, y, w, h }: Rect, cut: number): Vec2[] {
+  const low = [
+    { x: x + w, y: y + h },
+    { x, y: y + h },
+  ]
+  if (cut === 0) return [{ x, y }, { x: x + w, y }, ...low]
+  return [
+    { x: x + cut, y },
+    { x: x + w - cut, y },
+    { x: x + w, y: y + cut },
+    ...low,
+    { x, y: y + cut },
+  ]
 }
 
 const split = (p: Vec2, i: number, all: Vec2[]): Vec2[] => {
@@ -220,45 +250,72 @@ const split = (p: Vec2, i: number, all: Vec2[]): Vec2[] => {
   }))
 }
 
-/** Four overlapping stretches of water around the walls. */
-function dig(c: Canvas, b: Biome, ring: Rect, gate: Vec2, rng: Rng): void {
-  const near = 4.6
-  const wide = 3.4
-  const [x0, y0, x1, y1] = [
-    ring.x - near,
-    ring.y - near,
-    ring.x + ring.w + near,
-    ring.y + ring.h + near + 1.4,
-  ]
+/** A side of the walls: where it goes, and which way's out. */
+interface Side {
+  a: Vec2
+  b: Vec2
+  along: Vec2
+  out: Vec2
+  length: number
+}
+
+/** The sides of an outline that goes clockwise. */
+const sidesOf = (outline: readonly Vec2[]): Side[] =>
+  outline.map((a, i) => {
+    const b = outline[(i + 1) % outline.length]
+    const length = Math.hypot(b.x - a.x, b.y - a.y)
+    const along = { x: (b.x - a.x) / length, y: (b.y - a.y) / length }
+    return { a, b, along, out: { x: along.y, y: -along.x }, length }
+  })
+
+const move = (p: Vec2, d: Vec2, by: number): Vec2 => ({ x: p.x + d.x * by, y: p.y + d.y * by })
+
+/** Where two sides' lines meet, each moved out by so much. */
+function meet(s: Side, outS: number, t: Side, outT: number): Vec2 {
+  const p = move(s.a, s.out, outS)
+  const q = move(t.a, t.out, outT)
+  const cross = s.along.x * t.along.y - s.along.y * t.along.x
+  const by = ((q.x - p.x) * t.along.y - (q.y - p.y) * t.along.x) / cross
+  return move(p, s.along, by)
+}
+
+/** Overlapping stretches of water around the walls, one per side. */
+function dig(c: Canvas, b: Biome, walls: Vec2[], gate: Vec2, rng: Rng): void {
+  const sides = sidesOf(walls)
+  // Further from the gate: its house stands out.
+  const near = (s: Side) => (s.out.y > 0.9 ? 6 : 4.6)
+  const far = (s: Side) => near(s) + 3.4
+  // A stretch ends within the next one, short of its bank: the two banks would cross.
+  const tuck = (s: Side) => far(s) - 1.2
+  const parts = sides.map((s, i) => {
+    const before = sides[(i + sides.length - 1) % sides.length]
+    const after = sides[(i + 1) % sides.length]
+    return [
+      meet(s, far(s), before, far(before)),
+      meet(s, far(s), after, far(after)),
+      meet(s, near(s), after, tuck(after)),
+      meet(s, near(s), before, tuck(before)),
+    ]
+  })
   const wobble = () => rng.range(-0.28, 0.28)
-  const stretch = (r: Rect) => {
-    const out: Vec2[] = []
-    rectPoints(r).forEach((p, i, all) => {
-      const q = all[(i + 1) % 4]
-      const n = Math.max(2, Math.round(Math.hypot(q.x - p.x, q.y - p.y) / 3))
-      for (let k = 0; k < n; k++) {
-        out.push({
-          x: p.x + ((q.x - p.x) * k) / n + wobble(),
-          y: p.y + ((q.y - p.y) * k) / n + wobble(),
-        })
-      }
+  const banks = (part: Vec2[]) =>
+    sidesOf(part).flatMap(({ a, along, length }) => {
+      const n = Math.max(2, Math.round(length / 3))
+      return Array.from({ length: n }, (_, k) => {
+        const p = move(a, along, (length * k) / n)
+        // Two stretches share their corners: they stay put.
+        if (k === 0) return p
+        return { x: p.x + wobble(), y: p.y + wobble() }
+      })
     })
-    return out
-  }
-  const parts: Rect[] = [
-    { x: x0 - wide, y: y0 - wide, w: x1 - x0 + 2 * wide, h: wide },
-    { x: x0 - wide, y: y1, w: x1 - x0 + 2 * wide, h: wide },
-    { x: x0 - wide, y: y0 - wide, w: wide, h: y1 - y0 + 2 * wide },
-    { x: x1, y: y0 - wide, w: wide, h: y1 - y0 + 2 * wide },
-  ]
   const rough = c.noise("moat", 1.6)
   const wet = distanceField(c.width, c.height, (x, y) =>
-    parts.some((r) => x > r.x && y > r.y && x < r.x + r.w && y < r.y + r.h),
+    parts.some((part) => pointInPolygon({ x, y }, part)),
   )
   c.paint(b.shore, (x, y) => 1 - smooth(0.3, 1.2, wet(x, y) + (rough(x, y) - 0.5) * 0.7))
-  for (const r of parts) {
-    c.water(stretch(r), { ...b.water, blend: 1.3 })
-    c.takeRect(r.x - 0.3, r.y - 0.3, r.w + 0.6, r.h + 0.6)
+  for (const part of parts) {
+    c.water(banks(part), { ...b.water, blend: 1.3 })
+    c.takePolygon(part, 0.3)
   }
   c.takeRect(gate.x - 2, gate.y, 4, 12)
 }
@@ -280,21 +337,26 @@ const octagon = (at: Vec2, size: number): Vec2[] => {
 
 const GATE = { w: 12, h: 8 }
 
-function curtain(c: Canvas, t: CastleTheme, ring: Rect, gate: Vec2, rng: Rng): void {
-  const [x0, y0, x1, y1] = [ring.x, ring.y, ring.x + ring.w, ring.y + ring.h]
+/** Sides longer than this have a tower halfway, too. */
+const LONG = 44
+
+function curtain(c: Canvas, t: CastleTheme, walls: Vec2[], gate: Vec2, rng: Rng): void {
   const r = TOWER / 2
   const half = WALK / 2
-  const run = (a: Vec2, b: Vec2, out: Vec2) => {
-    const outer = [a, b].map((p) => ({ x: p.x + out.x * half, y: p.y + out.y * half }))
-    const inner = [a, b].map((p) => ({ x: p.x - out.x * half, y: p.y - out.y * half }))
+  const isFront = (s: Side) => s.out.y > 0.9
+  const corners = sidesOf(walls).flatMap((s) =>
+    s.length > LONG && Math.abs(s.out.x) > 0.9 ? [s.a, move(s.a, s.along, s.length / 2)] : [s.a],
+  )
+  const sides = sidesOf(corners)
+  const run = (a: Vec2, b: Vec2, { along, out }: Side) => {
+    const outer = [a, b].map((p) => move(p, out, half))
+    const inner = [a, b].map((p) => move(p, out, -half))
     c.floor([...outer, inner[1], inner[0]], t.walk)
     // Merlons are on the left of a wall as it's drawn: that's the outer side.
-    const left = (b.x - a.x) * out.y - (b.y - a.y) * out.x < 0
-    c.wall(left ? outer : [...outer].reverse(), t.battlements)
+    c.wall(outer, t.battlements)
     c.wall(inner, t.wall)
     const len = Math.hypot(b.x - a.x, b.y - a.y)
     for (let d = 3.5; d < len - 3; d += rng.range(5, 8)) {
-      const at = { x: a.x + ((b.x - a.x) * d) / len, y: a.y + ((b.y - a.y) * d) / len }
       const rot = (Math.atan2(out.x, -out.y) * 180) / Math.PI
       const name = rng.pick([
         "Weapons and War/Ballista",
@@ -303,33 +365,32 @@ function curtain(c: Canvas, t: CastleTheme, ring: Rect, gate: Vec2, rng: Rng): v
         "Essentials/Crate",
       ])
       const scale = Math.min(1, 1.5 / Math.max(c.size(name).w, c.size(name).h))
-      c.object(name, at, { rot, scale })
+      c.object(name, move(a, along, d), { rot, scale })
     }
   }
-  run({ x: x0 + r, y: y0 }, { x: x1 - r, y: y0 }, { x: 0, y: -1 })
-  run({ x: x0, y: y0 + r }, { x: x0, y: y1 - r }, { x: -1, y: 0 })
-  run({ x: x1, y: y0 + r }, { x: x1, y: y1 - r }, { x: 1, y: 0 })
-  run({ x: x0 + r, y: y1 }, { x: gate.x - GATE.w / 2, y: y1 }, { x: 0, y: 1 })
-  run({ x: gate.x + GATE.w / 2, y: y1 }, { x: x1 - r, y: y1 }, { x: 0, y: 1 })
+  for (const s of sides) {
+    const [a, b] = [move(s.a, s.along, r), move(s.b, s.along, -r)]
+    if (isFront(s)) {
+      run(a, { x: gate.x + GATE.w / 2, y: gate.y }, s)
+      run({ x: gate.x - GATE.w / 2, y: gate.y }, b, s)
+    } else run(a, b, s)
+  }
   const tops = rng.shuffle(["fire", "ballista", "bell", "ballista"])
-  const corners: [number, number, number, number][] = [
-    [x0, y0, 1, 1],
-    [x1, y0, -1, 1],
-    [x1, y1, -1, -1],
-    [x0, y1, 1, -1],
-  ]
-  corners.forEach(([x, y, dx, dy], i) => {
-    c.room("watchtower", octagon({ x, y }, TOWER), {
+  sides.forEach((s, i) => {
+    const before = sides[(i + sides.length - 1) % sides.length]
+    c.room("watchtower", octagon(s.a, TOWER), {
       seed: rng.int(1, 99999),
-      props: { variant: t.variant, top: tops[i] },
-      openings: [
-        { at: { x: x + dx * r, y }, item: t.door, width: 1, clear: 1.2 },
-        { at: { x, y: y + dy * r }, item: t.door, width: 1, clear: 1.2 },
-      ],
+      props: { variant: t.variant, top: tops[i % tops.length] },
+      openings: [move(s.a, s.along, r), move(s.a, before.along, -r)].map((at) => ({
+        at,
+        item: t.door,
+        width: 1,
+        clear: 1.2,
+      })),
       wall: t.battlements,
       floor: t.walk,
     })
-    c.take({ x, y, w: TOWER + 0.6, h: TOWER + 0.6, rot: 0 })
+    c.take({ ...s.a, w: TOWER + 0.6, h: TOWER + 0.6, rot: 0 })
   })
   c.building("gatehouse", { x: gate.x, y: gate.y }, GATE, {
     seed: rng.int(1, 99999),
@@ -347,7 +408,7 @@ function keep(
   rng: Rng,
 ): void {
   const [kw, kh] = s.keep
-  const wing = 8
+  const wing = WING
   const x = at.x + (s.wings === 2 ? wing : 0)
   const half = Math.round(kh / 2)
   const faction = rng.pick(["red", "blue", "green"])
@@ -409,7 +470,7 @@ function keep(
 }
 
 /** Workshops against the walls, their fronts to the yard, and the rest where there's room. */
-function furnishYard(c: Canvas, yard: Rect, below: number, rng: Rng): void {
+function furnishYard(c: Canvas, yard: Rect, below: number, open: Yard[], rng: Rng): void {
   const put = (y: Yard, at: Vec2, rotation: number, pad: number, roof: boolean) => {
     const [w, h] = y.size ?? [9, 7]
     const box = rotation % 180 === 0 ? { w, h } : { w: h, h: w }
@@ -431,7 +492,7 @@ function furnishYard(c: Canvas, yard: Rect, below: number, rng: Rng): void {
     const fit = rng.shuffle(spots)
     fit.some((p) => put(y, p.at, p.rot, 0.8, true))
   }
-  for (const y of rng.shuffle(OPEN_YARD)) {
+  for (const y of rng.shuffle(open)) {
     const [w, h] = y.size ?? [9, 8]
     for (let i = 0; i < 80; i++) {
       const at = {

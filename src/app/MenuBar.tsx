@@ -5,6 +5,7 @@ import {
   LuBlocks,
   LuFolderOpen,
   LuDatabaseBackup,
+  LuDices,
   LuGem,
   LuInfo,
   LuKeyboard,
@@ -63,6 +64,7 @@ export interface MenuBarProps {
   onOpenBackups: () => void
   onExit: () => void
   onNew: () => void
+  onGenerate: () => void
   onOpen: () => void
   onCloseMap: () => void
   onSave: () => void
@@ -123,6 +125,10 @@ export function MenuBar(props: MenuBarProps) {
         <Portal>
           <Menu.Positioner>
             <Menu.Content bg="panel.solid" borderColor="panel.border" minW="52">
+              <Menu.Item value="generate" onClick={props.onGenerate}>
+                <LuDices />
+                <Text ml="2">{t("menu.generate")}</Text>
+              </Menu.Item>
               <Menu.Item value="recent" onClick={props.onOpenRecent}>
                 <LuFolderOpen />
                 <Text ml="2">{t("menu.recent")}</Text>

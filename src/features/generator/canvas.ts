@@ -424,7 +424,7 @@ export class Canvas {
     id: string,
     at: Vec2,
     size: { w: number; h: number },
-    o: { seed: number; props?: PropValues; rotation?: number },
+    o: { seed: number; props?: PropValues; rotation?: number; floor?: string | false },
   ): MapEntity | null {
     const kit = this.kit.recipe(id)
     return kit ? this.push(createRoom(kit, { center: this.toMap(at), size, ...o })) : null

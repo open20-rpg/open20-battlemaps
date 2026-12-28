@@ -1,6 +1,6 @@
 import { Box, Button, Flex, Stack, Text, VStack } from "@chakra-ui/react"
 import { useTranslation } from "react-i18next"
-import { LuDatabaseBackup, LuFolderOpen, LuSquarePen } from "react-icons/lu"
+import { LuDatabaseBackup, LuDices, LuFolderOpen, LuSquarePen } from "react-icons/lu"
 import { BrandMark } from "./BrandMark"
 import { useIsPhone } from "../ui/useIsPhone"
 import { EssentialsPrompt } from "../features/packs/EssentialsPrompt"
@@ -22,12 +22,14 @@ const RECENT_ON_START = 4
  */
 export function EmptyState({
   onNew,
+  onGenerate,
   onOpen,
   onOpenPath,
   onOpenRecent,
   onOpenBackups,
 }: {
   onNew: () => void
+  onGenerate: () => void
   onOpen: () => void
   onOpenPath: (path: string) => void
   onOpenRecent: () => void
@@ -65,10 +67,19 @@ export function EmptyState({
           </Text>
           <Text fontSize="sm">{t("canvas.subtitle")}</Text>
         </VStack>
-        <Stack direction={phone ? "column" : "row"} gap="2" w={phone ? "full" : "auto"} maxW="sm">
+        <Stack
+          direction={phone ? "column" : "row"}
+          gap="2"
+          w={phone ? "full" : "auto"}
+          maxW={phone ? "sm" : undefined}
+        >
           <Button size={phone ? "lg" : "md"} colorPalette="brand" onClick={onNew}>
             <LuSquarePen />
             {t("canvas.newMap")}
+          </Button>
+          <Button size={phone ? "lg" : "md"} variant="subtle" onClick={onGenerate}>
+            <LuDices />
+            {t("canvas.generateMap")}
           </Button>
           <Button size={phone ? "lg" : "md"} variant="subtle" onClick={onOpen}>
             <LuFolderOpen />

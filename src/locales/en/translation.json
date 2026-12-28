@@ -16,13 +16,15 @@
     "about": "About",
     "saveAs": "Save As",
     "shortcuts": "Keyboard shortcuts",
-    "backups": "Backups"
+    "backups": "Backups",
+    "generate": "Generate map"
   },
   "canvas": {
     "title": "Open20 Battle Maps",
     "subtitle": "Create a new map or open one you already have.",
     "newMap": "New map",
-    "openMap": "Open map"
+    "openMap": "Open map",
+    "generateMap": "Generate map"
   },
   "toast": {
     "noRecent": "No recent files",
@@ -199,6 +201,244 @@
     "accept": "Accept",
     "cancel": "Cancel"
   },
+  "generator": {
+    "title": "Generate map",
+    "needsEssentials": "Maps are built from Open20 Essentials assets. Install the pack to use the generator.",
+    "cancel": "Cancel",
+    "another": "Another",
+    "create": "Create map",
+    "kind": "Map type",
+    "random": "Random",
+    "randomHint": "Pick a type to see its options.",
+    "custom": "Custom",
+    "advanced": "More options",
+    "seed": "Seed",
+    "reset": "Set everything back to random",
+    "preview": "Map plan",
+    "tiles": "{{w}}×{{h}} tiles",
+    "failed": "Couldn't generate the map. Try another seed.",
+    "noRoom": "Not enough space: draw a larger outline.",
+    "kinds": {
+      "random": "Random",
+      "dungeon": "Dungeon",
+      "cavern": "Cave",
+      "sewer": "Sewers",
+      "maze": "Maze",
+      "castle": "Castle",
+      "tavern": "Tavern",
+      "village": "Village",
+      "road": "Road",
+      "wilderness": "Wilderness",
+      "coast": "Coast"
+    },
+    "options": {
+      "theme": "Theme",
+      "size": "Size",
+      "layout": "Layout",
+      "stairs": "Stairs",
+      "loops": "Loops",
+      "shapes": "Room shapes",
+      "furniture": "Furniture",
+      "light": "Lighting",
+      "water": "Water",
+      "rooms": "Rooms",
+      "chambers": "Chambers",
+      "traps": "Traps",
+      "time": "Time of day",
+      "moat": "Moat",
+      "season": "Season",
+      "setting": "Setting",
+      "cellar": "Cellar",
+      "farms": "Farmland",
+      "roofs": "Roofs",
+      "biome": "Biome",
+      "event": "What's there",
+      "place": "Place",
+      "cliffs": "Cliffs",
+      "density": "Vegetation",
+      "shape": "Shape"
+    },
+    "values": {
+      "theme": {
+        "classic": "Classic",
+        "tomb": "Tomb",
+        "ruins": "Ruins",
+        "prison": "Prison",
+        "temple": "Temple",
+        "dwarven": "Dwarven",
+        "arcane": "Arcane",
+        "infernal": "Infernal",
+        "frozen": "Frozen",
+        "natural": "Natural",
+        "mine": "Mine",
+        "crystal": "Crystals",
+        "fungal": "Fungal",
+        "lava": "Lava",
+        "ice": "Ice",
+        "spiders": "Spiders",
+        "goblins": "Goblins",
+        "clean": "Common",
+        "toxic": "Toxic",
+        "flooded": "Flooded",
+        "stone": "Stone",
+        "hedge": "Hedges",
+        "crypt": "Crypt",
+        "grey": "Grey stone",
+        "dark": "Dark stone",
+        "sand": "Sandstone",
+        "snow": "Snow",
+        "timber": "Timber frame",
+        "log": "Logs",
+        "harbor": "Harbor"
+      },
+      "size": {
+        "small": "Small",
+        "medium": "Medium",
+        "large": "Large",
+        "huge": "Huge"
+      },
+      "layout": {
+        "scattered": "Scattered",
+        "cross": "Cross",
+        "clustered": "Clustered",
+        "linear": "Linear",
+        "branching": "Branching",
+        "continuous": "Joined rooms",
+        "deadEnds": "With dead ends",
+        "ring": "Ring"
+      },
+      "stairs": {
+        "one": "One",
+        "none": "None",
+        "many": "Several"
+      },
+      "loops": {
+        "some": "Some",
+        "none": "None",
+        "many": "Many"
+      },
+      "shapes": {
+        "mixed": "Mixed",
+        "square": "Rectangular",
+        "varied": "Very varied"
+      },
+      "furniture": {
+        "full": "Full",
+        "sparse": "Sparse",
+        "empty": "Empty"
+      },
+      "light": {
+        "torchlit": "Torchlight",
+        "bright": "Fully lit",
+        "dark": "Darkness"
+      },
+      "water": {
+        "some": "Some",
+        "none": "No water",
+        "lots": "A lot",
+        "river": "River",
+        "pond": "Pond"
+      },
+      "rooms": {
+        "some": "Some",
+        "none": "None",
+        "many": "Many"
+      },
+      "chambers": {
+        "some": "Some",
+        "none": "None",
+        "many": "Many"
+      },
+      "traps": {
+        "some": "Some",
+        "none": "None",
+        "many": "Many"
+      },
+      "time": {
+        "day": "Day",
+        "dusk": "Dusk",
+        "night": "Night"
+      },
+      "moat": {
+        "yes": "Yes",
+        "no": "No"
+      },
+      "season": {
+        "summer": "Summer",
+        "autumn": "Autumn",
+        "winter": "Winter",
+        "desert": "Desert"
+      },
+      "setting": {
+        "town": "In town",
+        "country": "In the country"
+      },
+      "cellar": {
+        "no": "No",
+        "yes": "Yes"
+      },
+      "farms": {
+        "some": "Some",
+        "none": "None",
+        "many": "Many"
+      },
+      "roofs": {
+        "on": "On",
+        "off": "Off"
+      },
+      "biome": {
+        "forest": "Forest",
+        "autumn": "Autumn forest",
+        "snow": "Snow",
+        "plains": "Plains",
+        "desert": "Desert",
+        "swamp": "Swamp",
+        "volcanic": "Volcanic",
+        "fey": "Feywild",
+        "temperate": "Temperate",
+        "tropical": "Tropical"
+      },
+      "event": {
+        "none": "Nothing",
+        "ambush": "Ambush",
+        "camp": "Camp",
+        "crossroads": "Crossroads",
+        "bridge": "Bridge",
+        "shrine": "Shrine",
+        "tavern": "Inn",
+        "ruins": "Ruins"
+      },
+      "place": {
+        "none": "Nothing",
+        "clearing": "Clearing",
+        "camp": "Camp",
+        "ruins": "Ruins",
+        "stones": "Stone circle",
+        "shrine": "Shrine",
+        "graveyard": "Graveyard",
+        "battlefield": "Battlefield",
+        "dock": "Dock",
+        "shipwreck": "Shipwreck",
+        "fishing": "Fishing village"
+      },
+      "cliffs": {
+        "no": "No",
+        "yes": "Yes"
+      },
+      "density": {
+        "normal": "Normal",
+        "open": "Open",
+        "thick": "Thick"
+      },
+      "shape": {
+        "square": "Square",
+        "angled": "Angled",
+        "beach": "Beach",
+        "bay": "Bay",
+        "island": "Island"
+      }
+    }
+  },
   "assets": {
     "title": "Assets",
     "install": "Install",
@@ -247,6 +487,7 @@
   "tools": {
     "design": "Design",
     "room": "Room",
+    "dungeon": "Dungeon",
     "roomShuffle": "Another layout",
     "roomLayout": "Layout",
     "roomSearch": "Search rooms…",

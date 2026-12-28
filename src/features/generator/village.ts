@@ -176,7 +176,7 @@ export function makeVillage(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft 
     const nearHub = d < Math.min(w, h) * 0.42
     const trade = nearHub ? trades.find((t) => front(t, way.line, i, s, set)) : undefined
     if (trade) trades.splice(trades.indexOf(trade), 1)
-    else
+    else if (homes.length > 0)
       front(
         dice.weighted(homes, (x) => x.weight ?? 1),
         way.line,

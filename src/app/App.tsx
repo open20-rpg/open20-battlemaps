@@ -23,6 +23,7 @@ import { PackEditorHost } from "../features/packs/PackEditor"
 import { NewMapDialog } from "../features/map/NewMapDialog"
 import { MapEditor } from "../features/map/MapEditor"
 import { closeMap, redo, undo } from "../features/map/commands"
+import { GenerateMapDialog } from "../features/generator/GenerateMapDialog"
 import { newMapFlow } from "../features/map/io"
 import { useMapFile } from "../features/map/useMapFile"
 import { ToolsPanel } from "../features/tools/ToolsPanel"
@@ -65,6 +66,7 @@ export default function App() {
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
   const [aboutOpen, setAboutOpen] = useState(false)
   const [newMapOpen, setNewMapOpen] = useState(false)
+  const [generateOpen, setGenerateOpen] = useState(false)
   const [recentOpen, setRecentOpen] = useState(false)
   const [exportOpen, setExportOpen] = useState(false)
   // The Backups dialog, opened by hand (no recovery) or after an unexpected exit.
@@ -170,6 +172,7 @@ export default function App() {
         onOpenBackups={() => setBackups({ recovery: null })}
         onExit={() => getCurrentWindow().close()}
         onNew={guarded(() => setNewMapOpen(true))}
+        onGenerate={guarded(() => setGenerateOpen(true))}
         onOpen={handleOpen}
         onCloseMap={guarded(closeMap)}
         onSave={handleSave}
@@ -188,6 +191,7 @@ export default function App() {
         ) : (
           <EmptyState
             onNew={guarded(() => setNewMapOpen(true))}
+            onGenerate={guarded(() => setGenerateOpen(true))}
             onOpen={handleOpen}
             onOpenPath={handleOpenPath}
             onOpenRecent={() => setRecentOpen(true)}
@@ -210,6 +214,8 @@ export default function App() {
         onCreate={newMapFlow}
         onOpenAssets={() => setAssetsOpen(true)}
       />
+
+      <GenerateMapDialog open={generateOpen} onClose={() => setGenerateOpen(false)} />
 
       <StatusBar />
 

@@ -8,6 +8,7 @@ import {
   createTerrainBehavior,
   createWaterBehavior,
 } from "./paint"
+import { createGeneratorBehavior } from "./generator"
 import { createRoomBehavior } from "./rooms"
 import { createSelectBehavior } from "./select"
 import {
@@ -44,6 +45,7 @@ export type { PointerInfo, ToolBehavior, ToolCtx } from "./types"
  */
 export const TOOL_BEHAVIORS: Record<string, ToolBehavior> = {
   room: createRoomBehavior(),
+  dungeon: createGeneratorBehavior(),
   build: createBuildBehavior(),
   wall: createWallBehavior(),
   portal: portalBehavior,

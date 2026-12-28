@@ -16,13 +16,15 @@
     "about": "Acerca de",
     "saveAs": "Guardar como",
     "shortcuts": "Atajos de teclado",
-    "backups": "Copias de seguridad"
+    "backups": "Copias de seguridad",
+    "generate": "Generar mapa"
   },
   "canvas": {
     "title": "Open20 Battle Maps",
     "subtitle": "Creá un mapa nuevo o abrí uno que ya tengas.",
     "newMap": "Nuevo mapa",
-    "openMap": "Abrir mapa"
+    "openMap": "Abrir mapa",
+    "generateMap": "Generar mapa"
   },
   "toast": {
     "noRecent": "No hay archivos recientes",
@@ -199,6 +201,244 @@
     "accept": "Aceptar",
     "cancel": "Cancelar"
   },
+  "generator": {
+    "title": "Generar mapa",
+    "needsEssentials": "Los mapas se arman con los assets de Open20 Essentials. Instala el pack para usar el generador.",
+    "cancel": "Cancelar",
+    "another": "Otra",
+    "create": "Crear mapa",
+    "kind": "Tipo de mapa",
+    "random": "Aleatorio",
+    "randomHint": "Elige un tipo para ver sus opciones.",
+    "custom": "Personalizado",
+    "advanced": "Más opciones",
+    "seed": "Semilla",
+    "reset": "Volver todo a aleatorio",
+    "preview": "Plano del mapa",
+    "tiles": "{{w}}×{{h}} casillas",
+    "failed": "No se pudo generar el mapa. Prueba con otra semilla.",
+    "noRoom": "No hay espacio: dibuja un contorno más grande.",
+    "kinds": {
+      "random": "Aleatorio",
+      "dungeon": "Mazmorra",
+      "cavern": "Cueva",
+      "sewer": "Alcantarillas",
+      "maze": "Laberinto",
+      "castle": "Castillo",
+      "tavern": "Taberna",
+      "village": "Aldea",
+      "road": "Camino",
+      "wilderness": "Naturaleza",
+      "coast": "Costa"
+    },
+    "options": {
+      "theme": "Tema",
+      "size": "Tamaño",
+      "layout": "Distribución",
+      "stairs": "Escaleras",
+      "loops": "Caminos alternativos",
+      "shapes": "Forma de las salas",
+      "furniture": "Mobiliario",
+      "light": "Iluminación",
+      "water": "Agua",
+      "rooms": "Salas",
+      "chambers": "Cámaras",
+      "traps": "Trampas",
+      "time": "Momento del día",
+      "moat": "Foso",
+      "season": "Estación",
+      "setting": "Entorno",
+      "cellar": "Sótano",
+      "farms": "Cultivos",
+      "roofs": "Techos",
+      "biome": "Bioma",
+      "event": "Qué hay",
+      "place": "Lugar",
+      "cliffs": "Acantilados",
+      "density": "Vegetación",
+      "shape": "Forma"
+    },
+    "values": {
+      "theme": {
+        "classic": "Clásica",
+        "tomb": "Tumba",
+        "ruins": "Ruinas",
+        "prison": "Prisión",
+        "temple": "Templo",
+        "dwarven": "Enana",
+        "arcane": "Arcana",
+        "infernal": "Infernal",
+        "frozen": "Helada",
+        "natural": "Natural",
+        "mine": "Mina",
+        "crystal": "Cristales",
+        "fungal": "Hongos",
+        "lava": "Lava",
+        "ice": "Hielo",
+        "spiders": "Arañas",
+        "goblins": "Goblins",
+        "clean": "Común",
+        "toxic": "Tóxica",
+        "flooded": "Inundada",
+        "stone": "Piedra",
+        "hedge": "Setos",
+        "crypt": "Cripta",
+        "grey": "Piedra gris",
+        "dark": "Piedra oscura",
+        "sand": "Arenisca",
+        "snow": "Nieve",
+        "timber": "Entramado de madera",
+        "log": "Troncos",
+        "harbor": "Portuaria"
+      },
+      "size": {
+        "small": "Pequeño",
+        "medium": "Mediano",
+        "large": "Grande",
+        "huge": "Enorme"
+      },
+      "layout": {
+        "scattered": "Dispersa",
+        "cross": "En cruz",
+        "clustered": "Agrupada",
+        "linear": "Lineal",
+        "branching": "Ramificada",
+        "continuous": "Salas pegadas",
+        "deadEnds": "Con callejones sin salida",
+        "ring": "En anillo"
+      },
+      "stairs": {
+        "one": "Una",
+        "none": "Ninguna",
+        "many": "Varias"
+      },
+      "loops": {
+        "some": "Algunos",
+        "none": "Ninguno",
+        "many": "Muchos"
+      },
+      "shapes": {
+        "mixed": "Variadas",
+        "square": "Rectangulares",
+        "varied": "Muy variadas"
+      },
+      "furniture": {
+        "full": "Completo",
+        "sparse": "Poco",
+        "empty": "Vacío"
+      },
+      "light": {
+        "torchlit": "Antorchas",
+        "bright": "Todo iluminado",
+        "dark": "Oscuridad"
+      },
+      "water": {
+        "some": "Algo",
+        "none": "Sin agua",
+        "lots": "Mucha",
+        "river": "Río",
+        "pond": "Estanque"
+      },
+      "rooms": {
+        "some": "Algunas",
+        "none": "Ninguna",
+        "many": "Muchas"
+      },
+      "chambers": {
+        "some": "Algunas",
+        "none": "Ninguna",
+        "many": "Muchas"
+      },
+      "traps": {
+        "some": "Algunas",
+        "none": "Ninguna",
+        "many": "Muchas"
+      },
+      "time": {
+        "day": "Día",
+        "dusk": "Atardecer",
+        "night": "Noche"
+      },
+      "moat": {
+        "yes": "Sí",
+        "no": "No"
+      },
+      "season": {
+        "summer": "Verano",
+        "autumn": "Otoño",
+        "winter": "Invierno",
+        "desert": "Desierto"
+      },
+      "setting": {
+        "town": "En la ciudad",
+        "country": "En el campo"
+      },
+      "cellar": {
+        "no": "No",
+        "yes": "Sí"
+      },
+      "farms": {
+        "some": "Algunos",
+        "none": "Ninguno",
+        "many": "Muchos"
+      },
+      "roofs": {
+        "on": "Con techo",
+        "off": "Sin techo"
+      },
+      "biome": {
+        "forest": "Bosque",
+        "autumn": "Bosque en otoño",
+        "snow": "Nieve",
+        "plains": "Pradera",
+        "desert": "Desierto",
+        "swamp": "Pantano",
+        "volcanic": "Volcánico",
+        "fey": "Bosque feérico",
+        "temperate": "Templado",
+        "tropical": "Tropical"
+      },
+      "event": {
+        "none": "Nada",
+        "ambush": "Emboscada",
+        "camp": "Campamento",
+        "crossroads": "Cruce",
+        "bridge": "Puente",
+        "shrine": "Santuario",
+        "tavern": "Posada",
+        "ruins": "Ruinas"
+      },
+      "place": {
+        "none": "Nada",
+        "clearing": "Claro",
+        "camp": "Campamento",
+        "ruins": "Ruinas",
+        "stones": "Círculo de piedras",
+        "shrine": "Santuario",
+        "graveyard": "Cementerio",
+        "battlefield": "Campo de batalla",
+        "dock": "Muelle",
+        "shipwreck": "Naufragio",
+        "fishing": "Aldea de pescadores"
+      },
+      "cliffs": {
+        "no": "No",
+        "yes": "Sí"
+      },
+      "density": {
+        "normal": "Normal",
+        "open": "Poca",
+        "thick": "Mucha"
+      },
+      "shape": {
+        "square": "Cuadrada",
+        "angled": "En ángulo",
+        "beach": "Playa",
+        "bay": "Bahía",
+        "island": "Isla"
+      }
+    }
+  },
   "assets": {
     "title": "Activos",
     "install": "Instalar",
@@ -247,6 +487,7 @@
   "tools": {
     "design": "Diseño",
     "room": "Habitación",
+    "dungeon": "Mazmorra",
     "roomShuffle": "Otra distribución",
     "roomLayout": "Distribución",
     "roomSearch": "Buscar habitaciones…",

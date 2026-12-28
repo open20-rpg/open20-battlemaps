@@ -29,6 +29,8 @@ const season = (biome: string) =>
 interface Place {
   id: string
   props?: (biome: string) => PropValues
+  /** Its floor is a lawn, which only some places have. */
+  lawn?: boolean
 }
 
 const ruinsFor = (biome: string) =>
@@ -61,7 +63,11 @@ export const PLACES: Record<string, Place[]> = {
     },
   ],
   graveyard: [
-    { id: "graveyard", props: (b) => ({ variant: b === "autumn" ? "autumn" : "haunted" }) },
+    {
+      id: "graveyard",
+      props: (b) => ({ variant: b === "autumn" ? "autumn" : "haunted" }),
+      lawn: true,
+    },
   ],
   battlefield: [{ id: "battlefield" }],
 }
@@ -74,6 +80,10 @@ function placeSize(c: Canvas, place: Place | undefined, rng: Rng) {
   return { w: Math.round(size.w * k), h: Math.round(size.h * k) }
 }
 
+/** Where nothing green grows, and what a place would bring of it. */
+const BARREN = ["desert", "volcanic"]
+const GREENERY = /bush|flower|clover|grass|fern|moss|shrub/i
+
 /** Puts a place down, and says how far (0 to 1) from it things may grow. */
 export function putPlace(
   c: Canvas,
@@ -84,7 +94,13 @@ export function putPlace(
   box: { w: number; h: number } | null,
 ): (x: number, y: number) => number {
   if (!place || !box) return () => 1
-  c.building(place.id, at, box, { seed: rng.int(1, 99999), props: place.props?.(biome) })
+  const put = c.building(place.id, at, box, {
+    seed: rng.int(1, 99999),
+    props: place.props?.(biome),
+    floor: place.lawn && (BARREN.includes(biome) || biome === "snow") ? false : undefined,
+  })
+  if (put && BARREN.includes(biome))
+    put.children = put.children?.filter((e) => !GREENERY.test(String(e.params.asset)))
   c.takeRect(at.x - box.w / 2, at.y - box.h / 2, box.w, box.h)
   return (x, y) => {
     const d = Math.hypot(
@@ -408,6 +424,12 @@ function ambush(c: Canvas, way: Vec2[], width: number, rng: Rng): void {
     { x: log, y: at(way, log) },
     { rot: 78, scale: 1.5, layer: LAYERS_ON_ROAD },
   )
+  // Still burning, so there's something to see at night.
+  for (const off of [-3.4, 3.8]) {
+    const p = nextTo(way, x + off, width / 2 + 0.4)
+    c.object("Cave and Ruins/Standing Torch", p)
+    c.light(p, { range: 7, intensity: 0.75, color: "#ffb668" })
+  }
   const used = [{ x, y, r: 1.7 }]
   for (let i = 0; i < 60 && used.length < 14; i++) {
     const px = x + rng.range(-4.5, 5)

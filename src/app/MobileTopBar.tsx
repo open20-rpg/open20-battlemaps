@@ -5,6 +5,7 @@ import {
   LuCircleArrowUp,
   LuFolderOpen,
   LuDatabaseBackup,
+  LuDices,
   LuGem,
   LuHistory,
   LuInfo,
@@ -97,6 +98,12 @@ export function MobileTopBar(props: MenuBarProps) {
           <Menu.Positioner>
             <Menu.Content bg="panel.solid" borderColor="panel.border" minW="56">
               <Item value="new" icon={LuSquarePen} label={t("menu.new")} onClick={props.onNew} />
+              <Item
+                value="generate"
+                icon={LuDices}
+                label={t("menu.generate")}
+                onClick={props.onGenerate}
+              />
               <Item
                 value="open"
                 icon={LuFolderOpen}

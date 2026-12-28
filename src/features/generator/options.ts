@@ -126,8 +126,8 @@ export const KIND_OPTIONS: Record<MapKind, readonly OptionSpec[]> = {
     { id: "theme", values: ["grey", "dark", "sand", "snow"] },
     SIZE,
     TIME,
+    { id: "shape", values: ["square", "angled"] },
     { id: "moat", values: ["yes", "no"] },
-    FURNITURE,
   ],
   tavern: [
     { id: "theme", values: ["timber", "stone", "log", "harbor"] },
@@ -151,7 +151,8 @@ export const KIND_OPTIONS: Record<MapKind, readonly OptionSpec[]> = {
     TIME,
     {
       id: "event",
-      values: ["none", "ambush", "camp", "crossroads", "bridge", "shrine", "tavern", "ruins"],
+      values: ["ambush", "camp", "crossroads", "bridge", "shrine", "tavern", "ruins"],
+      only: ["none"],
     },
     GROUND_ONLY,
   ],
@@ -164,7 +165,8 @@ export const KIND_OPTIONS: Record<MapKind, readonly OptionSpec[]> = {
     TIME,
     {
       id: "place",
-      values: ["none", "clearing", "camp", "ruins", "stones", "shrine", "graveyard", "battlefield"],
+      values: ["clearing", "camp", "ruins", "stones", "shrine", "graveyard", "battlefield"],
+      only: ["none"],
     },
     { id: "water", values: ["none", "river", "pond"] },
     { id: "cliffs", values: ["no", "yes"] },
@@ -174,7 +176,7 @@ export const KIND_OPTIONS: Record<MapKind, readonly OptionSpec[]> = {
     { id: "biome", values: ["temperate", "tropical", "snow"] },
     SIZE,
     TIME,
-    { id: "place", values: ["none", "dock", "shipwreck", "camp", "fishing"] },
+    { id: "place", values: ["dock", "shipwreck", "camp", "fishing"], only: ["none"] },
     { id: "shape", values: ["beach", "bay", "island"] },
     GROUND_ONLY,
   ],
@@ -196,6 +198,13 @@ export interface Resolved {
   picks: Record<string, string>
   custom: { width: number; height: number } | null
 }
+
+/** Every value an option takes, once each, in the order they're listed. */
+export const valuesOf = (spec: OptionSpec): string[] => [
+  ...new Set([...spec.values, ...(spec.only ?? [])]),
+]
+
+export const randomSeed = (): number => 1 + Math.floor(Math.random() * 999999)
 
 export const MIN_SIDE = 16
 export const MAX_SIDE = 120

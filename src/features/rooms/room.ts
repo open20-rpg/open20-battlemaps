@@ -165,6 +165,8 @@ export function createRoom(
     seed: number
     props?: PropValues
     rotation?: number
+    /** Its floor, if not the recipe's: false leaves the ground that's there. */
+    floor?: string | false
   },
 ): MapEntity {
   return furnish(
@@ -177,7 +179,12 @@ export function createRoom(
         position: at.center,
         rotation: at.rotation ?? 0,
         size: clampSize(kit.loaded.recipe, at.size.w, at.size.h),
-        params: { recipe: kit.loaded.key, seed: at.seed, props: at.props ?? {} },
+        params: {
+          recipe: kit.loaded.key,
+          seed: at.seed,
+          props: at.props ?? {},
+          ...(at.floor === undefined ? {} : { fit: { floor: at.floor } }),
+        },
         children: [],
       },
       kit,

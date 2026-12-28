@@ -726,16 +726,18 @@ export function makePlan(wishes: readonly RoomWish[], o: PlanOptions, rng: Rng):
   const main = wishes.filter((w) => w.role === "common")
   const last = wishes.filter((w) => w.role === "treasure" || w.role === "boss")
   const entrance = wishes.find((w) => w.role === "entrance") ?? wishes[0]
+  if (!entrance) return framed(p, o)
 
-  if (layout === "ring") buildRing(p, start)
+  const ring = layout === "ring" && buildRing(p, start)
   let first = -1
-  if (layout === "ring") first = p.place(entrance, [], [0])
+  if (ring) first = p.place(entrance, [], [0])
   if (first < 0) {
     // The hub of a cross is its largest room; anywhere else, the way in.
     const hub = layout === "cross" ? [...main].sort((a, b) => b.w * b.h - a.w * a.h)[0] : undefined
     const wish = hub ?? entrance
     if (hub) main.splice(main.indexOf(hub), 1)
     const at = firstSpot(wish, start, o.within, rng)
+    if (!at) return framed(p, o)
     const outline = outlineOf(wish.shape, at, "s", rng)
     p.addRoom(wish, at, "s", outline, -1)
     if (hub) {
@@ -804,27 +806,34 @@ export function makePlan(wishes: readonly RoomWish[], o: PlanOptions, rng: Rng):
 
 const childrenOf = (p: Planner, k: number) => p.rooms.filter((r) => r.parent === k).length
 
-function firstSpot(wish: RoomWish, start: Rect, within: Vec2[] | undefined, rng: Rng): Rect {
+/** The least a room's side may be, in tiles. */
+const SMALLEST = 4
+
+/** Where the first room goes; in a cramped outline, as small as it takes. Null if there's no room at all. */
+function firstSpot(wish: RoomWish, start: Rect, within: Vec2[] | undefined, rng: Rng): Rect | null {
   const box = { x: 0, y: 0, w: wish.w, h: wish.h }
   if (!within) return box
-  for (let i = 0; i < 400; i++) {
-    const at = {
-      ...box,
-      x: Math.round(start.x + rng.next() * (start.w - wish.w)),
-      y: Math.round(start.y + rng.next() * (start.h - wish.h)),
+  for (let less = 0; Math.max(wish.w, wish.h) - less >= SMALLEST; less++) {
+    const w = Math.max(SMALLEST, wish.w - less)
+    const h = Math.max(SMALLEST, wish.h - less)
+    for (let i = 0; i < 120; i++) {
+      const x = Math.round(start.x + rng.next() * (start.w - w))
+      const y = Math.round(start.y + rng.next() * (start.h - h))
+      if (cornersIn({ x, y, w, h }, within)) return { x, y, w, h }
     }
-    if (cornersIn(at, within)) return at
   }
-  return { ...box, x: Math.round(start.x), y: Math.round(start.y) }
+  return null
 }
 
-/** The corridor a ring's rooms are around (and inside of). */
-function buildRing(p: Planner, start: Rect): void {
-  const { max, margin } = p.o
-  const w = Math.round((max.w - 2 * margin) * p.rng.range(0.42, 0.5))
-  const h = Math.round((max.h - 2 * margin) * p.rng.range(0.38, 0.46))
+/** The corridor a ring's rooms are around (and inside of); false if an outline has no room for it. */
+function buildRing(p: Planner, start: Rect): boolean {
+  const { max, margin, within } = p.o
+  const all = within ? start : { w: max.w - 2 * margin, h: max.h - 2 * margin }
+  const w = Math.round(all.w * p.rng.range(0.42, 0.5))
+  const h = Math.round(all.h * p.rng.range(0.38, 0.46))
   const x = Math.round(start.x + (start.w - w) / 2)
   const y = Math.round(start.y + (start.h - h) / 2)
+  if (within && (Math.min(w, h) < 6 || !cornersIn({ x, y, w, h }, within))) return false
   p.addHall({
     rects: [
       { x, y, w, h: 2 },
@@ -833,6 +842,7 @@ function buildRing(p: Planner, start: Rect): void {
       { x: x + w - 2, y: y + 2, w: 2, h: h - 4 },
     ],
   })
+  return true
 }
 
 /** The plan moved to its place on the map, with its margin of rock. */

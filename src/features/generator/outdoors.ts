@@ -27,6 +27,8 @@ export interface Biome {
   crag: string
   /** Lava instead of water. */
   hot?: boolean
+  /** Frozen over most of the year: nothing floats on its ponds. */
+  cold?: boolean
 }
 
 const RIVER = { deep: "#2b6f86", shallow: "#69aab4" }
@@ -127,6 +129,7 @@ export const BIOMES: Record<string, Biome> = {
     crag: "#b0a392",
   },
   snow: {
+    cold: true,
     ground: "Fresh Snow",
     patches: [
       ["Snow", 7, 0.45, 0.8],
@@ -497,7 +500,7 @@ export function pond(c: Canvas, b: Biome, box: Rect, rng: Rng): Waters {
   c.water(outline, { ...b.water, blend: 1.6 })
   dressWater(c, b, outline, 0, true)
   c.takePolygon(outline, 0.2)
-  if (!b.hot) {
+  if (!b.hot && !b.cold) {
     for (let i = 0; i < (box.w * box.h) / 14; i++) {
       const at = {
         x: box.x + box.w * rng.range(0.22, 0.78),

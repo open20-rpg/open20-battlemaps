@@ -111,16 +111,27 @@ export function doorName(d: PlanDoor, theme: DungeonTheme, rng: Rng): string {
   return rng.pick(d.width === 2 ? theme.doors.double : theme.doors.single)
 }
 
+const areaOf = (points: Vec2[]): number =>
+  Math.abs(
+    points.reduce((sum, a, i) => {
+      const b = points[(i + 1) % points.length]
+      return sum + (a.x * b.y - b.x * a.y) / 2
+    }, 0),
+  )
+
 export function makeDungeon(o: Resolved, kit: GeneratorKit, rng: Rng, within?: Vec2[]): MapDraft {
   const theme = DUNGEON_THEMES[o.picks.theme] ?? DUNGEON_THEMES.classic
   const size = SIZES[o.picks.size] ?? SIZES.medium
-  const flip = !o.custom && !within && rng.chance(0.25)
-  const max = o.custom
-    ? { w: o.custom.width, h: o.custom.height }
-    : flip
-      ? { w: Math.round(size.h * 1.15), h: Math.round(size.w * 0.9) }
-      : { w: size.w, h: size.h }
-  const count = o.custom ? Math.max(4, Math.round((max.w * max.h) / 190)) : rng.int(...size.rooms)
+  const { custom } = o
+  const whole = custom && { w: custom.width, h: custom.height }
+  const flip = !custom && !within && rng.chance(0.25)
+  const usual = flip
+    ? { w: Math.round(size.h * 1.15), h: Math.round(size.w * 0.9) }
+    : { w: size.w, h: size.h }
+  const max = whole ?? usual
+  // An outline has no rock around to leave room for.
+  const area = within ? areaOf(within) * 1.6 : max.w * max.h
+  const count = whole ? Math.max(within ? 2 : 4, Math.round(area / 190)) : rng.int(...size.rooms)
   const wishes = program(theme, count, kit, o.picks.shapes, rng.fork("rooms"))
   const plan = makePlan(
     wishes,
