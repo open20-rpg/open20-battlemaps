@@ -227,7 +227,7 @@ export function spriteSize(entity: MapEntity, sizeOf: AssetSizeOf): { w: number;
 
 /** Corners of a sprite-like entity's rotated footprint. */
 export function spriteCorners(entity: MapEntity, sizeOf: AssetSizeOf): Vec2[] {
-  const size = spriteSize(entity, sizeOf)
+  const size = entity.size ?? spriteSize(entity, sizeOf)
   const { w, h } = size
   const c = spriteCenter(entity, size)
   // Rotation is clockwise on screen; map x is mirrored, so in map space the
@@ -440,6 +440,7 @@ export function translateEntity(entity: MapEntity, d: Vec2): MapEntity {
     position: add(entity.position, d),
     points: entity.points?.map((p) => add(p, d)),
     strokes: entity.strokes?.map((s) => ({ ...s, points: s.points.map((p) => add(p, d)) })),
+    children: entity.children?.map((c) => translateEntity(c, d)),
   }
 }
 
@@ -630,7 +631,7 @@ export interface ScaleHandle {
 
 /** Whether a selection can be stretched on one axis (sprites only scale uniformly). */
 export function isStretchable(entities: readonly MapEntity[]): boolean {
-  return entities.some((e) => !!e.points || !!e.strokes)
+  return entities.some((e) => !!e.points || !!e.strokes || !!e.size)
 }
 
 /**
@@ -746,6 +747,7 @@ export function transformEntity(
       radius: s.radius * factor,
       points: s.points.map(move),
     })),
+    children: entity.children?.map((c) => transformEntity(c, center, screenDegrees, factor)),
   }
 }
 
@@ -764,7 +766,8 @@ export function normalizeDegrees(deg: number): number {
 export function flipEntity(entity: MapEntity, center: Vec2, axis: "x" | "y"): MapEntity {
   const reflect = (p: Vec2): Vec2 =>
     axis === "x" ? { x: 2 * center.x - p.x, y: p.y } : { x: p.x, y: 2 * center.y - p.y }
-  const sprite = !entity.points && !entity.strokes
+  // Rooms may have points, but it's their layout that mirrors.
+  const sprite = !!entity.size || (!entity.points && !entity.strokes)
   if (entity.toolId === "text") {
     // Mirrored in place: its center reflects, its letters stay readable.
     const turned = { ...entity, rotation: normalizeDegrees(-entity.rotation) }
@@ -778,6 +781,7 @@ export function flipEntity(entity: MapEntity, center: Vec2, axis: "x" | "y"): Ma
     flipY: sprite && axis === "y" ? !entity.flipY : entity.flipY,
     points: entity.points?.map(reflect),
     strokes: entity.strokes?.map((s) => ({ ...s, points: s.points.map(reflect) })),
+    children: entity.children?.map((c) => flipEntity(c, center, axis)),
   }
 }
 

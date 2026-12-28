@@ -6,7 +6,13 @@ import {
   selectAll,
 } from "../../map/clipboard"
 import { useEditorStore } from "../../../stores/editorStore"
-import { beginGesture, endGesture, moveEntities, updateEntities } from "../../map/commands"
+import {
+  beginGesture,
+  endGesture,
+  moveEntities,
+  replaceEntities,
+  updateEntities,
+} from "../../map/commands"
 import {
   bandTouchesSolid,
   boundsOf,
@@ -28,14 +34,18 @@ import {
   type Rect,
   type ScaleHandle,
 } from "../../map/model/geometry"
+import { explodeRoom, isRoom } from "../../map/model/rooms"
+import { recipeKeyOf, resizeRoom } from "../../rooms/room"
+import { roomKit } from "../../../stores/roomsStore"
 import { texturePicker, type TextureHit, type TexturePicker } from "../../map/render/texturePick"
 import { expandGroups, hasGroups } from "../../map/model/groups"
-import { vertexPatches, withLinked } from "../../map/model/links"
+import { withLinked } from "../../map/model/links"
 import { elementFilter, isLockedSelection, lockedAlone, selectableBy } from "../selectKinds"
 import { screenAngle } from "./structures"
 import {
   doubleTapDetector,
   insertVertexAt,
+  moveVertex,
   removeVertex,
   screenTiles,
   wheelDegrees,
@@ -156,7 +166,11 @@ export function applyTransformDrag(
   const target = toGrid ? toGrid(moved) : moved
   let sx = 1
   let sy = 1
-  if (axis === "both") {
+  if (axis === "both" && drag.originals.every(isRoom)) {
+    // Rooms aren't scaled but laid out again: their corners go anywhere.
+    sx = axisFactor(target.x, start.x, anchor.x)
+    sy = axisFactor(target.y, start.y, anchor.y)
+  } else if (axis === "both") {
     // Corners scale uniformly: project on the anchor→corner diagonal, or
     // (on the grid) follow the longer side so it lands on a grid line.
     const d = { x: start.x - anchor.x, y: start.y - anchor.y }
@@ -171,8 +185,13 @@ export function applyTransformDrag(
   } else {
     sy = axisFactor(target.y, start.y, anchor.y)
   }
-  return new Map(drag.originals.map((e) => [e.id, scaleEntity(e, anchor, sx, sy)]))
+  return new Map(drag.originals.map((e) => [e.id, stretch(e, anchor, sx, sy)]))
 }
+
+const stretch = (e: MapEntity, anchor: Vec2, sx: number, sy: number): MapEntity =>
+  isRoom(e)
+    ? resizeRoom(e, anchor, sx, sy, roomKit(recipeKeyOf(e)))
+    : scaleEntity(e, anchor, sx, sy)
 
 /**
  * Mirror the selection across its own center (left↔right for `"x"`,
@@ -201,11 +220,25 @@ export function groupSelection(ctx: ToolCtx): void {
   updateEntities(new Map(selected.map((e) => [e.id, { group }])))
 }
 
-/** Dissolve the groups of the selection; the members stay selected. */
+/**
+ * Dissolve the groups of the selection; the members stay selected. Without
+ * groups, its rooms come apart: what's in them become things of their own.
+ */
 export function ungroupSelection(ctx: ToolCtx): void {
   const ids = new Set(useEditorStore.getState().selection)
   const grouped = ctx.entities.filter((e) => ids.has(e.id) && e.group)
-  if (grouped.length === 0) return
+  if (grouped.length === 0) {
+    const parts = new Map(
+      ctx.entities
+        .filter((e) => ids.has(e.id) && isRoom(e) && !e.locked)
+        .map((e) => [e.id, explodeRoom(e)]),
+    )
+    if (parts.size === 0) return
+    replaceEntities(parts)
+    const kept = [...ids].filter((id) => !parts.has(id))
+    useEditorStore.getState().select([...kept, ...[...parts.values()].flat().map((e) => e.id)])
+    return
+  }
   updateEntities(new Map(grouped.map((e) => [e.id, { group: undefined }])))
 }
 
@@ -278,10 +311,15 @@ export function lockSelection(ctx: ToolCtx, locked: boolean): void {
 /** Turn the selected sprites (objects, portals, lights…) by `delta` degrees each, in place. */
 export function rotateSelection(ctx: ToolCtx, delta: number): void {
   const ids = new Set(useEditorStore.getState().selection)
-  const patches = new Map(
+  const patches = new Map<string, Partial<MapEntity>>(
     ctx.entities
       .filter((x) => ids.has(x.id) && !x.points && !x.strokes)
-      .map((x) => [x.id, { rotation: normalizeDegrees(x.rotation + delta) }]),
+      .map((x) => [
+        x.id,
+        isRoom(x)
+          ? transformEntity(x, x.position, delta, 1)
+          : { rotation: normalizeDegrees(x.rotation + delta) },
+      ]),
   )
   updateEntities(patches)
 }
@@ -314,7 +352,8 @@ const CLICK_SLOP_PX = 4
  * selected entity moves the selection (one undo step), dragging empty space
  * rubber-band selects. The selection box's corner handles scale it uniformly
  * and its edge handles (selections with walls, paths, areas…) stretch it,
- * keeping the opposite corner/edge fixed; the top handle rotates it around
+ * keeping the opposite corner/edge fixed (a furnished room is laid out again at
+ * its new size instead); the top handle rotates it around
  * its center (Shift snaps to 15°). The flip shortcuts (or the panel buttons) mirror the
  * selection left↔right / top↔bottom. `[`/`]`
  * rotate the selection too; Delete/Ctrl+C/V/X are the global shortcuts.
@@ -411,7 +450,7 @@ export function createSelectBehavior(): ToolBehavior {
         const { id, index } = mode
         const entity = ctx.entities.find((x) => x.id === id)
         if (!entity?.points) return
-        updateEntities(vertexPatches(entity, index, ctx.snap(e, 0.5), ctx.entities))
+        moveVertex(entity, index, ctx.snap(e, 0.5), ctx.entities)
         return
       }
       if (mode.kind === "transform") {
@@ -476,7 +515,7 @@ export function createSelectBehavior(): ToolBehavior {
       // Locked: unlocking (or letting go of them) is all they allow.
       if (isLockedSelection(selected)) return action !== "unlock" && action !== "deselect"
       if (action === "group") return selected.length < 2
-      if (action === "ungroup") return !hasGroups(selected)
+      if (action === "ungroup") return !hasGroups(selected) && !selected.some(isRoom)
       if (action === "lock") return !selected.some((x) => !x.locked)
       if (action === "unlock") return !selected.some((x) => x.locked)
       return selected.length === 0

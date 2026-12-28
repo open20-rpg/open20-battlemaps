@@ -97,6 +97,12 @@ export interface ParamValueByKind {
   levels: null
   /** Selected prefab id (null = none). */
   prefabs: string | null
+  /** Key of the picked room recipe ("{packId}|{id}"; null = none). */
+  roomRecipe: string | null
+  /** What the picked recipe's own properties are set to, by their id. */
+  roomProps: Record<string, unknown>
+  /** One of a list of values (a dropdown): what a `segmented` has no room for. */
+  choice: string
   /** The selected entities' own properties (Select tool); edits the document, holds no value. */
   properties: null
   /** Ids of the options switched on. */
@@ -179,6 +185,12 @@ export type ToolParamSpec =
   | BaseSpec<"levels">
   /** Saved prefabs list; picks the one the Prefabs tool stamps. */
   | (BaseSpec<"prefabs"> & { labelKey: string })
+  /** The packs' room recipes: picks the one the Rooms tool places. */
+  | BaseSpec<"roomRecipe">
+  /** The properties of the recipe picked in the sibling param `recipe`. */
+  | BaseSpec<"roomProps">
+  /** Dropdown single-choice control (a room recipe's variants). */
+  | (BaseSpec<"choice"> & { labelKey: string; options: SegmentedChoice[] })
   /** Properties of the selected entities (Select tool), edited in place. */
   | BaseSpec<"properties">
   /** The map's missing assets: pick one to show it, swap it for an installed one. */
@@ -232,6 +244,7 @@ export function paramGrows(spec: ToolParamSpec): boolean {
     spec.kind === "assetPicker" ||
     spec.kind === "biome" ||
     spec.kind === "prefabs" ||
+    spec.kind === "roomRecipe" ||
     spec.kind === "missingAssets" ||
     spec.kind === "librarySelection"
   )

@@ -20,6 +20,9 @@ import {
   tangentArc,
 } from "../../map/model/geometry"
 import { insertVertexPatches, vertexPatches } from "../../map/model/links"
+import { isRoom } from "../../map/model/rooms"
+import { recipeKeyOf, reshapeRoom } from "../../rooms/room"
+import { roomKit } from "../../../stores/roomsStore"
 import { ellipseSides } from "../../map/render/waterGeometry"
 import { type MapEntity, type Vec2 } from "../../map/model/types"
 import { newId } from "../../map/model/geometry"
@@ -447,6 +450,31 @@ export function doubleTapDetector(): (p: Vec2) => boolean {
 /** How far past a line's edge a double tap still adds a point to it, in screen px. */
 const INSERT_REACH_PX = 8
 
+/** `patches` to entities' points, with the furnished rooms among them laid out in their new shape. */
+function reshaped(
+  patches: Map<string, Partial<MapEntity>>,
+  entities: readonly MapEntity[],
+): Map<string, Partial<MapEntity>> {
+  for (const [id, { points }] of patches) {
+    const room = entities.find((e) => e.id === id)
+    if (!room || !points || !isRoom(room)) continue
+    const kit = roomKit(recipeKeyOf(room))
+    // Without its recipe it can't be furnished to fit, so it keeps its shape.
+    patches.set(id, kit ? reshapeRoom(room, points, kit) : {})
+  }
+  return patches
+}
+
+/** Move a vertex to `to` (or remove it, with null), linked entities along with it. */
+export function moveVertex(
+  entity: MapEntity,
+  index: number,
+  to: Vec2 | null,
+  entities: readonly MapEntity[],
+): void {
+  updateEntities(reshaped(vertexPatches(entity, index, to, entities), entities))
+}
+
 /**
  * Add a vertex to `entity`'s line where `p` is, if `p` is on it (within its
  * width plus a few screen px), and to its linked entities too. Opens a
@@ -460,7 +488,9 @@ export function insertVertexAt(ctx: ToolCtx, entity: MapEntity, p: Vec2): number
   const reach = lineHalfWidth(entity, ctx.sizeOf) + screenTiles(INSERT_REACH_PX)
   if (!seg || seg.dist > reach) return null
   beginGesture()
-  updateEntities(insertVertexPatches(entity, seg.index, ctx.snap(p, 0.5), ctx.entities))
+  updateEntities(
+    reshaped(insertVertexPatches(entity, seg.index, ctx.snap(p, 0.5), ctx.entities), ctx.entities),
+  )
   return seg.index + 1
 }
 
@@ -472,7 +502,7 @@ export function insertVertexAt(ctx: ToolCtx, entity: MapEntity, p: Vec2): number
 export function removeVertex(ctx: ToolCtx, entity: MapEntity, index: number): boolean {
   const points = entity.points ?? []
   if (points.length <= (entity.closed ? 3 : 2)) return false
-  updateEntities(vertexPatches(entity, index, null, ctx.entities))
+  moveVertex(entity, index, null, ctx.entities)
   return true
 }
 
@@ -568,8 +598,7 @@ export function editPointsController(
       if (target && e.buttons) {
         const entity = ctx.map.entities.find((x) => x.id === target?.id)
         // A room's floor and wall move the vertex together.
-        if (entity?.points)
-          updateEntities(vertexPatches(entity, target.index, ctx.snap(e, step), ctx.map.entities))
+        if (entity?.points) moveVertex(entity, target.index, ctx.snap(e, step), ctx.map.entities)
       }
       showHandles(ctx)
     },

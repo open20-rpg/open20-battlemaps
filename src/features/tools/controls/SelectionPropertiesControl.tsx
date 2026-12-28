@@ -1,10 +1,14 @@
 import { Box, Flex, Text, VStack } from "@chakra-ui/react"
-import type { ReactNode } from "react"
+import { useEffect, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 import { useEditorStore } from "../../../stores/editorStore"
 import { useMapStore } from "../../../stores/mapStore"
 import { beginGesture, endGesture, updateEntities } from "../../map/commands"
 import { type MapEntity } from "../../map/model/types"
+import { isRoom } from "../../map/model/rooms"
+import { recipeKeyOf } from "../../rooms/room"
+import { usePacksStore } from "../../../stores/packsStore"
+import { useRoomsStore } from "../../../stores/roomsStore"
 import { linkedGroups } from "../../map/model/links"
 import { TOOL_TREE, findToolPath } from "../definitions"
 import { type ToolParamSpec } from "../params"
@@ -50,6 +54,7 @@ export function SelectionPropertiesControl({
   const all = useMapStore((s) => s.map?.entities ?? NO_ENTITIES)
   const ids = new Set(selection)
   const selected = all.filter((e) => ids.has(e.id))
+  useRoomRecipes(selected)
 
   if (selected.length === 0) {
     // Nothing selected: offer "select all …" for every kind on the level.
@@ -123,6 +128,21 @@ export function SelectionPropertiesControl({
       </VStack>
     </VStack>
   )
+}
+
+/**
+ * A room's properties are its recipe's: gets the selected ones' ready (they
+ * show up once they are).
+ */
+function useRoomRecipes(selected: readonly MapEntity[]): void {
+  const libraryRev = usePacksStore((s) => s.libraryRev)
+  useRoomsStore((s) => s.ready)
+  const keys = [...new Set(selected.filter(isRoom).map(recipeKeyOf))].join("\n")
+  useEffect(() => {
+    if (!keys) return
+    const { prepare } = useRoomsStore.getState()
+    for (const key of keys.split("\n")) void prepare(key)
+  }, [keys, libraryRev])
 }
 
 /** One set of entities' shared properties under a title. */

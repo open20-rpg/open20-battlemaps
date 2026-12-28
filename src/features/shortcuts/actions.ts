@@ -32,6 +32,7 @@ export function knownPreset(id: unknown): PresetId {
 
 /** Tools that get a "select tool" shortcut, with their classic-preset key. */
 const TOOL_KEYS: Record<string, string[]> = {
+  room: ["Shift+H"],
   build: ["B"],
   wall: ["W"],
   portal: ["D"],

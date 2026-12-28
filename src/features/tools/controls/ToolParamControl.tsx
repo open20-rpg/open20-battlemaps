@@ -24,6 +24,9 @@ import { useActionBinding } from "../../shortcuts/bindings"
 import { SelectionPropertiesControl } from "./SelectionPropertiesControl"
 import { IconTogglesControl } from "./IconTogglesControl"
 import { MissingAssetsControl } from "./MissingAssetsControl"
+import { ChoiceControl } from "./ChoiceControl"
+import { RoomPropsControl } from "./RoomPropsControl"
+import { RoomRecipeControl } from "./RoomRecipeControl"
 import { LibrarySelectionControl } from "./LibrarySelectionControl"
 
 interface RenderArgs<K extends ParamKind> {
@@ -152,6 +155,26 @@ const RENDERERS: { [K in ParamKind]: (args: RenderArgs<K>) => ReactNode } = {
   ),
   prefabs: ({ spec, value, onChange }) => (
     <PrefabsControl value={value} labelKey={spec.labelKey} onChange={onChange} />
+  ),
+  roomRecipe: ({ value, onChange }) => <RoomRecipeControl value={value} onChange={onChange} />,
+  // A recipe's properties reuse their kinds' controls too.
+  roomProps: ({ toolId, value, onChange }) => (
+    <RoomPropsControl
+      toolId={toolId}
+      value={value}
+      onChange={onChange}
+      renderControl={(spec, v, set) =>
+        renderParam({ toolId, spec, value: v as ParamValueByKind[ParamKind], onChange: set })
+      }
+    />
+  ),
+  choice: ({ spec, value, onChange }) => (
+    <ChoiceControl
+      value={value}
+      labelKey={spec.labelKey}
+      options={spec.options}
+      onChange={onChange}
+    />
   ),
   iconToggles: ({ spec, value, onChange }) => (
     <IconTogglesControl

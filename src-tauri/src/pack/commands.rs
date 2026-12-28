@@ -13,6 +13,7 @@ use super::compress::OptimizeReport;
 use super::install::install_one;
 use super::library::{self, clear_library, LibItem, LibrarySearch, ResolvedAsset, SearchFilter};
 use super::optimize::Quality;
+use super::recipes::{self, Measure, RecipeFile};
 use super::registry::{
     build_installed, pack_dir, packs_root, read_registry, update_registry, InstalledPack,
 };
@@ -328,6 +329,22 @@ pub async fn asset_thumbnails(app: AppHandle, ids: Vec<String>) -> Result<Vec<Op
 #[tauri::command]
 pub async fn resolve_assets(app: AppHandle, ids: Vec<String>) -> Result<Vec<ResolvedAsset>> {
     tauri::async_runtime::spawn_blocking(move || library::resolve(&app, &ids))
+        .await
+        .map_err(|e| PackError::Other(e.to_string()))
+}
+
+/// Room recipes of the enabled packs (Rooms tool).
+#[tauri::command]
+pub async fn list_recipes(app: AppHandle) -> Result<Vec<RecipeFile>> {
+    tauri::async_runtime::spawn_blocking(move || recipes::list(&app))
+        .await
+        .map_err(|e| PackError::Other(e.to_string()))
+}
+
+/// Sizes of sprites and of what's drawn in them, to lay rooms out.
+#[tauri::command]
+pub async fn measure_assets(app: AppHandle, ids: Vec<String>) -> Result<Vec<Option<Measure>>> {
+    tauri::async_runtime::spawn_blocking(move || recipes::measure(&app, &ids))
         .await
         .map_err(|e| PackError::Other(e.to_string()))
 }

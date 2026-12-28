@@ -46,17 +46,25 @@ const isSelection = (v: unknown): v is AssetSelection =>
 const isTerrain = (v: unknown): v is TerrainData =>
   !!v && typeof v === "object" && Array.isArray((v as TerrainData).slots)
 
-/** Every asset id an entity references, with the param it sits in. */
-export function assetRefsOf(entity: MapEntity): { paramKey: string; id: string }[] {
-  const out: { paramKey: string; id: string }[] = []
+/** An asset an entity uses, with the param it sits in and what's drawn with it. */
+export interface AssetRef {
+  paramKey: string
+  id: string
+  /** The entity itself, or the child of it (a room's) that uses the asset. */
+  entity: MapEntity
+}
+
+/** Every asset id an entity references. */
+export function assetRefsOf(entity: MapEntity): AssetRef[] {
+  const out: AssetRef[] = (entity.children ?? []).flatMap(assetRefsOf)
   // A label's text is free-form: it may well look like an id.
   if (entity.toolId === "text") return out
   for (const [paramKey, value] of Object.entries(entity.params)) {
-    if (isAssetId(value)) out.push({ paramKey, id: value })
+    if (isAssetId(value)) out.push({ paramKey, id: value, entity })
     else if (isSelection(value)) {
-      for (const id of value.assets) if (isAssetId(id)) out.push({ paramKey, id })
+      for (const id of value.assets) if (isAssetId(id)) out.push({ paramKey, id, entity })
     } else if (isTerrain(value)) {
-      for (const id of value.slots) if (isAssetId(id)) out.push({ paramKey, id })
+      for (const id of value.slots) if (isAssetId(id)) out.push({ paramKey, id, entity })
     }
   }
   return out
@@ -138,14 +146,14 @@ export function findMissingAssets(
 ): MissingAsset[] {
   const byId = new Map<string, MissingAsset>()
   for (const e of entities) {
-    for (const { paramKey, id } of assetRefsOf(e)) {
+    for (const { paramKey, id, entity } of assetRefsOf(e)) {
       if (!isMissing(id)) continue
       let item = byId.get(id)
       if (!item) {
         item = {
           id,
           ...describeAssetId(id),
-          category: categoryOf(e, paramKey, id),
+          category: categoryOf(entity, paramKey, id),
           entityIds: [],
           levels: [],
         }
@@ -181,5 +189,8 @@ export function replaceAssetIn(entity: MapEntity, from: string, to: string): Map
       params[key] = next
     }
   }
-  return params ? { ...entity, params } : entity
+  const children = entity.children?.map((c) => replaceAssetIn(c, from, to))
+  const inside = children?.some((c, i) => c !== entity.children?.[i])
+  if (!params && !inside) return entity
+  return { ...entity, params: params ?? entity.params, children }
 }

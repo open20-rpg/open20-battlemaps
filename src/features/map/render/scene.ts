@@ -16,6 +16,7 @@ import { DEFAULT_POST_PROCESS, isNeutral, type PostProcess } from "../../../lib/
 import { lightingComposite } from "./lighting"
 import { BUILDING_WEAR_URLS } from "./buildingWear"
 import { drawOverlay } from "./overlay"
+import { drawnEntities } from "../model/rooms"
 import { drawLayer, zFor, SHADOW_LAYER } from "../model/drawOrder"
 import { PAINTED_COMPOSITES, paintedGroups, paintedLayer, type Composite } from "./painted"
 import { tileSizeForZoom } from "./viewport"
@@ -400,7 +401,9 @@ export class MapScene {
       this.contentChanged = true
     }
     this.contentKey = contentKey
-    const onLevel = state.map.entities.filter((e) => !e.level || e.level === state.level)
+    const onLevel = drawnEntities(
+      state.map.entities.filter((e) => !e.level || e.level === state.level),
+    )
     this.syncBounds(state)
     this.syncReference(state)
     this.applyShadowStyle(state)
@@ -409,7 +412,8 @@ export class MapScene {
     this.syncCompare(state, assetsChanged)
     this.syncComposites(state, onLevel, assetsChanged)
     this.syncLighting(state, onLevel, assetsChanged)
-    const byId = new Map(onLevel.map((e) => [e.id, e]))
+    // Rooms aren't among what's drawn, but they're what gets selected.
+    const byId = new Map(state.map.entities.map((e) => [e.id, e]))
     const selected = state.selection.flatMap((id) => byId.get(id) ?? [])
     const track = { complete: true }
     drawOverlay(
@@ -456,7 +460,7 @@ export class MapScene {
 
   private syncCompare(state: SceneState, assetsChanged: boolean): void {
     const below = state.compareLevel
-      ? state.map.entities.filter((e) => e.level === state.compareLevel)
+      ? drawnEntities(state.map.entities.filter((e) => e.level === state.compareLevel))
       : []
     const seen = new Set<string>()
     below.forEach((entity, index) => {
