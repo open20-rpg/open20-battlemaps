@@ -169,6 +169,12 @@ init` en cada build y sube el `.ipa` de la build de tienda a la misma app.
   a pocos archivos por vez (memoria acotada), cada uno escrito a un temporal en
   `<app data>/optimize-tmp/` y renombrado encima. Se saltean los coloreables y
   lo que no ahorra lo suficiente. pngquant/libimagequant no sirve: es GPL.
+- **Habitaciones amuebladas** (`features/rooms/`, Rust en
+  `pack/recipes.rs`): una habitación es una sola entidad que guarda receta,
+  propiedades y semilla; su contenido se deduce con `layoutRoom` y solo pasa
+  a ser entidades normales al desagrupar. El mismo mapa tiene que dar siempre
+  el mismo resultado, así que nada de `Math.random` ahí. Las recetas son JSON
+  de los packs (`data/recipes/`), con su schema en open20-essentials.
 - **Copias de seguridad automáticas** (`features/backups/`, Rust en
   `backups.rs`): mientras el mapa tiene cambios sin guardar se guarda una
   copia cada 2 min (y al pasar a segundo plano, y en cada guardado) en

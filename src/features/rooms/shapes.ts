@@ -57,8 +57,12 @@ const TOUCH = 0.03
 
 /** Whether two oriented boxes overlap (separating axis test). */
 export function boxesOverlap(a: Box, b: Box): boolean {
-  const reach = Math.hypot(a.w, a.h) / 2 + Math.hypot(b.w, b.h) / 2
-  if (Math.hypot(a.x - b.x, a.y - b.y) >= reach) return false
+  // Most pairs are nowhere near each other. (Math.hypot is many times slower, and this
+  // runs millions of times in a big room.)
+  const dx = a.x - b.x
+  const dy = a.y - b.y
+  const reach = (Math.sqrt(a.w * a.w + a.h * a.h) + Math.sqrt(b.w * b.w + b.h * b.h)) / 2
+  if (dx * dx + dy * dy >= reach * reach) return false
   const ca = boxCorners(a)
   const cb = boxCorners(b)
   const axes = [a, b].flatMap((o) => [turn({ x: 1, y: 0 }, o.rot), turn({ x: 0, y: 1 }, o.rot)])

@@ -377,7 +377,7 @@ function addGround(b: RoomBuilder, floor: Floor, whole: Rect, raw: GroundSpec, i
   const zone = typeof area === "string" ? floor.zones.get(area) : shapeZone(area, whole, s, id, 0)
   if (!zone) return
   const inner = insetPolygon(zone.outline, s.num(spec.inset, 0))
-  const around = floor.zones.get("site")
+  const around = floor.zones.get("bounds")
   // At small sizes the recipe's own rectangles may not fit in the room.
   const fits = !around || inner.every((p) => pointInPolygon(p, insetPolygon(around.outline, -0.05)))
   const points = fits ? inner : clockwise(clipTo(inner, around.outline) ?? [])
@@ -480,6 +480,8 @@ function layout(input: LayoutInput): MapEntity[] {
   const site = outline ? freeZone(outline, whole, 0) : rectZone(whole, 0)
   floor.zones.set("site", site)
   floor.zones.set("room", room ?? site)
+  // What nothing may leave: the walls or, for a building on grounds of its own, the grounds.
+  floor.zones.set("bounds", room && !shape?.rect ? room : site)
 
   const floorSpec = s.settle(recipe.floor)
   if (room && floorSpec) b.floor("floor", room.outline, floorSpec)

@@ -455,12 +455,12 @@ function reshaped(
   patches: Map<string, Partial<MapEntity>>,
   entities: readonly MapEntity[],
 ): Map<string, Partial<MapEntity>> {
-  for (const [id, { points }] of patches) {
-    const room = entities.find((e) => e.id === id)
-    if (!room || !points || !isRoom(room)) continue
+  for (const room of entities) {
+    const points = patches.get(room.id)?.points
+    if (!points || !isRoom(room)) continue
     const kit = roomKit(recipeKeyOf(room))
     // Without its recipe it can't be furnished to fit, so it keeps its shape.
-    patches.set(id, kit ? reshapeRoom(room, points, kit) : {})
+    patches.set(room.id, kit ? reshapeRoom(room, points, kit) : {})
   }
   return patches
 }

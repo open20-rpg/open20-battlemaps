@@ -47,7 +47,7 @@ export interface Blocker {
    * things mind.
    */
   kind: "solid" | "clear" | "window"
-  /** Whose clear area it is: what's placed near it on purpose may use it. */
+  /** Whose it is: what's placed near it on purpose may use the room it keeps around. */
   of?: ItemSet
 }
 
@@ -72,6 +72,8 @@ interface Attempt {
   front: number
   /** What it's being placed by, if anything. */
   host?: ItemSet
+  /** What was in the way at the last spot tried. */
+  blockedBy?: Blocker
 }
 
 const isSolid = (rule: PlaceRule) => rule.solid ?? rule.flat !== true
@@ -91,8 +93,8 @@ const usable = new WeakMap<Zone, Vec2[]>()
 function contains(zone: Zone, box: Box): boolean {
   let area = usable.get(zone)
   if (!area) {
-    // A hair of tolerance: things against a wall touch its face exactly.
-    area = insetPolygon(zone.outline, zone.inset - 0.02)
+    // Some tolerance: things against a wall touch its face, and cobwebs tuck under it.
+    area = insetPolygon(zone.outline, zone.inset - 0.06)
     usable.set(zone, area)
   }
   return boxInside(box, area)
@@ -104,6 +106,9 @@ function contains(zone: Zone, box: Box): boolean {
  */
 function within(floor: Floor, a: Attempt, at: Vec2, rot: number): boolean {
   const whole = setBox(a.set, at, rot)
+  // A zone is a rectangle that a round or drawn room may cut across.
+  const bounds = floor.zones.get("bounds")
+  if (bounds && !contains(bounds, whole)) return false
   if (contains(a.zone, whole)) return true
   const room = floor.zones.get("room")
   if (!room || room === a.zone || a.set.parts.length === 1) return false
@@ -112,22 +117,26 @@ function within(floor: Floor, a: Attempt, at: Vec2, rot: number): boolean {
 }
 
 function fits(floor: Floor, a: Attempt, at: Vec2, rot: number): boolean {
-  if (!within(floor, a, at, rot)) return false
-  if (!isSolid(a.rule)) return true
+  if (!isSolid(a.rule)) return within(floor, a, at, rot)
   const { body, front } = footprint(a, at, rot)
-  if (front && !contains(floor.zones.get("room") ?? a.zone, front)) return false
-  return floor.blockers.every(({ box, kind, of }) => {
-    if (of && of === a.host) return true
-    if (kind === "window" && a.rule.tall !== true) return true
-    if (boxesOverlap(body, box)) return false
-    return !front || kind !== "solid" || !boxesOverlap(front, box)
-  })
+  // What's in the way is quicker to tell than being inside the walls, so it goes first.
+  const blocks = ({ box, kind, of }: Blocker) => {
+    if (of && of === a.host) return false
+    if (kind === "window" && a.rule.tall !== true) return false
+    if (boxesOverlap(body, box)) return true
+    return !!front && kind === "solid" && boxesOverlap(front, box)
+  }
+  // The next spot tried is usually a step away, behind the same thing.
+  if (a.blockedBy && blocks(a.blockedBy)) return false
+  a.blockedBy = floor.blockers.find(blocks)
+  if (a.blockedBy || !within(floor, a, at, rot)) return false
+  return !front || contains(floor.zones.get("room") ?? a.zone, front)
 }
 
 function put(floor: Floor, a: Attempt, at: Vec2, rot: number): Placed {
   if (isSolid(a.rule)) {
     const { body, front } = footprint(a, at, rot)
-    floor.blockers.push({ box: body, kind: "solid" })
+    floor.blockers.push({ box: body, kind: "solid", of: a.set })
     if (front) floor.blockers.push({ box: front, kind: "clear", of: a.set })
   }
   return { set: a.set, at, rot }
@@ -176,6 +185,15 @@ const reversed = (side: Side) => side.name === "s" || side.name === "w"
 
 type Builder = (i: number) => Attempt | null
 
+/** One of a rule's items, to know how much room they take: the first that chance lets through. */
+function sampleOf(make: Builder): Attempt | null {
+  for (let i = 0; i < 40; i++) {
+    const a = make(i)
+    if (a) return a
+  }
+  return null
+}
+
 function placeOnWalls(
   floor: Floor,
   zone: Zone,
@@ -194,14 +212,16 @@ function placeOnWalls(
   }
   if (rule.count === "fill") {
     const space = s.num(rule.pad, 0) * 2 + 0.1
+    // Counts the ones chance leaves out too: each place along the wall has its own.
+    let made = 0
     for (const side of sides) {
-      const first = make(out.length)
+      const first = sampleOf(make)
       if (!first) return out
       const w = first.set.bounds.x1 - first.set.bounds.x0
       const usable = side.length - 2 * zone.inset
       const n = Math.min(MAX_ITEMS, Math.floor((usable + space) / (w + space)))
       for (let i = 0; i < n; i++) {
-        const a = make(out.length)
+        const a = make(made++)
         const wanted = zone.inset + ((i + 0.5) / n) * usable
         if (a) tryAt(a, side, wanted)
       }
@@ -211,10 +231,14 @@ function placeOnWalls(
   const n = Math.min(MAX_ITEMS, Math.round(s.num(rule.count, 1)))
   const align = rule.align ?? (sides.length === 1 ? "center" : "random")
   const total = sides.reduce((t, side) => t + side.length, 0)
+  /** The narrowest that found no room along any wall: wider ones won't either. */
+  let full = Infinity
   for (let i = 0; i < n; i++) {
     const a = make(i)
     if (!a) continue
     if (align === "random") {
+      const width = a.set.bounds.x1 - a.set.bounds.x0
+      if (width >= full) continue
       // Spread around the walls from a random start, then wherever there's room.
       let at = ((s.rand(id, "wall") + i / n) % 1) * total
       let k = sides.findIndex((side) => {
@@ -224,7 +248,7 @@ function placeOnWalls(
       })
       k = Math.max(0, k)
       const order = sides.map((_, j) => sides[(k + j) % sides.length])
-      order.some((side, j) => tryAt(a, side, j === 0 ? at : side.length / 2))
+      if (!order.some((side, j) => tryAt(a, side, j === 0 ? at : side.length / 2))) full = width
       continue
     }
     for (const side of sides) {
@@ -305,7 +329,9 @@ function placeInCorners(
       y: top ? corner.at.y + gap - flat.y : corner.at.y - gap - flat.y - flat.h,
     }
     // Cut or round corners push it in; something in the way, along either wall.
-    const tries = Array.from({ length: 9 }, (_, i) => i * STEP * 0.8).flatMap((d) => [
+    // A corner piece (a cobweb) spans two walls, so it only goes where they meet.
+    const steps = rule.face === "in" ? 1 : 9
+    const tries = Array.from({ length: steps }, (_, i) => i * STEP * 0.8).flatMap((d) => [
       { x: d, y: d },
       { x: d, y: 0 },
       { x: 0, y: d },
@@ -346,7 +372,7 @@ function cellCenters(
 }
 
 function placeInGrid(floor: Floor, zone: Zone, rule: PlaceRule, s: Scope, make: Builder) {
-  const first = make(0)
+  const first = sampleOf(make)
   if (!first) return []
   const margin = zone.inset + s.num(rule.margin, 0)
   // Rows with an aisle or a set number of them line up with the centerpiece;
@@ -388,7 +414,7 @@ function placeInRing(floor: Floor, zone: Zone, rule: PlaceRule, s: Scope, make: 
     ? { x: s.num(rule.at[0], 0), y: s.num(rule.at[1], 0) }
     : { x: area.x + area.w / 2, y: area.y + area.h / 2 }
   const radius = s.num(rule.radius, Math.min(area.w, area.h) / 3)
-  const first = make(0)
+  const first = sampleOf(make)
   if (!first) return []
   const w = first.set.bounds.x1 - first.set.bounds.x0
   const n =
@@ -574,7 +600,7 @@ export function runRule(
       const at = rule.at ? { x: s.num(rule.at[0], 0), y: s.num(rule.at[1], 0) } : center
       // A spot written down is taken as is, if it's in the room at all at this
       // size; the middle of a zone, only if there's nothing in the way.
-      const site = floor.zones.get("site") ?? zone
+      const site = floor.zones.get("bounds") ?? zone
       const ok = rule.at ? contains(site, setBox(a.set, at, 0)) : fits(floor, a, at, 0)
       if (ok) placed = [put(floor, a, at, 0)]
       break
