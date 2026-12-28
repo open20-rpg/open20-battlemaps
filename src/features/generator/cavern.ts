@@ -444,7 +444,9 @@ export function makeCavern(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft {
   const count = o.custom
     ? Math.max(3, Math.round((size.w * size.h) / 235))
     : rng.int(usual.chambers[0], usual.chambers[1])
-  const chambers = placeChambers(o, theme, count, size, kit, rng.fork("chambers"))
+  // Room to spare, where the map is cut to fit after: all of them find a place.
+  const room = o.custom ? size : { w: size.w * 1.3, h: size.h * 1.3 }
+  const chambers = placeChambers(o, theme, count, room, kit, rng.fork("chambers"))
   if (!o.custom) size = crop(chambers)
   const c = new Canvas(size.w, size.h, rng, kit, LEVEL)
   const strokes = chambers.flatMap((ch) => digOut(ch.outline))
@@ -514,11 +516,10 @@ export function makeCavern(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft {
       })
     }
   }
+  const dug = clearSlivers(strokes, size)
   c.cave(strokes, theme.style, theme.ground, theme.wall)
 
-  const inside = (x: number, y: number) =>
-    chambers.some((ch) => insideOf(ch, x, y)) ||
-    tunnels.some((t) => distanceTo({ x, y }, t.line) < t.radius)
+  const inside = (x: number, y: number) => dug[cellAt(size, x, y)] === 1
   const walls = distanceField(size.w, size.h, (x, y) => !inside(x, y))
   const rock = distanceField(size.w, size.h, inside)
   const rough = c.noise("rock", 5)
@@ -546,16 +547,63 @@ export function makeCavern(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft {
   return { canvas: c, ambient }
 }
 
-function insideOf(ch: Chamber, x: number, y: number): boolean {
-  const { box, outline } = ch
-  if (x < box.x - 0.6 || y < box.y - 0.6 || x > box.x + box.w + 0.6 || y > box.y + box.h + 0.6)
-    return false
-  let odd = false
-  outline.forEach((a, i) => {
-    const b = outline[(i + 1) % outline.length]
-    if (a.y > y !== b.y > y && x < ((b.x - a.x) * (y - a.y)) / (b.y - a.y) + a.x) odd = !odd
-  })
-  return odd
+const FINE = 4
+const cellAt = (size: { w: number; h: number }, x: number, y: number) =>
+  Math.min(size.h * FINE - 1, Math.max(0, Math.floor(y * FINE))) * size.w * FINE +
+  Math.min(size.w * FINE - 1, Math.max(0, Math.floor(x * FINE)))
+
+/**
+ * What the strokes dig, as a fine grid of ones. Crumbs of rock left between
+ * them, too small to be a pillar, are dug out too (which adds strokes).
+ */
+function clearSlivers(
+  strokes: { points: Vec2[]; radius: number }[],
+  size: { w: number; h: number },
+): Uint8Array {
+  const [w, h] = [size.w * FINE, size.h * FINE]
+  const dug = new Uint8Array(w * h)
+  for (const s of strokes) {
+    s.points.forEach((a, k) => {
+      const b = s.points[Math.min(k + 1, s.points.length - 1)]
+      const r = s.radius
+      const span = (p: number, q: number, most: number): [number, number] => [
+        Math.max(0, Math.floor((Math.min(p, q) - r) * FINE)),
+        Math.min(most - 1, Math.ceil((Math.max(p, q) + r) * FINE)),
+      ]
+      const [x0, x1] = span(a.x, b.x, w)
+      const [y0, y1] = span(a.y, b.y, h)
+      for (let j = y0; j <= y1; j++)
+        for (let i = x0; i <= x1; i++)
+          if (distanceTo({ x: (i + 0.5) / FINE, y: (j + 0.5) / FINE }, [a, b]) < r)
+            dug[j * w + i] = 1
+    })
+  }
+  const seen = new Uint8Array(dug)
+  for (let start = 0; start < seen.length; start++) {
+    if (seen[start]) continue
+    const cells = [start]
+    seen[start] = 1
+    for (let k = 0; k < cells.length; k++) {
+      const [i, j] = [cells[k] % w, Math.floor(cells[k] / w)]
+      for (const [x, y] of [
+        [i + 1, j],
+        [i - 1, j],
+        [i, j + 1],
+        [i, j - 1],
+      ]) {
+        if (x < 0 || y < 0 || x >= w || y >= h || seen[y * w + x]) continue
+        seen[y * w + x] = 1
+        cells.push(y * w + x)
+      }
+    }
+    if (cells.length > 4 * FINE * FINE) continue
+    for (const at of cells) {
+      dug[at] = 1
+      const p = { x: ((at % w) + 0.5) / FINE, y: (Math.floor(at / w) + 0.5) / FINE }
+      strokes.push({ points: [p], radius: 0.4 })
+    }
+  }
+  return dug
 }
 
 /** A pool that takes one side of the chamber, along its wall. */

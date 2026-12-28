@@ -127,7 +127,6 @@ export const KIND_OPTIONS: Record<MapKind, readonly OptionSpec[]> = {
     SIZE,
     TIME,
     { id: "moat", values: ["yes", "no"] },
-    { id: "roofs", values: ["off"], only: ["on"], advanced: true },
     FURNITURE,
   ],
   tavern: [
@@ -137,7 +136,6 @@ export const KIND_OPTIONS: Record<MapKind, readonly OptionSpec[]> = {
     { id: "season", values: ["summer", "summer", "autumn", "winter"] },
     { id: "setting", values: ["town", "country"] },
     { id: "cellar", values: ["no", "yes"] },
-    { id: "roofs", values: ["off"], only: ["on"], advanced: true },
   ],
   village: [
     { id: "season", values: ["summer", "summer", "autumn", "winter", "desert"] },

@@ -33,6 +33,8 @@ const VARY: [number, number] = [0.85, 1.12]
 
 export interface MapDraft {
   canvas: Canvas
+  /** A cellar: another level of the same map. */
+  below?: Canvas
   ambient: string
 }
 
@@ -155,12 +157,15 @@ export const inPlan = (plan: Plan) => {
 }
 
 /** The rock around: rough and pale by the walls, darker the further away. */
-function digRock(c: Canvas, plan: Plan, theme: DungeonTheme): void {
+export function digRock(
+  c: Canvas,
+  plan: Plan,
+  theme: Pick<DungeonTheme, "rock" | "rubble" | "trees">,
+): void {
   const far = distanceField(plan.width, plan.height, inPlan(plan))
   const n = c.noise("rock", 2.2)
   const wide = c.noise("rock wide", 6)
   c.paint(theme.rock.far, 1)
-  c.patches(theme.rock.mid, "rock far", 7, 0.3, 0.45)
   c.paint(theme.rock.mid, (x, y) => 1 - smooth(1.1, 2.9, far(x, y) + (wide(x, y) - 0.5) * 2.4))
   c.paint(theme.rock.near, (x, y) => 1 - smooth(0.25, 1.15, far(x, y) + (n(x, y) - 0.5) * 1.1))
   for (const r of plan.rooms) c.takePolygon(r.outline, 0.45)
