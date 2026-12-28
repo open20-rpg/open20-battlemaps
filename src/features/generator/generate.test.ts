@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest"
 import { recipeWith, boxOf } from "../rooms/testRecipe"
 import { type GeneratorKit } from "./canvas"
+import { pointInPolygon } from "../map/model/geometry"
+import { farmFields } from "./farm"
 import { generateMap, needsOf } from "./generate"
 import { inOutline } from "./outdoors"
 import { MAP_KINDS, type MapKind } from "./options"
@@ -97,5 +99,31 @@ describe("needsOf", () => {
     const { sprites } = needsOf(kind)
     expect(sprites.length).toBeGreaterThan(0)
     for (const name of sprites) expect(name).toMatch(/^[^/]+\/[^/]+$/)
+  })
+})
+
+describe("a sewer's bridges", () => {
+  it.each([137, 138, 139])("each has water under it (seed %i)", (seed) => {
+    const { entities } = generateMap({ kind: "sewer", seed, picks: {} }, kit)
+    const wet = entities.filter((e) => e.toolId === "water").map((e) => e.points ?? [])
+    const planks = entities.filter(
+      (e) => e.toolId === "pattern" && e.points?.length === 4 && e.layer > 0,
+    )
+    expect(planks.length).toBeGreaterThan(0)
+    for (const { points = [] } of planks) {
+      const mid = {
+        x: points.reduce((sum, p) => sum + p.x, 0) / 4,
+        y: points.reduce((sum, p) => sum + p.y, 0) / 4,
+      }
+      expect(wet.some((outline) => pointInPolygon(mid, outline))).toBe(true)
+    }
+  })
+})
+
+describe("farmFields", () => {
+  it("has nothing green growing in the snow", () => {
+    expect(farmFields("mixed", "summer").map((p) => p.id)).toContain("pumpkin-patch")
+    expect(farmFields("mixed", "winter").map((p) => p.id)).toEqual(["crop-field", "animal-pen"])
+    expect(farmFields("vineyard", "winter").map((p) => p.id)).toEqual(["vineyard"])
   })
 })

@@ -74,6 +74,20 @@ export const FARM_FIELDS: Record<string, Plot[]> = {
   ],
 }
 
+/** Plots that are bare earth: what a farm still has under the snow or in the sand. */
+const BARE_SHEDS = new Set(["chicken-coop", "mill", "hovel"])
+const BARE_FIELDS: Plot[] = [
+  { id: "crop-field", props: CROPS, weight: 3 },
+  { id: "animal-pen", props: [{ animals: "pigs" }, { animals: "horses" }] },
+]
+
+/** A farm's fields in a season. Trees and vines stay, whatever the weather. */
+export function farmFields(theme: string, season: string): Plot[] {
+  const all = FARM_FIELDS[theme] ?? FARM_FIELDS.mixed
+  if (season !== "winter" && season !== "desert") return all
+  return theme === "orchard" || theme === "vineyard" ? all.slice(0, 1) : BARE_FIELDS
+}
+
 export const YARD_STUFF = [
   "Town/Hay Pile",
   "Town/Round Hay Bale",
@@ -146,7 +160,10 @@ export function makeFarm(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft {
     }
   }
   const south = at.y + YARD / 2 + 1
-  const sheds = dice.shuffle(known(c, FARM_SHEDS))
+  const harsh = picks.season === "winter" || picks.season === "desert"
+  const sheds = dice.shuffle(
+    known(c, harsh ? FARM_SHEDS.filter((p) => BARE_SHEDS.has(p.id)) : FARM_SHEDS),
+  )
   for (const s of [-1, 1]) {
     const shed = sheds.shift()
     const size = shed && c.recipeSize(shed.id)
@@ -173,7 +190,7 @@ export function makeFarm(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft {
   }
 
   // Fields in rows on both sides of the lane, with a strip of grass between them.
-  const fields = known(c, FARM_FIELDS[picks.theme] ?? FARM_FIELDS.mixed)
+  const fields = known(c, farmFields(picks.theme, picks.season))
   const margin = 1.6
   const field = { w: 14, h: 10.5 }
   const bands = [

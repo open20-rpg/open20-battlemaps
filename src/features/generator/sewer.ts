@@ -370,6 +370,9 @@ function dress(
     const r = across
       ? { x: at.x - 0.7, y: at.y - long / 2, w: 1.4, h: long }
       : { x: at.x - long / 2, y: at.y - 0.7, w: long, h: 1.4 }
+    // Nor past the end of a channel, where there's only a wall to stand on.
+    const ends = across ? [r.x, r.x + r.w] : [r.y, r.y + r.h]
+    if (!ends.every((v) => (across ? inBed(v, at.y) : inBed(at.x, v)))) return
     const near = (o: Rect) => Math.hypot(o.x + o.w / 2 - at.x, o.y + o.h / 2 - at.y) < 6
     // Not where two channels meet.
     const waters = beds.filter(

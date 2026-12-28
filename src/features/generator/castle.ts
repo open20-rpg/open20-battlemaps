@@ -197,8 +197,13 @@ export function makeCastle(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft {
     bridge(c, way.slice(0, 2).reverse().flatMap(split), { x: gate.x, y: gate.y + 8.1 }, 5.6, 3)
   keep(c, t, keepAt, s, door, dice)
   c.takeRect(keepAt.x - 0.8, keepAt.y - 1.8, keepBox.w + 1.6, keepBox.h + 2.8)
-  // A garden in bloom has no place in the snow.
-  const open = picks.theme === "snow" ? OPEN_YARD.filter((y) => y.id !== "garden") : OPEN_YARD
+  // Nothing green in the snow: no garden, and a pen of trodden earth.
+  const open =
+    picks.theme === "snow"
+      ? OPEN_YARD.filter((y) => y.id !== "garden").map((y) =>
+          y.id === "animal-pen" ? { ...y, props: [{ animals: "horses" }] } : y,
+        )
+      : OPEN_YARD
   const fronts = furnishYard(c, yard, keepAt.y + keepBox.h, open, dice)
   // Paved from door to door, where people go, and worn earth along the walls.
   const rough = c.noise("paving", 1.4)
