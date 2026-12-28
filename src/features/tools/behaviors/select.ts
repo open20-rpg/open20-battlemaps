@@ -17,6 +17,7 @@ import {
   bandTouchesSolid,
   boundsOf,
   dist,
+  draggablePointsOf,
   editablePointsOf,
   nearestVertex,
   entityBounds,
@@ -382,7 +383,7 @@ export function createSelectBehavior(): ToolBehavior {
       // wall/path/area removes it.
       if (e.button === 2) {
         const lone = editablePointsOf(selectedOf(ctx))
-        const at = lone && nearestVertex(lone.points ?? [], e, screenTiles(8))
+        const at = lone && nearestVertex(draggablePointsOf(lone), e, screenTiles(8))
         if (lone && at !== undefined && at !== null) removeVertex(ctx, lone, at)
         return
       }
@@ -396,7 +397,7 @@ export function createSelectBehavior(): ToolBehavior {
       }
       // A lone wall/path/area shows its points: dragging one moves just it.
       const editable = editablePointsOf(selectedOf(ctx))
-      const index = editable && nearestVertex(editable.points ?? [], e, screenTiles(8))
+      const index = editable && nearestVertex(draggablePointsOf(editable), e, screenTiles(8))
       if (editable && index !== null && index !== undefined) {
         beginGesture()
         mode = { kind: "vertex", id: editable.id, index }

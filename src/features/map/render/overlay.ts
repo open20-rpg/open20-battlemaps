@@ -1,6 +1,7 @@
 import { type Container, Graphics, type StrokeStyle, Text } from "pixi.js"
 import { type DraftShape } from "../../../stores/editorStore"
 import {
+  draggablePointsOf,
   editablePointsOf,
   entityBounds,
   isStretchable,
@@ -221,7 +222,7 @@ export function drawOverlay(
     for (const p of pts.slice(1)) g.lineTo(-p.x, p.y)
     if (editable.closed) g.lineTo(-pts[0].x, pts[0].y)
     g.stroke({ ...line, width: 1 * px, alpha: 0.8 })
-    for (const p of pts) {
+    for (const p of draggablePointsOf(editable)) {
       g.regularPoly(-p.x, p.y, 4.5 * px, 12)
         .fill({ color: ACCENT })
         .stroke({ color: 0xffffff, width: 1.5 * px })

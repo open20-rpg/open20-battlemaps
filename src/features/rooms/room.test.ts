@@ -1,5 +1,11 @@
 import { describe, expect, it, vi } from "vitest"
-import { boundsOf, flipEntity, transformEntity, translateEntity } from "../map/model/geometry"
+import {
+  boundsOf,
+  draggablePointsOf,
+  flipEntity,
+  transformEntity,
+  translateEntity,
+} from "../map/model/geometry"
 import { explodeRoom, drawnEntities } from "../map/model/rooms"
 import { type MapEntity, type Vec2 } from "../map/model/types"
 import { createRoom, createRoomIn, furnish, reshapeRoom, resizeRoom, reworkRoom } from "./room"
@@ -35,6 +41,16 @@ describe("furnished rooms", () => {
     // It stops at what the recipe allows, and without the recipe it stays as it is.
     expect(resizeRoom(room, { x: 7, y: 8 }, 10, 0.1, kit).size).toEqual({ w: 20, h: 3 })
     expect(resizeRoom(room, { x: 7, y: 8 }, 2, 1, undefined)).toBe(room)
+  })
+
+  it("are resized by their corners while rectangular, and reshaped by them once drawn", () => {
+    const room = make()
+    expect(draggablePointsOf(room)).toHaveLength(0)
+    expect(draggablePointsOf(make(90))).toHaveLength(0)
+    expect(draggablePointsOf(make(30))).toHaveLength(4)
+    const [a, b, ...rest] = room.points ?? []
+    const more = reshapeRoom(room, [a, { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, b, ...rest], kit)
+    expect(draggablePointsOf(more)).toHaveLength(5)
   })
 
   it("resize along the map's axes when turned on their side", () => {

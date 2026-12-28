@@ -318,6 +318,22 @@ export function editablePointsOf(selected: readonly MapEntity[]): MapEntity | nu
   return !e.locked && e.points && e.points.length > 0 ? e : null
 }
 
+/**
+ * The points of `entity` that can be dragged. A rectangular room shows none:
+ * its corners are where the scale handles are, and there it's resized. One
+ * more point on a wall makes it a drawn shape, with all of them.
+ */
+export function draggablePointsOf(entity: MapEntity): readonly Vec2[] {
+  const points = entity.points ?? []
+  if (!entity.children || points.length !== 4) return points
+  const { x, y, w, h } = boundsOf(points)
+  const near = (a: number, b: number) => Math.abs(a - b) < 1e-3
+  const upright = points.every(
+    (p) => (near(p.x, x) || near(p.x, x + w)) && (near(p.y, y) || near(p.y, y + h)),
+  )
+  return upright ? [] : points
+}
+
 /** Axis-aligned bounds of an entity, for selection boxes and rubber-band selection. */
 export function entityBounds(entity: MapEntity, sizeOf: AssetSizeOf): Rect {
   if (entity.strokes && entity.strokes.length > 0) {
