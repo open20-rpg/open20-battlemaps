@@ -222,7 +222,13 @@ export function makeCity(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft {
     const court = { x: r.x + 1, y: r.y + DEPTH, w: r.w - 2, h: r.h - 2 * DEPTH }
     strew(c, q.courtyard, court, court.w * 0.8, dice, 0.2)
   }
-  square(c, q, plaza, dice)
+  // Under the snow a garden is gone, and a cloister's lawn is bare earth.
+  const squares = cold
+    ? q.square
+        .filter((p) => p.id !== "garden")
+        .map((p) => (p.id === "cloister" ? { ...p, props: [{ garth: "earth" }] } : p))
+    : q.square
+  square(c, squares, plaza, dice)
   const dark = picks.time !== "day"
   furnish(c, cols, deep, dark, dice)
   if (q.trees && !cold) avenue(c, b, cols, deep, dice)
@@ -366,9 +372,9 @@ function waterway(
 }
 export const CANAL_SPRITES = ["Farm and Harbor/Rowboat", "Farm and Harbor/Canoe"]
 
-function square(c: Canvas, q: Quarter, r: Rect, rng: Rng): void {
+function square(c: Canvas, plots: Plot[], r: Rect, rng: Rng): void {
   const mid = { x: r.x + r.w / 2, y: r.y + r.h / 2 }
-  const [plot] = rng.shuffle(known(c, q.square))
+  const [plot] = rng.shuffle(known(c, plots))
   const size = plot && c.recipeSize(plot.id)
   if (plot && size) {
     const k = Math.min(1.25, (r.w - 4) / size.w, (r.h - 3) / size.h)

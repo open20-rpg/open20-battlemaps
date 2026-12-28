@@ -72,11 +72,11 @@ export const SEWER_THEMES: Record<string, SewerTheme> = {
     wall: "Mossy Stone Wall",
     walk: "Grey Flagstones",
     roomFloor: "Rough Stone",
-    water: { deep: "#40611f", shallow: "#8aa648" },
+    water: { deep: "#7f7d12", shallow: "#cfd648" },
     rock: { far: "Shadow Ground", mid: "Dark Soil", near: "Peat" },
     rubble: RUBBLE,
     channel: 2,
-    light: "#cfe08a",
+    light: "#e6d98a",
     lamp: "Cave and Ruins/Wall Torch",
     litter: [
       ...LITTER,
@@ -469,7 +469,7 @@ function dress(
           r.w > r.h
             ? { x: r.x + r.w * k, y: r.y + r.h / 2 }
             : { x: r.x + r.w / 2, y: r.y + r.h * k }
-        c.light(at, { range: 4.5, intensity: 0.45, color: "#a8ee3c", shadow: false })
+        c.light(at, { range: 4.5, intensity: 0.45, color: "#dfe23c", shadow: false })
       }
     }
   }

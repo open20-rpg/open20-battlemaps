@@ -18,6 +18,8 @@ interface Order extends BuildingLook {
   chapel: string
   cells: string
   cloister: string
+  /** What the cloister goes around: grass, or earth where none grows. */
+  garth: "grass" | "earth"
   fence: string
 }
 
@@ -32,6 +34,7 @@ export const ORDERS: Record<string, Order> = {
     chapel: "light",
     cells: "stone",
     cloister: "stone",
+    garth: "grass",
     fence: "Fieldstone Wall",
   },
   brick: {
@@ -44,6 +47,7 @@ export const ORDERS: Record<string, Order> = {
     chapel: "village",
     cells: "white",
     cloister: "stone",
+    garth: "grass",
     fence: "Brown Brick Wall",
   },
   sand: {
@@ -56,6 +60,7 @@ export const ORDERS: Record<string, Order> = {
     chapel: "light",
     cells: "white",
     cloister: "sand",
+    garth: "earth",
     fence: "Sandstone Rubble",
   },
   snow: {
@@ -68,6 +73,7 @@ export const ORDERS: Record<string, Order> = {
     chapel: "dark",
     cells: "stone",
     cloister: "stone",
+    garth: "earth",
     fence: "Weathered Stone Wall",
   },
 }
@@ -225,7 +231,7 @@ function plan(
     w: gw,
     h: gh,
     recipe: "cloister",
-    props: { variant: t.cloister },
+    props: { variant: t.cloister, garth: t.garth },
   }
   const half = Math.round(gw * 0.55)
   // The way in goes through the south range, between the kitchen and the table.
