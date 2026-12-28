@@ -5,7 +5,7 @@ import { LuImagePlus, LuLibrary } from "react-icons/lu"
 import { Tooltip } from "../../ui/chakra/tooltip"
 import { startImport } from "../packs/importFlow"
 import { AssetSelector } from "./AssetSelector"
-import { libraryTags } from "./api"
+import { libraryTags, type TagLabel } from "./api"
 import { selectActiveTool, useToolsStore } from "../../stores/toolsStore"
 import { useMapStore } from "../../stores/mapStore"
 import { withLoading } from "../../stores/loadingStore"
@@ -246,29 +246,30 @@ function TagBrowser({
   category: AssetCategory
   shared: SharedSelectorProps
 }) {
-  const { t } = useTranslation()
-  const [tags, setTags] = useState<{ category: string; names: string[] } | null>(null)
+  const { t, i18n } = useTranslation()
+  const { language } = i18n
+  const [tags, setTags] = useState<{ category: string; list: TagLabel[] } | null>(null)
   const [tag, setTag] = useState<string | null>(null)
 
   useEffect(() => {
     let cancelled = false
-    void withLoading(t("loading.searchingLibrary"), () => libraryTags(category))
-      .then((names) => {
-        if (!cancelled) setTags({ category, names })
+    void withLoading(t("loading.searchingLibrary"), () => libraryTags(category, language))
+      .then((list) => {
+        if (!cancelled) setTags({ category, list })
       })
       .catch(() => {
-        if (!cancelled) setTags({ category, names: [] })
+        if (!cancelled) setTags({ category, list: [] })
       })
     return () => {
       cancelled = true
     }
-  }, [category, t])
+  }, [category, language, t])
 
   // Results for another category are stale until the new list arrives.
-  const names = tags?.category === category ? tags.names : []
-  const current = tag && names.includes(tag) ? tag : (names[0] ?? null)
+  const list = tags?.category === category ? tags.list : []
+  const current = (list.find((x) => x.tag === tag) ?? list.at(0))?.tag ?? null
 
-  if (names.length === 0) {
+  if (list.length === 0) {
     return (
       <Flex flex="1" align="center" justify="center" color="fg.muted" fontSize="sm" p="6">
         <Text textAlign="center">{tags ? t("library.noTags") : t("library.loadingTags")}</Text>
@@ -278,7 +279,7 @@ function TagBrowser({
   return (
     <Flex direction="column" flex="1" minH="0">
       <Flex px="3" pt="2.5" flexShrink={0}>
-        <TagPicker value={current ?? ""} tags={names} onChange={setTag} />
+        <TagPicker value={current ?? ""} tags={list} onChange={setTag} />
       </Flex>
       {current && (
         <AssetSelector browserKey={`library-tag:${category}`} tag={current} {...shared} />

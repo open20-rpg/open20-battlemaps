@@ -175,6 +175,11 @@ init` en cada build y sube el `.ipa` de la build de tienda a la misma app.
   a ser entidades normales al desagrupar. El mismo mapa tiene que dar siempre
   el mismo resultado, así que nada de `Math.random` ahí. Las recetas son JSON
   de los packs (`data/recipes/`), con su schema en open20-essentials.
+- **Traducciones de los packs** (`pack/translations.rs`): un pack puede traer
+  `data/translations/<idioma>.json` con los nombres de sus assets y etiquetas.
+  La Biblioteca los muestra, ordena y busca en el idioma de la interfaz (sin
+  importar acentos); el nombre propio del pack sigue encontrándolos, después.
+  Los mapas guardan siempre la ruta del asset, nunca el nombre traducido.
 - **Copias de seguridad automáticas** (`features/backups/`, Rust en
   `backups.rs`): mientras el mapa tiene cambios sin guardar se guarda una
   copia cada 2 min (y al pasar a segundo plano, y en cada guardado) en

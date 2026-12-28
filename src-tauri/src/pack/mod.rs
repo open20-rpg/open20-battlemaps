@@ -29,6 +29,7 @@ mod recolor;
 mod registry;
 mod tags;
 mod thumbs;
+mod translations;
 mod userpack;
 
 pub use commands::*;

@@ -26,6 +26,14 @@ export interface SearchFilter {
   tag?: string
   /** Only these asset ids (Library "Used" tab). */
   ids?: string[]
+  /** The interface's language: names come, and are searched, in it where packs are translated. */
+  language?: string
+}
+
+/** A pack tag (what searches filter by) and its name in the interface's language. */
+export interface TagLabel {
+  tag: string
+  label: string
 }
 
 /**
@@ -41,9 +49,9 @@ export function searchLibrary(
   return invoke("search_library", { key, category, filter })
 }
 
-/** Tag names available for a category across enabled packs. */
-export function libraryTags(category: string): Promise<string[]> {
-  return invoke("library_tags", { category })
+/** Tags available for a category across enabled packs, sorted by label. */
+export function libraryTags(category: string, language: string): Promise<TagLabel[]> {
+  return invoke("library_tags", { category, language })
 }
 
 /** List enabled packs that ship textures for a category (for per-pack browsers). */
