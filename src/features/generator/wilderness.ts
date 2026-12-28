@@ -15,7 +15,6 @@ import {
   pond,
   river,
   roads,
-  ruts,
   type Waters,
 } from "./outdoors"
 import { type Rng } from "./rng"
@@ -278,10 +277,6 @@ export function crossRiver(
   return best.p
 }
 
-const RUTS: Record<string, string> = {
-  desert: "Sandy Cart Track",
-}
-
 const TRAVELERS = [
   "Town/Covered Wagon",
   "SRD Mounts and Vehicles/Carriage",
@@ -371,9 +366,6 @@ export function makeRoad(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft {
     ways.push({ line: door, width: 2.4 })
   }
   roads(c, b, ways)
-  // Snow covers them up.
-  for (const v of b.cold ? [] : ways)
-    if (v.line.length > 2) ruts(c, v.line, RUTS[picks.biome] ?? "Cart Track", stream)
   if (stream) crossRiver(c, way, stream, 7.2, width + 0.3)
 
   let clear: (x: number, y: number) => number = () => 1

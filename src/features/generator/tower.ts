@@ -114,10 +114,10 @@ export const TOWER_SPRITES = [
 ]
 
 const SIZES: Record<string, { hall: number; turret: number; arms: number[] }> = {
-  small: { hall: 5.2, turret: 3.9, arms: [180, 0] },
-  medium: { hall: 6.2, turret: 4.3, arms: [180, 270, 0] },
-  large: { hall: 7.6, turret: 4.8, arms: [180, 225, 270, 315, 0] },
-  huge: { hall: 9, turret: 5.2, arms: [180, 225, 270, 315, 0] },
+  small: { hall: 4.6, turret: 3.4, arms: [180, 0] },
+  medium: { hall: 5.2, turret: 3.9, arms: [180, 0] },
+  large: { hall: 6.2, turret: 4.3, arms: [180, 270, 0] },
+  huge: { hall: 7.6, turret: 4.8, arms: [180, 225, 270, 315, 0] },
 }
 
 /** A round room whose walls have the middle of a stretch at every multiple of 360/n. */
@@ -140,14 +140,17 @@ export function makeTower(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft {
   const land = landSize({ ...o, custom: null }, dice)
   // Smaller where the map asked for has no room for all of it.
   const reach = (s: typeof usual) => s.hall + 2.6 + 2 * s.turret
+  // How far up it goes: only its hall, with no turret on that side.
+  const above = (s: typeof usual) =>
+    s.arms.some((a) => a > 180 && a < 360) ? reach(s) : s.hall + 2
   const least = Math.ceil(2 * reach(usual) + 8)
   const w = o.custom?.width ?? Math.max(land.w, least + 4)
-  const h = o.custom?.height ?? Math.max(land.h, Math.ceil(reach(usual) + usual.hall + 15))
-  const k = Math.min(1, (w - 3) / (2 * reach(usual)), (h - 7) / (reach(usual) + usual.hall))
+  const h = o.custom?.height ?? Math.max(land.h, Math.ceil(above(usual) + usual.hall + 15))
+  const k = Math.min(1, (w - 3) / (2 * reach(usual)), (h - 7) / (above(usual) + usual.hall))
   const s = { ...usual, hall: usual.hall * k, turret: usual.turret * k }
   const c = new Canvas(w, h, rng, kit, LEVEL)
   const lake = picks.water === "lake"
-  const mid = { x: w / 2, y: (h + reach(s) - s.hall) / 2 - (lake ? 0.5 : 1.8) }
+  const mid = { x: w / 2, y: (h + above(s) - s.hall) / 2 - (lake ? 0.5 : 1.8) }
 
   layGround(c, b)
   const front = { x: mid.x, y: mid.y + s.hall }

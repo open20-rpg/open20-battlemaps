@@ -3,7 +3,7 @@ import { type PropValues } from "../rooms/recipe"
 import { Canvas, distanceTo, LAYERS, smooth, type GeneratorKit } from "./canvas"
 import { LEVEL, type MapDraft } from "./dungeon"
 import { type Resolved } from "./options"
-import { ambientAt, crossing, grow, layGround, river, roads, ruts, type Way } from "./outdoors"
+import { ambientAt, crossing, grow, layGround, river, roads, type Way } from "./outdoors"
 import { type Rng } from "./rng"
 import { seasonBiome } from "./tavern"
 import { crossRiver } from "./wilderness"
@@ -11,10 +11,10 @@ import { crossRiver } from "./wilderness"
 /** Villages: houses along winding roads around a square, with fields behind them. */
 
 const SIZES: Record<string, { w: number; h: number }> = {
-  small: { w: 50, h: 38 },
-  medium: { w: 66, h: 48 },
-  large: { w: 84, h: 62 },
-  huge: { w: 108, h: 80 },
+  small: { w: 36, h: 27 },
+  medium: { w: 50, h: 38 },
+  large: { w: 66, h: 48 },
+  huge: { w: 84, h: 62 },
 }
 
 interface House {
@@ -186,8 +186,6 @@ export function makeVillage(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft 
       )
   }
   roads(c, b, [...ways, square, ...paths])
-  const track = picks.season === "desert" ? "Sandy Cart Track" : "Cart Track"
-  if (!b.cold) for (const v of ways) ruts(c, v.line, track, stream)
   if (stream) crossRiver(c, main, stream, 6.6, 3.4)
 
   // Fields where there's room left.

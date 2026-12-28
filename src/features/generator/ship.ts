@@ -19,10 +19,10 @@ const SEAS: Record<string, { deep: string; shallow: string; ambient: string }> =
 const STORM = { deep: "#22424f", shallow: "#3f6673", ambient: "#a3b0c0" }
 
 const SIZES: Record<string, { map: [number, number]; ship: [number, number] }> = {
-  small: { map: [32, 20], ship: [22, 7] },
-  medium: { map: [44, 28], ship: [31, 9] },
-  large: { map: [56, 36], ship: [40, 11] },
-  huge: { map: [72, 46], ship: [52, 14] },
+  small: { map: [24, 16], ship: [16, 6] },
+  medium: { map: [32, 20], ship: [22, 7] },
+  large: { map: [44, 28], ship: [31, 9] },
+  huge: { map: [56, 36], ship: [40, 11] },
 }
 
 export const SHIP_ROOMS = ["ship-deck", "ship-cabin"].map((id) => ({ id }))

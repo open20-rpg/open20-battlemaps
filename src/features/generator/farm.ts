@@ -9,10 +9,10 @@ import { seasonBiome } from "./tavern"
 /** Farms: a house and its barns around a yard, and fields as far as the map goes. */
 
 const SIZES: Record<string, { w: number; h: number }> = {
-  small: { w: 46, h: 36 },
-  medium: { w: 60, h: 46 },
-  large: { w: 78, h: 58 },
-  huge: { w: 100, h: 74 },
+  small: { w: 34, h: 26 },
+  medium: { w: 46, h: 36 },
+  large: { w: 60, h: 46 },
+  huge: { w: 78, h: 58 },
 }
 
 /** North of the yard, in a row, looking onto it. */

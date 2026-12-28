@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import { recipeWith, boxOf } from "../rooms/testRecipe"
 import { type GeneratorKit } from "./canvas"
 import { pointInPolygon } from "../map/model/geometry"
+import { blockOf } from "./city"
 import { farmFields } from "./farm"
 import { generateMap, needsOf } from "./generate"
 import { inOutline } from "./outdoors"
@@ -67,9 +68,9 @@ describe("generateMap", () => {
     ["wilderness", { water: "river", biome: "forest" }],
     ["wilderness", { water: "pond", biome: "forest" }],
     ["village", { water: "river" }],
-    ["farm", { water: "pond" }],
+    ["farm", { water: "pond", size: "medium" }],
   ] as const)("%s: nothing ends up under the water (%o)", (kind, picks) => {
-    const { entities } = generateMap({ kind, seed: 2, picks: { ...picks, size: "small" } }, kit)
+    const { entities } = generateMap({ kind, seed: 2, picks: { size: "small", ...picks } }, kit)
     const waters = entities.filter((e) => e.toolId === "water").map((e) => e.points ?? [])
     expect(waters.length).toBeGreaterThan(0)
     const sunk = entities.filter(
@@ -125,5 +126,23 @@ describe("farmFields", () => {
     expect(farmFields("mixed", "summer").map((p) => p.id)).toContain("pumpkin-patch")
     expect(farmFields("mixed", "winter").map((p) => p.id)).toEqual(["crop-field", "animal-pen"])
     expect(farmFields("vineyard", "winter").map((p) => p.id)).toEqual(["vineyard"])
+  })
+})
+
+describe("a city's block", () => {
+  it("lies within its four streets, however they bend and lean", () => {
+    const top = (x: number) => 5 + Math.sin(x / 6)
+    const bottom = (x: number) => 25 + Math.cos(x / 5)
+    const left = (y: number) => 4 + y * 0.15
+    const right = (y: number) => 30 - y * 0.1
+    const { outline, box } = blockOf(top, bottom, left, right, 15)
+    for (const p of outline) {
+      expect(p.y).toBeGreaterThan(top(p.x) - 0.01)
+      expect(p.y).toBeLessThan(bottom(p.x) + 0.01)
+      expect(p.x).toBeGreaterThan(left(p.y) - 0.01)
+      expect(p.x).toBeLessThan(right(p.y) + 0.01)
+    }
+    expect(box.w).toBeGreaterThan(20)
+    expect(box.h).toBeGreaterThan(18)
   })
 })

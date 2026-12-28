@@ -127,10 +127,10 @@ export const CASTLE_SPRITES = [
 ]
 
 const SIZES: Record<string, { yard: [number, number]; keep: [number, number]; wings: 1 | 2 }> = {
-  small: { yard: [29, 33], keep: [10, 11], wings: 1 },
-  medium: { yard: [36, 40], keep: [11, 12], wings: 2 },
-  large: { yard: [48, 46], keep: [13, 14], wings: 2 },
-  huge: { yard: [60, 54], keep: [14, 16], wings: 2 },
+  small: { yard: [23, 25], keep: [9, 9], wings: 1 },
+  medium: { yard: [29, 33], keep: [10, 11], wings: 1 },
+  large: { yard: [36, 40], keep: [11, 12], wings: 2 },
+  huge: { yard: [48, 46], keep: [13, 14], wings: 2 },
 }
 const WALK = 2.4
 const WING = 8

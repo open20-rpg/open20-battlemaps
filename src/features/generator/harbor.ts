@@ -12,10 +12,10 @@ import { outlineOf, seaAround, vessel } from "./ship"
 /** Harbors: a stone quay with its piers, ships moored to them, warehouses and taverns behind. */
 
 const SIZES: Record<string, { w: number; h: number }> = {
-  small: { w: 46, h: 46 },
-  medium: { w: 62, h: 54 },
-  large: { w: 82, h: 62 },
-  huge: { w: 108, h: 72 },
+  small: { w: 32, h: 36 },
+  medium: { w: 46, h: 46 },
+  large: { w: 62, h: 54 },
+  huge: { w: 82, h: 62 },
 }
 
 /** Facing the quay. */

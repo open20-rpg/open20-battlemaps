@@ -343,10 +343,10 @@ export const ambientAt = (time: string, snow = false): string =>
   (snow ? SNOWY[time] : undefined) ?? AMBIENT[time] ?? AMBIENT.day
 
 export const LAND_SIZES: Record<string, { w: number; h: number }> = {
-  small: { w: 30, h: 22 },
-  medium: { w: 42, h: 30 },
-  large: { w: 58, h: 42 },
-  huge: { w: 80, h: 58 },
+  small: { w: 22, h: 17 },
+  medium: { w: 30, h: 22 },
+  large: { w: 42, h: 30 },
+  huge: { w: 58, h: 42 },
 }
 
 export function landSize(
@@ -401,27 +401,6 @@ export function roads(c: Canvas, b: Biome, ways: readonly Way[], texture = b.roa
   c.paint(b.roadEdge, (x, y) => (1 - smooth(0, 1.1, past(x, y))) * 0.85)
   c.paint(texture, (x, y) => 1 - smooth(-0.45, 0.25, past(x, y)))
   for (const w of ways) c.takeLine(w.line, w.width - 0.3)
-}
-
-/** The ruts carts leave on a road, broken here and there and where `stream` goes by. */
-export function ruts(
-  c: Canvas,
-  line: readonly Vec2[],
-  tone: string,
-  stream: readonly Vec2[] | null,
-): void {
-  const worn = c.noise("ruts", 5)
-  let run: Vec2[] = []
-  const flush = () => {
-    if (run.length > 4) c.path(run, tone, 1.5, { start: "fade", ends: "fade", layer: -390 })
-    run = []
-  }
-  for (const p of line) {
-    const dry = !stream || distanceTo(p, stream) > 4.4
-    if (dry && worn(p.x, p.y) > 0.36) run.push(p)
-    else flush()
-  }
-  flush()
 }
 
 /** Both sides of a line `width` wide, as a closed outline. */

@@ -109,10 +109,10 @@ export const SEWER_THEMES: Record<string, SewerTheme> = {
 }
 
 const SIZES: Record<string, { w: number; h: number; across: number; down: number }> = {
-  small: { w: 38, h: 28, across: 1, down: 1 },
-  medium: { w: 52, h: 38, across: 2, down: 2 },
-  large: { w: 70, h: 50, across: 2, down: 3 },
-  huge: { w: 92, h: 66, across: 3, down: 4 },
+  small: { w: 28, h: 21, across: 1, down: 1 },
+  medium: { w: 38, h: 28, across: 1, down: 1 },
+  large: { w: 52, h: 38, across: 2, down: 2 },
+  huge: { w: 70, h: 50, across: 2, down: 3 },
 }
 
 export function makeSewer(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft {

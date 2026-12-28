@@ -120,10 +120,10 @@ const SIZES: Record<
   string,
   { church: number; court: [number, number]; range: number; rim: [number, number] }
 > = {
-  small: { church: 9, court: [12, 11], range: 6, rim: [8, 7] },
-  medium: { church: 9, court: [14, 13], range: 7, rim: [14, 11] },
-  large: { church: 11, court: [18, 15], range: 8, rim: [18, 14] },
-  huge: { church: 12, court: [22, 18], range: 9, rim: [24, 19] },
+  small: { church: 7, court: [9, 8], range: 5, rim: [5, 5] },
+  medium: { church: 9, court: [12, 11], range: 6, rim: [8, 7] },
+  large: { church: 9, court: [14, 13], range: 7, rim: [14, 11] },
+  huge: { church: 11, court: [18, 15], range: 8, rim: [18, 14] },
 }
 
 export function makeMonastery(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft {

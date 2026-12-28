@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest"
 import en from "../../locales/en/translation.json"
 import es from "../../locales/es/translation.json"
-import { KIND_OPTIONS, MAP_KINDS, MAX_SIDE, MIN_SIDE, resolveOptions, valuesOf } from "./options"
+import {
+  SIZE,
+  KIND_OPTIONS,
+  MAP_KINDS,
+  MAX_SIDE,
+  MIN_SIDE,
+  resolveOptions,
+  valuesOf,
+} from "./options"
 
 const seeds = Array.from({ length: 40 }, (_, i) => i + 1)
 
@@ -19,6 +27,20 @@ describe("resolveOptions", () => {
     const free = resolveOptions({ kind: "dungeon", seed: 7, picks: {} })
     const set = resolveOptions({ kind: "dungeon", seed: 7, picks: { theme: "tomb", size: "huge" } })
     expect(set.picks).toEqual({ ...free.picks, theme: "tomb", size: "huge" })
+  })
+
+  it("takes a size in every kind, and before one is picked", () => {
+    for (const kind of MAP_KINDS) expect(KIND_OPTIONS[kind]).toContain(SIZE)
+    for (const seed of seeds) {
+      const o = resolveOptions({ kind: "random", seed, picks: { size: "small" } })
+      expect(o.picks.size).toBe("small")
+    }
+  })
+
+  it("lists amounts from less to more", () => {
+    const spec = { id: "entrances", values: ["one", "one", "two"], only: ["none", "four"] }
+    expect(valuesOf(spec)).toEqual(["none", "one", "two", "four"])
+    expect(valuesOf(SIZE)).toEqual(["small", "medium", "large", "huge"])
   })
 
   it("ignores values it doesn't know", () => {

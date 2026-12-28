@@ -106,10 +106,10 @@ export const REALMS: Record<string, Realm> = {
 
 /** Larger than land: a good part of it is nothing. */
 const SIZES: Record<string, { w: number; h: number }> = {
-  small: { w: 42, h: 30 },
-  medium: { w: 56, h: 40 },
-  large: { w: 72, h: 52 },
-  huge: { w: 94, h: 68 },
+  small: { w: 30, h: 22 },
+  medium: { w: 42, h: 30 },
+  large: { w: 56, h: 40 },
+  huge: { w: 72, h: 52 },
 }
 
 interface Island {

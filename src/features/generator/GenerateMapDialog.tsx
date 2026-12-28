@@ -26,6 +26,7 @@ import {
   MAX_SIDE,
   MIN_SIDE,
   RANDOM,
+  SIZE,
   randomSeed,
   resolveOptions,
   valuesOf,
@@ -157,7 +158,7 @@ function GeneratorFields({ options, onChange }: FieldsProps) {
   const { t } = useTranslation()
   const [advanced, setAdvanced] = useState(false)
   const resolved = resolveOptions(options)
-  const specs = options.kind === RANDOM ? [] : KIND_OPTIONS[options.kind]
+  const specs = options.kind === RANDOM ? [SIZE] : KIND_OPTIONS[options.kind]
   const more = specs.filter((s) => s.advanced)
   const field = (spec: OptionSpec) => (
     <OptionField
@@ -177,12 +178,16 @@ function GeneratorFields({ options, onChange }: FieldsProps) {
           value={options.kind}
           items={kinds.map((k) => ({ value: k, label: t(`generator.kinds.${k}`) }))}
           onChange={(kind) =>
-            // Another kind has other options: only those it shares would make sense.
-            onChange({ ...options, kind: kind as GeneratorOptions["kind"], picks: {} })
+            // Another kind has other options: the size is the one they all share.
+            onChange({
+              ...options,
+              kind: kind as GeneratorOptions["kind"],
+              picks: options.picks.size ? { size: options.picks.size } : {},
+            })
           }
         />
       </Field.Root>
-      {specs.length === 0 && (
+      {options.kind === RANDOM && (
         <Text fontSize="xs" color="fg.muted">
           {t("generator.randomHint")}
         </Text>

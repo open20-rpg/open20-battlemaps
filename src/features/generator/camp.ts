@@ -135,7 +135,9 @@ export function makeCamp(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft {
   const { picks } = o
   const t = CAMP_THEMES[picks.theme] ?? CAMP_THEMES.military
   const b = BIOMES[picks.biome] ?? BIOMES.forest
-  const { w, h } = landSize(o, rng.fork("size"))
+  const land = landSize(o, rng.fork("size"))
+  // Any smaller there's no room for the tents.
+  const { w, h } = o.custom ? land : { w: Math.max(land.w, 29), h: Math.max(land.h, 23) }
   const c = new Canvas(w, h, rng, kit, LEVEL)
   const dice = rng.fork("layout")
   layGround(c, b)

@@ -132,10 +132,10 @@ const SIZES: Record<
   string,
   { side: number; foyer: number; deep: number; wing: number; rooms: number }
 > = {
-  small: { side: 8, foyer: 6, deep: 6, wing: 6, rooms: 1 },
-  medium: { side: 9, foyer: 7, deep: 7, wing: 7, rooms: 1 },
-  large: { side: 16, foyer: 9, deep: 7, wing: 8, rooms: 2 },
-  huge: { side: 24, foyer: 10, deep: 8, wing: 9, rooms: 3 },
+  small: { side: 6, foyer: 5, deep: 5, wing: 5, rooms: 1 },
+  medium: { side: 8, foyer: 6, deep: 6, wing: 6, rooms: 1 },
+  large: { side: 9, foyer: 7, deep: 7, wing: 7, rooms: 1 },
+  huge: { side: 16, foyer: 9, deep: 7, wing: 8, rooms: 2 },
 }
 const HALL = 2
 const wingsOf = (shape: string) => (shape === "bar" ? 0 : shape === "angled" ? 1 : 2)

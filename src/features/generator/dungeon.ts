@@ -20,10 +20,10 @@ import { type Rng } from "./rng"
 /** Dungeons: a plan of rooms and corridors dug in rock, each room furnished from a recipe. */
 
 const SIZES: Record<string, { rooms: [number, number]; w: number; h: number }> = {
-  small: { rooms: [4, 6], w: 36, h: 27 },
-  medium: { rooms: [8, 10], w: 52, h: 38 },
-  large: { rooms: [13, 16], w: 68, h: 50 },
-  huge: { rooms: [22, 27], w: 92, h: 66 },
+  small: { rooms: [3, 4], w: 26, h: 20 },
+  medium: { rooms: [4, 6], w: 36, h: 27 },
+  large: { rooms: [8, 10], w: 52, h: 38 },
+  huge: { rooms: [13, 16], w: 68, h: 50 },
 }
 
 export const LEVEL = "level-1"

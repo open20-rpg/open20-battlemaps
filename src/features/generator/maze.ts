@@ -179,10 +179,10 @@ const CELL = 2
 const MARGIN = 3
 /** In cells. */
 const SIZES: Record<string, { w: number; h: number }> = {
-  small: { w: 15, h: 11 },
-  medium: { w: 21, h: 15 },
-  large: { w: 29, h: 21 },
-  huge: { w: 39, h: 29 },
+  small: { w: 11, h: 8 },
+  medium: { w: 15, h: 11 },
+  large: { w: 21, h: 15 },
+  huge: { w: 29, h: 21 },
 }
 const STEPS = [
   { x: 0, y: -1, rot: 0 },

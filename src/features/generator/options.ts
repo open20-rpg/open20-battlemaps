@@ -42,7 +42,12 @@ export interface OptionSpec {
   advanced?: boolean
 }
 
-const SIZE: OptionSpec = { id: "size", values: ["small", "medium", "large"], only: ["huge"] }
+/** Every kind has it, so it can be set before one is picked. */
+export const SIZE: OptionSpec = {
+  id: "size",
+  values: ["small", "medium", "medium", "large"],
+  only: ["huge"],
+}
 const FURNITURE: OptionSpec = {
   id: "furniture",
   values: ["full"],
@@ -292,10 +297,15 @@ export interface Resolved {
   custom: { width: number; height: number } | null
 }
 
-/** Every value an option takes, once each, in the order they're listed. */
-export const valuesOf = (spec: OptionSpec): string[] => [
-  ...new Set([...spec.values, ...(spec.only ?? [])]),
-]
+/** From less to more, however often each comes up. */
+const AMOUNTS = ["none", "few", "one", "some", "two", "three", "four", "six", "many", "lots"]
+
+/** Every value an option takes, once each: amounts go up, the rest as they're listed. */
+export function valuesOf(spec: OptionSpec): string[] {
+  const all = [...new Set([...spec.values, ...(spec.only ?? [])])]
+  const rank = (v: string) => AMOUNTS.indexOf(v)
+  return all.every((v) => rank(v) >= 0) ? all.sort((a, b) => rank(a) - rank(b)) : all
+}
 
 /** The largest of `sizes` from the one picked down that fits in the tiles asked for, or the least. */
 export function sizeWithin<T>(

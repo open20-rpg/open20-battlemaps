@@ -305,10 +305,10 @@ export const CAVERN_THEMES: Record<string, CavernTheme> = {
 }
 
 const SIZES: Record<string, { chambers: [number, number]; w: number; h: number }> = {
-  small: { chambers: [5, 6], w: 36, h: 28 },
-  medium: { chambers: [9, 11], w: 50, h: 36 },
-  large: { chambers: [15, 18], w: 66, h: 48 },
-  huge: { chambers: [26, 32], w: 88, h: 64 },
+  small: { chambers: [4, 5], w: 30, h: 24 },
+  medium: { chambers: [5, 6], w: 36, h: 28 },
+  large: { chambers: [9, 11], w: 50, h: 36 },
+  huge: { chambers: [15, 18], w: 66, h: 48 },
 }
 const MARGIN = 2.5
 

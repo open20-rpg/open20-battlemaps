@@ -139,10 +139,10 @@ const RACKS = ["Weapons and War/Weapon Rack", "Weapons and War/Spear Stand"]
 export const SAND_SPRITES = [COVER, TRAPS, STAINS, FALLEN, RACKS]
 
 const SIZES: Record<string, { sand: [number, number]; rows: number; rim: number }> = {
-  small: { sand: [16, 13], rows: 2, rim: 6 },
-  medium: { sand: [22, 17], rows: 3, rim: 8 },
-  large: { sand: [28, 21], rows: 4, rim: 11 },
-  huge: { sand: [36, 27], rows: 5, rim: 15 },
+  small: { sand: [13, 11], rows: 1, rim: 4 },
+  medium: { sand: [16, 13], rows: 2, rim: 6 },
+  large: { sand: [22, 17], rows: 3, rim: 8 },
+  huge: { sand: [28, 21], rows: 4, rim: 11 },
 }
 const ROW = 1.6
 const AISLE = 1.7
