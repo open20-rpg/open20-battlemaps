@@ -41,6 +41,7 @@ pub fn run() {
             pack::library_tags,
             pack::resolve_assets,
             pack::list_recipes,
+            pack::list_maps,
             pack::measure_assets,
             pack::asset_thumbnails,
             pack::create_user_pack,

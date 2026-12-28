@@ -5,9 +5,19 @@ import { Canvas, curve, distanceTo, LAYERS, type GeneratorKit } from "./canvas"
 import { LEVEL, type MapDraft } from "./dungeon"
 import { known, settle, split, underRoof, weightOf, type Lot, type Plot } from "./lots"
 import { type Resolved } from "./options"
-import { ambientAt, bridge, crossing, layGround, ribbon, type Biome } from "./outdoors"
+import { ambientAt, bridge, layGround, ribbon, type Biome, type LandData } from "./outdoors"
 import { type Rng } from "./rng"
 import { seasonBiome } from "./tavern"
+import { dataOf, entryOf } from "./data"
+
+/** What the pack says about this kind of map. */
+export interface CityData {
+  quarters: Record<string, Quarter>
+  props: { lamp: string[]; carts: string[]; stalls: string[] }
+  sizes: Record<string, { w: number; h: number }>
+  boats: string[]
+  things: Record<"curb" | "lamp", string>
+}
 
 /** City quarters: blocks of houses wall to wall, cobbled streets between them, a square. */
 
@@ -16,7 +26,8 @@ interface Quarter {
   houses: Plot[]
   /** One of each at most, standing out among them; these take a block's whole depth. */
   landmarks: Plot[]
-  square: Plot[]
+  /** What the square has in it; `fill`: how much of it that takes, 0 to 1. */
+  square: (Plot & { fill?: number })[]
   courtyard: string[]
   ground: string
   street: string
@@ -30,175 +41,6 @@ interface Quarter {
   /** Room left between houses. */
   gap: number
   trees: boolean
-}
-
-const HOME: Plot = { id: "cottage", props: [{ variant: "timber" }, { variant: "stone" }] }
-
-export const QUARTERS: Record<string, Quarter> = {
-  market: {
-    houses: [
-      { ...HOME, weight: 5 },
-      { id: "general-store", props: [{ variant: "city" }] },
-      { id: "bakery" },
-      { id: "tailor" },
-      { id: "butcher" },
-      { id: "apothecary" },
-      { id: "bookshop" },
-      { id: "jeweler" },
-      { id: "florist" },
-      { id: "smithy" },
-      { id: "tavern" },
-      { id: "cheese-shop" },
-      { id: "toy-shop" },
-      { id: "shoemaker" },
-      { id: "weapon-shop" },
-    ],
-    landmarks: [{ id: "inn" }, { id: "bank" }, { id: "guild-hall" }, { id: "auction-house" }],
-    square: [{ id: "market", props: [{ variant: "town" }] }],
-    courtyard: [
-      "Essentials/Crate",
-      "Essentials/Barrel",
-      "Town/Laundry Line",
-      "Town/Produce Crates",
-      "Camp and Travel/Firewood Bundle",
-      "Decor and Castle/Vegetable Bed",
-    ],
-    ground: "Packed Earth",
-    street: "Cobblestone",
-    sidewalk: "Flagstone Path",
-    paving: "Small Paving Stones",
-    beds: ["Decor and Castle/Vegetable Bed"],
-    doorstep: ["Essentials/Barrel", "Essentials/Crate", "Town/Produce Crates"],
-    seats: ["Essentials/Bench"],
-    gap: 0.35,
-    trees: false,
-  },
-  noble: {
-    houses: [
-      { ...HOME, props: [{ variant: "stone" }], weight: 3 },
-      { id: "jeweler", props: [{ variant: "elegant" }] },
-      { id: "tea-house", props: [{ variant: "garden" }] },
-      { id: "bookshop", props: [{ variant: "blue" }] },
-      { id: "florist" },
-      { id: "tailor", props: [{ variant: "blue" }, { variant: "rose" }] },
-      { id: "coffee-house" },
-    ],
-    landmarks: [{ id: "manor" }, { id: "theater" }, { id: "courtroom" }, { id: "bank" }],
-    square: [
-      { id: "fountain-square" },
-      { id: "garden", props: [{ variant: "formal", center: "fountain" }] },
-    ],
-    courtyard: [
-      "Decor and Castle/Topiary Ball",
-      "Decor and Castle/Garden Bench",
-      "Decor and Castle/Flower Bed",
-      "Decor and Castle/White Flower Bed",
-      "Stone and Fountains/Birdbath",
-      "Decor and Castle/Small Topiary",
-    ],
-    ground: "Mowed Lawn",
-    street: "Cobblestone",
-    sidewalk: "Marble Flagstones",
-    paving: "Limestone Slabs",
-    beds: [
-      "Decor and Castle/Flower Bed",
-      "Decor and Castle/White Flower Bed",
-      "Decor and Castle/Purple Flower Bed",
-    ],
-    doorstep: ["Decor and Castle/Small Topiary", "Decor and Castle/Topiary Ball"],
-    seats: ["Decor and Castle/Garden Bench", "Stone and Fountains/Stone Bench"],
-    gap: 1.6,
-    trees: true,
-  },
-  poor: {
-    houses: [
-      {
-        id: "hovel",
-        size: [7, 7],
-        props: [{ variant: "planks" }, { variant: "mud" }, { variant: "ruined" }],
-        weight: 5,
-      },
-      { ...HOME, props: [{ variant: "log" }, { variant: "timber" }], weight: 3 },
-      { id: "tavern", props: [{ variant: "timber" }] },
-      { id: "butcher", props: [{ variant: "grim" }] },
-      { id: "tannery" },
-      { id: "carpentry" },
-      { id: "pawnshop" },
-    ],
-    landmarks: [{ id: "warehouse" }, { id: "fight-pit" }, { id: "stable" }],
-    square: [{ id: "execution-square", props: [{ variant: "dirt" }] }, { id: "market" }],
-    courtyard: [
-      "Cave and Ruins/Wood Debris",
-      "Dungeon/Broken Barrel",
-      "Essentials/Crate",
-      "Town/Outhouse",
-      "Town/Broken Cart",
-      "Town/Laundry Line",
-      "Farm and Harbor/Compost Heap",
-    ],
-    ground: "Mud",
-    street: "Dark Cobblestone",
-    sidewalk: "Worn Cobbles",
-    paving: "Dirt Floor",
-    beds: ["Decor and Castle/Vegetable Bed"],
-    doorstep: [
-      "Essentials/Barrel",
-      "Essentials/Crate",
-      "Dungeon/Broken Barrel",
-      "Cave and Ruins/Wood Debris",
-    ],
-    seats: ["Essentials/Bench", "Town/Broken Cart"],
-    gap: 0.8,
-    trees: false,
-  },
-  sacred: {
-    houses: [
-      { ...HOME, props: [{ variant: "stone" }], weight: 5 },
-      { id: "bookshop" },
-      { id: "apothecary" },
-      { id: "candle-maker" },
-      { id: "bakery", props: [{ variant: "white" }] },
-      { id: "pottery" },
-    ],
-    landmarks: [
-      { id: "chapel", props: [{ variant: "light" }] },
-      { id: "sun-temple" },
-      { id: "chapel", props: [{ variant: "dark" }] },
-      { id: "monastery-cells" },
-    ],
-    square: [
-      { id: "cloister", props: [{ center: "fountain" }, { center: "tree" }] },
-      { id: "fountain-square" },
-    ],
-    courtyard: [
-      "Decor and Castle/Vegetable Bed",
-      "Stone and Fountains/Stone Bench",
-      "Decor and Castle/Flower Bed",
-      "Essentials/Barrel",
-      "Stone and Fountains/Statue",
-    ],
-    ground: "Short Grass",
-    street: "Cobblestone",
-    sidewalk: "Large Grey Flagstones",
-    paving: "Limestone Slabs",
-    beds: ["Decor and Castle/Vegetable Bed", "Decor and Castle/Flower Bed"],
-    doorstep: ["Decor and Castle/Small Topiary", "Essentials/Barrel"],
-    seats: ["Stone and Fountains/Stone Bench", "Stone and Fountains/Statue"],
-    gap: 0.7,
-    trees: true,
-  },
-}
-export const CITY_SPRITES = {
-  lamp: ["Town/Street Lamp"],
-  carts: ["Town/Cart", "Town/Covered Wagon"],
-  stalls: ["Town/Market Stall", "Town/Fruit Stall", "Town/Flower Cart", "Town/Produce Crates"],
-}
-
-const SIZES: Record<string, { w: number; h: number }> = {
-  small: { w: 34, h: 26 },
-  medium: { w: 48, h: 36 },
-  large: { w: 66, h: 50 },
-  huge: { w: 90, h: 68 },
 }
 const STREET = 4
 /** From the street to the back of a house. */
@@ -274,18 +116,42 @@ interface Canal {
  * Streets that go across wind their way over the whole map; those that go
  * down lean, each row's on its own, so they hardly ever meet in a cross.
  */
+/**
+ * A way from `from` to `to`, `around` one place: straight stretches of any
+ * length with a slight turn between them, as streets that grew over the
+ * years have, and no two alike.
+ */
+export function bent(around: number, from: number, to: number, most: number, rng: Rng): Line {
+  const turns = [{ at: from, off: rng.range(-most, most) }]
+  while (turns[turns.length - 1].at < to) {
+    const last = turns[turns.length - 1]
+    // Now and then it keeps on as it was going, for a longer stretch.
+    const off = rng.chance(0.25) ? last.off : rng.range(-most, most)
+    turns.push({ at: last.at + rng.range(8, 21), off })
+  }
+  const straight: Line = (at) => {
+    const i = Math.max(
+      1,
+      turns.findIndex((turn) => turn.at >= at),
+    )
+    const [a, b] = [turns[i - 1], turns[i]]
+    return a.off + ((b.off - a.off) * (at - a.at)) / (b.at - a.at)
+  }
+  // Its corners, worn round.
+  return (at) => around + (straight(at - 0.8) + 2 * straight(at) + straight(at + 0.8)) / 4
+}
+
 function layStreets(w: number, h: number, canal: Canal | null, rng: Rng) {
-  const bend = rng.range(1, 1.8)
-  const [phase, wave] = [rng.range(0, 6), rng.range(26, 38)]
   const tilt = rng.range(-0.05, 0.05)
   // The square is by the middle of the map, and the rest goes around it.
-  const [pw, ph] = [Math.min(23, w * 0.42) + STREET, Math.min(18, h * 0.42) + STREET]
+  const [pw, ph] = [Math.min(23, w * 0.34) + STREET, Math.min(18, h * 0.34) + STREET]
   const ends = [h / 2 - ph / 2 + rng.range(-1, 1), h / 2 + ph / 2 + rng.range(-1, 1)]
   const rows = outward(ends, h + 6, 22, rng)
   const across = rows.map((y, i) => {
-    const own = rng.range(0, 1.4)
-    const line: Line = (x) =>
-      y + Math.sin(x / (wave / Math.PI) + phase + i * own) * bend + (x - w / 2) * tilt
+    const way = bent(y, -20, w + 20, rng.pick([0.5, 1.2, 1.9]), rng)
+    // Roughly along with the others, each its own way.
+    const lean = tilt + rng.range(-0.025, 0.025)
+    const line: Line = (x) => way(x) + (x - w / 2) * lean
     return { line, width: STREET + (i % 2 === 0 ? 1 : 0) }
   })
   const edge = (y: number): { line: Line; width: number } => ({ line: () => y, width: 0 })
@@ -297,8 +163,6 @@ function layStreets(w: number, h: number, canal: Canal | null, rng: Rng) {
       : canal.at(h / 2) - QUAY - 2 - pw / 2
     : w / 2 + rng.range(-3, 3)
   const blocks: Block[] = []
-  // Room for a block between the canal and the next street.
-  const shore = canal ? 15 : 6
   const leftover: Block[] = []
   const lanes: { from: Vec2; to: Vec2; width: number }[] = []
   for (let j = 0; j < lines.length - 1; j++) {
@@ -306,20 +170,22 @@ function layStreets(w: number, h: number, canal: Canal | null, rng: Rng) {
     const top: Line = (x) => over.line(x) + over.width / 2
     const bottom: Line = (x) => under.line(x) - under.width / 2
     const [y0, y1] = [over.line(w / 2), under.line(w / 2)]
+    const middle = canal?.at((y0 + y1) / 2) ?? 0
+    // Room for a block between the canal and the next street; the map's edge may cut one.
+    const room = (side: number) => (side === middle ? 18 : 6)
     const cuts = (from: number, to: number) =>
       [
         ...(main
           ? outward([x0 - pw / 2, x0 + pw / 2], w + 10, 25, rng)
           : split(w + 30, 26, 0, rng).map((s) => s.at - 15 + rng.range(-2, 2))),
       ]
-        .filter((at) => at > from + shore && at < to - shore)
+        .filter((at) => at > from + room(from) && at < to - room(to))
         .map((at) => {
           const lean = rng.range(-0.16, 0.16)
           const line: Line = (y) => at + (y - (y0 + y1) / 2) * lean
           return { line, width: rng.pick([STREET, STREET, 3]) }
         })
     const main = lines[j] === lines[rows.indexOf(ends[0]) + 1]
-    const middle = canal?.at((y0 + y1) / 2) ?? 0
     const downs = canal
       ? [
           { line: () => -10, width: 0 },
@@ -336,13 +202,15 @@ function layStreets(w: number, h: number, canal: Canal | null, rng: Rng) {
         (y) => right.line(y) - right.width / 2,
       ]
       const near = (left.line(y0) + right.line(y0)) / 2
-      // What's left between the canal and a street may be too thin to build on.
-      const thin = Math.min(r(y0) - l(y0), r(y1) - l(y1)) < 9
+      // What's left between the canal and a street may be too thin even for a garden.
+      const thin = Math.min(r(y0) - l(y0), r(y1) - l(y1)) < 5
       ;(thin ? leftover : blocks).push(blockOf(top, bottom, l, r, near))
     })
     for (const d of downs.slice(1, -1)) {
       if (d.line === canal?.at) continue
-      lanes.push({ from: { x: d.line(y0), y: y0 }, to: { x: d.line(y1), y: y1 }, width: d.width })
+      // From one street to the other, wherever they are by then, and well into both.
+      const [a, z] = [over.line(d.line(y0)) - 1, under.line(d.line(y1)) + 1]
+      lanes.push({ from: { x: d.line(a), y: a }, to: { x: d.line(z), y: z }, width: d.width })
     }
   }
   return { blocks, leftover, across, lanes }
@@ -350,10 +218,11 @@ function layStreets(w: number, h: number, canal: Canal | null, rng: Rng) {
 const QUAY = 1.5
 
 export function makeCity(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft {
+  const data = dataOf<CityData>(kit)
   const { picks } = o
-  const q = QUARTERS[picks.theme] ?? QUARTERS.market
-  const b = seasonBiome(picks.season)
-  const usual = SIZES[picks.size] ?? SIZES.medium
+  const q = entryOf(data.quarters, picks.theme)
+  const b = seasonBiome(dataOf<LandData>(kit), picks.season)
+  const usual = data.sizes[picks.size] ?? data.sizes.medium
   const { w, h } = o.custom ? { w: o.custom.width, h: o.custom.height } : usual
   const c = new Canvas(w, h, rng, kit, LEVEL)
   const dice = rng.fork("layout")
@@ -377,7 +246,15 @@ export function makeCity(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft {
   for (const s of across) pave(ribbon(alongX(s.line, w), () => s.width))
   for (const { from, to, width: lane } of lanes) pave(ribbon([from, to], () => lane))
   if (canal) pave(ribbon(canal.line, () => canal.width + 2 * QUAY))
-  for (const p of [...leftover, plaza]) pave(p.outline)
+  // A little over the streets around: no ground shows between them.
+  for (const p of [...leftover, plaza]) {
+    const mid = center(p)
+    const over = (at: Vec2) => ({
+      x: mid.x + (at.x - mid.x) * 1.05,
+      y: mid.y + (at.y - mid.y) * 1.05,
+    })
+    pave(p.outline.map(over))
+  }
   for (const r of built) {
     const rim = [...r.outline, r.outline[0]]
     c.path(rim, q.sidewalk, 1.3, { smooth: 0, layer: -390 })
@@ -404,21 +281,20 @@ const center = ({ outline }: Block): Vec2 => ({
 })
 
 const alongX = (line: Line, w: number): Vec2[] =>
-  Array.from({ length: Math.ceil(w / 3) + 5 }, (_, i) => ({ x: i * 3 - 6, y: line(i * 3 - 6) }))
+  Array.from({ length: Math.ceil(w / 1.5) + 9 }, (_, i) => ({
+    x: i * 1.5 - 6,
+    y: line(i * 1.5 - 6),
+  }))
 
 /** A canal that winds down the map, off to a side of its middle. */
 function canalDown(w: number, h: number, rng: Rng): Canal {
   const x = w * rng.pick([rng.range(0.24, 0.32), rng.range(0.68, 0.76)])
-  const line = crossing({ x, y: -14 }, { x: x + rng.range(-5, 5), y: h + 14 }, 1.6, rng)
-  const at: Line = (y) => {
-    const i = Math.max(
-      1,
-      line.findIndex((p) => p.y >= y),
-    )
-    const [a, b] = [line[i - 1], line[i]]
-    return a.x + ((b.x - a.x) * (y - a.y)) / (b.y - a.y || 1)
-  }
-  return { line, at, width: 4 }
+  const way = bent(x, -20, h + 20, 1.3, rng)
+  const lean = rng.range(-0.09, 0.09)
+  const at: Line = (y) => way(y) + (y - h / 2) * lean
+  const steps = Math.ceil((h + 28) / 1.5)
+  const line = Array.from({ length: steps + 1 }, (_, i) => -14 + (i * (h + 28)) / steps)
+  return { line: line.map((y) => ({ x: at(y), y })), at, width: 4 }
 }
 
 /** The water, its stone banks, and a bridge where each street goes over it. */
@@ -429,10 +305,11 @@ function waterway(
   across: { line: Line; width: number }[],
   rng: Rng,
 ): void {
+  const data = dataOf<CityData>(c.kit)
   const outline = ribbon(line, () => width)
   c.water(outline, { ...b.water, blend: 0.9 })
   for (const bank of [outline.slice(0, line.length), outline.slice(line.length)])
-    c.path(bank, "Stone Curb", 0.55, { layer: 30, smooth: 0 })
+    c.path(bank, data.things.curb, 0.55, { layer: 30, smooth: 0 })
   c.takeLine(line, width + 0.8)
   for (const s of across) {
     const mid = meet(s.line, at, line[0].x)
@@ -442,11 +319,10 @@ function waterway(
   for (const p of line) {
     if (!rng.chance(0.16) || across.some((s) => Math.abs(s.line(p.x) - p.y) < 5)) continue
     const side = { x: p.x + rng.pick([-1, 1]) * width * 0.22, y: p.y }
-    const name = rng.pick(CANAL_SPRITES)
+    const name = rng.pick(data.boats)
     c.object(name, side, { rot: rng.pick([0, 180]) + rng.range(-6, 6), scale: 0.8, layer: 60 })
   }
 }
-export const CANAL_SPRITES = ["Farm and Harbor/Rowboat", "Farm and Harbor/Canoe"]
 
 /** Somewhere along a block's edge: how the street runs there, and which way is in. */
 interface Front {
@@ -620,6 +496,7 @@ function square(
   dark: string | null,
   rng: Rng,
 ): void {
+  const data = dataOf<CityData>(c.kit)
   const mid = center(r)
   const ring = (k: number) =>
     curve(
@@ -633,7 +510,7 @@ function square(
     layer: LAYERS.belowGround + 10,
     color: cold ? "#dfe6f0" : undefined,
   })
-  c.path(ring(0.94), "Stone Curb", 0.4, { smooth: 0, layer: -380 })
+  c.path(ring(0.94), data.things.curb, 0.4, { smooth: 0, layer: -380 })
   // Under the snow a garden is gone, and a cloister's lawn is bare earth.
   const plots = cold
     ? q.square
@@ -643,7 +520,8 @@ function square(
   const [plot] = rng.shuffle(known(c, plots))
   const size = plot && c.recipeSize(plot.id)
   if (plot && size) {
-    const k = Math.min(1.2, (r.box.w * 0.68) / size.w, (r.box.h * 0.62) / size.h)
+    const { fill = 0.78 } = plot
+    const k = Math.min(1.2, (r.box.w * fill) / size.w, (r.box.h * fill) / size.h)
     settle(c, plot, mid, rng, { w: size.w * k, h: size.h * k, pad: 0.5 })
   }
   const around = ring(0.82)
@@ -660,9 +538,9 @@ function square(
     if (kind === 0 || kind === 2) {
       const tree = { scale: rng.range(0.6, 0.8), rot: rng.range(0, 360), layer: LAYERS.high }
       if (q.trees || kind === 0) c.stand(rng.pick(b.trees), p, tree, -0.2)
-      else c.stand(rng.pick(CITY_SPRITES.stalls), p, { rot }, 0.15)
+      else c.stand(rng.pick(data.props.stalls), p, { rot }, 0.15)
     } else if (kind === 1) {
-      if (c.stand("Town/Street Lamp", p, {}, 0) && dark)
+      if (c.stand(data.things.lamp, p, {}, 0) && dark)
         c.light(p, { range: 7, intensity: dark === "night" ? 0.65 : 0.42, color: "#ffc37a" })
     } else c.stand(rng.pick(q.seats), p, { rot }, 0.15)
   })
@@ -715,6 +593,7 @@ function furnish(
   dark: string | null,
   rng: Rng,
 ): void {
+  const data = dataOf<CityData>(c.kit)
   const ways = [
     ...across.map((s) => ({ line: alongX(s.line, c.width), width: s.width, wide: true })),
     ...lanes.map((l) => {
@@ -726,7 +605,7 @@ function furnish(
     }),
   ]
   const lamp = (at: Vec2) => {
-    if (!c.stand("Town/Street Lamp", at, {}, 0) || !dark) return
+    if (!c.stand(data.things.lamp, at, {}, 0) || !dark) return
     c.light(at, { range: 7, intensity: dark === "night" ? 0.75 : 0.5, color: "#ffc37a" })
   }
   for (const { line, width, wide } of ways) {
@@ -745,7 +624,7 @@ function furnish(
       }
       if (wide && rng.chance(0.2)) {
         const look = { rot: rot + 90 + rng.pick([0, 180]) + rng.range(-6, 6), layer: LAYERS.mid }
-        c.stand(rng.pick(CITY_SPRITES.carts), aside(rng.range(-0.7, 0.7)), look, 0.2)
+        c.stand(rng.pick(data.props.carts), aside(rng.range(-0.7, 0.7)), look, 0.2)
       }
       // Things left against the walls.
       if (rng.chance(0.6)) {

@@ -2,60 +2,49 @@ import { type Vec2 } from "../map/model/types"
 import { type PropValues } from "../rooms/recipe"
 import { type Rect } from "../rooms/shapes"
 import { Canvas, distanceTo, LAYERS, type GeneratorKit } from "./canvas"
-import { COAST_SPRITES, SHORES } from "./coast"
+import { type CoastData } from "./coast"
 import { LEVEL, type MapDraft } from "./dungeon"
 import { type Gap, raise, type Unit } from "./floorplan"
 import { known } from "./lots"
 import { type Resolved } from "./options"
 import { type Rng } from "./rng"
+import { dataOf, entryOf } from "./data"
 
-/** Ships at sea: the deck, what's below it, and whatever they've run into. */
-
-const SEAS: Record<string, { deep: string; shallow: string; ambient: string }> = {
-  day: { ...SHORES.temperate.sea, ambient: "#ffffff" },
-  dusk: { ...SHORES.temperate.sea, ambient: "#eccab6" },
-  night: { ...SHORES.temperate.sea, ambient: "#7983ae" },
+/** What the pack says about this kind of map. */
+export interface ShipData {
+  seas: Record<string, { deep: string; shallow: string; ambient: string }>
+  storm: { deep: string; shallow: string; ambient: string }
+  sizes: Record<string, { map: [number, number]; ship: [number, number] }>
+  rooms: { id: string }[]
+  holdRooms: { id: string }[]
+  props: string[]
+  things: Record<
+    | "seabed"
+    | "trapdoor"
+    | "paleHull"
+    | "darkHull"
+    | "door"
+    | "bridge"
+    | "foam"
+    | "cellarGround"
+    | "paleFloor"
+    | "darkFloor"
+    | "ladder",
+    string
+  >
 }
-const STORM = { deep: "#22424f", shallow: "#3f6673", ambient: "#a3b0c0" }
-
-const SIZES: Record<string, { map: [number, number]; ship: [number, number] }> = {
-  small: { map: [24, 16], ship: [16, 6] },
-  medium: { map: [32, 20], ship: [22, 7] },
-  large: { map: [44, 28], ship: [31, 9] },
-  huge: { map: [56, 36], ship: [40, 11] },
-}
-
-export const SHIP_ROOMS = ["ship-deck", "ship-cabin"].map((id) => ({ id }))
-export const HOLD_ROOMS = [
-  { id: "dungeon-storage" },
-  { id: "kitchen" },
-  { id: "barracks" },
-  { id: "prison" },
-  { id: "treasury" },
-]
-export const SEA_SPRITES = [
-  "Farm and Harbor/Rowboat",
-  "Farm and Harbor/Small Boat",
-  "SRD Mounts and Vehicles/Longship",
-  "Weapons and War/Longsword",
-  "Cave and Ruins/Blood Splatter Large",
-  "Dungeon/Trapdoor",
-  "Town/Ladder",
-  "Dungeon/Broken Barrel",
-  "Cave and Ruins/Wood Debris",
-  "Essentials/Crate",
-]
 
 export function makeShip(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft {
+  const data = dataOf<ShipData>(kit)
   const { picks } = o
-  const s = SIZES[picks.size] ?? SIZES.medium
+  const s = data.sizes[picks.size] ?? data.sizes.medium
   const boarded = picks.event === "boarding"
   const w = o.custom?.width ?? s.map[0]
   const h = o.custom?.height ?? s.map[1] + (boarded ? Math.round(s.ship[1] * 0.7) : 0)
   const c = new Canvas(w, h, rng, kit, LEVEL)
   const dice = rng.fork("layout")
-  const sea = picks.event === "storm" ? STORM : (SEAS[picks.time] ?? SEAS.day)
-  c.paint("Sand", 1)
+  const sea = picks.event === "storm" ? data.storm : entryOf(data.seas, picks.time)
+  c.paint(data.things.seabed, 1)
   const k = Math.min(1, (w - 4) / s.ship[0], (h - 4) / (s.ship[1] * (boarded ? 2.2 : 1)))
   const [long, wide] = [s.ship[0] * k, s.ship[1] * k]
   const hull: Rect = {
@@ -82,7 +71,7 @@ export function makeShip(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft {
     c.water(part, { deep: sea.deep, shallow: sea.shallow, blend: 1.2, border: false })
   waves(c, [hull, ...(other ? [other] : [])], picks.event, dice)
   const below = picks.hold === "yes" ? hold(c, hull, pale, hatch, rng.fork("hold")) : undefined
-  if (below) c.object("Dungeon/Trapdoor", hatch, { layer: LAYERS.mid })
+  if (below) c.object(data.things.trapdoor, hatch, { layer: LAYERS.mid })
   return { canvas: c, below, ambient: sea.ambient }
 }
 
@@ -158,7 +147,8 @@ const STERN = 0.24
 
 /** A ship seen from above; gives back where its hatch is. */
 export function vessel(c: Canvas, r: Rect, pale: boolean, theme: string, rng: Rng): Vec2 {
-  const wall = pale ? "Light Plank Wall" : "Dark Plank Wall"
+  const seaside = dataOf<CoastData>(c.kit)
+  const wall = pale ? seaside.hull.paleHull : seaside.hull.darkHull
   const down = r.h > r.w
   const along = (t: number) =>
     down ? { x: r.x + r.w / 2, y: r.y + r.h * t } : { x: r.x + r.w * t, y: r.y + r.h / 2 }
@@ -168,14 +158,14 @@ export function vessel(c: Canvas, r: Rect, pale: boolean, theme: string, rng: Rn
   const cabin = outlineOf(r, 0, STERN)
   const deck = outlineOf(r, STERN)
   // Wood under both, so nothing shows between them.
-  c.floor(outlineOf(r), pale ? "Pale Ship Deck" : "Ship Deck")
+  c.floor(outlineOf(r), pale ? seaside.hull.paleDeck : seaside.hull.darkDeck)
   const common = { wall, rotation: down ? 180 : 90 }
   c.room("ship-deck", deck, {
     ...common,
     seed: rng.int(1, 99999),
     props: { variant: pale ? "pale" : "oak", water: false, guns: Math.max(r.w, r.h) > 28 ? 6 : 4 },
     openings: [
-      { at: door, item: "Oak Plank Door", width: 1, clear: 1.6 },
+      { at: door, item: seaside.hull.door, width: 1, clear: 1.6 },
       ...(down ? [] : [{ at: { x: hatch.x, y: r.y }, width: 1.4, clear: 2.4 }]),
     ],
   })
@@ -191,6 +181,7 @@ export function vessel(c: Canvas, r: Rect, pale: boolean, theme: string, rng: Rn
 
 /** Planks from one rail to the other, and those who fell on the way. */
 function boarding(c: Canvas, a: Rect, b: Rect, rng: Rng): void {
+  const data = dataOf<ShipData>(c.kit)
   const from = Math.max(a.x, b.x) + a.w * 0.3
   const span = a.w * 0.34
   const [top, low] = [a.y + a.h, b.y]
@@ -201,21 +192,23 @@ function boarding(c: Canvas, a: Rect, b: Rect, rng: Rng): void {
         { x, y: top - 0.8 },
         { x: x + rng.range(-0.4, 0.4), y: low + 0.8 },
       ],
-      "Plank Bridge",
+      data.things.bridge,
       1,
       { layer: LAYERS.wall + 10, smooth: 0, shadow: true },
     )
   }
   for (let i = 0; i < 8; i++) {
     const at = { x: from + rng.next() * span, y: rng.pick([top - 1.8, low + 1.8]) }
-    c.object(SEA_SPRITES[rng.chance(0.3) ? 4 : 3], at, { rot: rng.range(0, 360) })
+    c.object(data.props[rng.chance(0.3) ? 4 : 3], at, { rot: rng.range(0, 360) })
   }
 }
 
 /** What's in the water: foam along the hulls and behind them, and whatever the day brings. */
 function waves(c: Canvas, hulls: Rect[], event: string, rng: Rng): void {
+  const data = dataOf<ShipData>(c.kit)
+  const seaside = dataOf<CoastData>(c.kit)
   const foam = (line: Vec2[], width: number) =>
-    c.path(line, "Sea Foam", width, { layer: 30, ends: "fade", start: "fade" })
+    c.path(line, data.things.foam, width, { layer: 30, ends: "fade", start: "fade" })
   for (const r of hulls) {
     const grown = { x: r.x - 0.2, y: r.y - 0.3, w: r.w + 0.7, h: r.h + 0.6 }
     const all = outlineOf(grown)
@@ -257,10 +250,10 @@ function waves(c: Canvas, hulls: Rect[], event: string, rng: Rng): void {
         0.12 + 0.5 * Math.max(0, at.x / w - 0.35) + (at.y < 3 || at.y > h - 3 ? 0.25 : 0)
       if (!rng.chance(thick) || !clear(at, 1)) continue
       const look = { rot: rng.range(0, 360), scale: rng.range(0.7, 1.3) }
-      c.stand(rng.pick(COAST_SPRITES.rocks), at, look, 0.3)
+      c.stand(rng.pick(seaside.coastSprites.rocks), at, look, 0.3)
     }
   }
-  const adrift = event === "open" ? SEA_SPRITES.slice(0, 2) : SEA_SPRITES.slice(7)
+  const adrift = event === "open" ? data.props.slice(0, 2) : data.props.slice(7)
   const n = event === "open" ? 2 : 9
   for (let i = 0; i < 60; i++) {
     const at = { x: rng.range(2, w - 2), y: rng.range(2, h - 2) }
@@ -273,11 +266,12 @@ const within = (r: Rect, p: Vec2) => p.x > r.x && p.x < r.x + r.w && p.y > r.y &
 
 /** Below deck: stores, hammocks, and whoever travels against their will. */
 function hold(up: Canvas, r: Rect, pale: boolean, hatch: Vec2, rng: Rng): Canvas {
+  const data = dataOf<ShipData>(up.kit)
   const c = new Canvas(up.width, up.height, rng, up.kit, "level-2")
-  c.paint("Shadow Ground", 1)
+  c.paint(data.things.cellarGround, 1)
   const look = {
-    wall: pale ? "Light Plank Wall" : "Dark Plank Wall",
-    floor: pale ? "Pine Planks" : "Worn Dark Planks",
+    wall: pale ? data.things.paleHull : data.things.darkHull,
+    floor: pale ? data.things.paleFloor : data.things.darkFloor,
   }
   c.floor(outlineOf(r), look.floor)
   c.wall(outlineOf(r), look.wall, true)
@@ -285,7 +279,7 @@ function hold(up: Canvas, r: Rect, pale: boolean, hatch: Vec2, rng: Rng): Canvas
   const [x, y] = [r.x + r.w * 0.1, r.y + 0.35]
   const [len, h] = [r.w * 0.6, r.h - 0.7]
   const cuts = r.w > 26 ? [0, 0.24, 0.72, 1] : [0, 0.34, 1]
-  const last = known(c, HOLD_ROOMS.slice(3))
+  const last = known(c, data.holdRooms.slice(3))
   const ids = [
     "kitchen",
     "dungeon-storage",
@@ -303,10 +297,10 @@ function hold(up: Canvas, r: Rect, pale: boolean, hatch: Vec2, rng: Rng): Canvas
   }))
   const gaps: Gap[] = [...units.slice(1).map((u) => u.x), x + len].map((at) => ({
     at: { x: at, y: y + h / 2 },
-    item: "Oak Plank Door",
+    item: data.things.door,
   }))
   gaps.push({ at: { x: hatch.x, y }, clear: 2.4, width: 1.4 })
-  gaps.push({ at: { x, y: y + h / 2 }, item: "Oak Plank Door" })
+  gaps.push({ at: { x, y: y + h / 2 }, item: data.things.door })
   raise(c, units, gaps, look, rng)
   for (const [from, to, door] of [
     [0.02, 0.1, x],
@@ -321,6 +315,6 @@ function hold(up: Canvas, r: Rect, pale: boolean, hatch: Vec2, rng: Rng): Canvas
       wall: false,
       floor: false,
     })
-  c.object("Town/Ladder", hatch, { layer: LAYERS.mid })
+  c.object(data.things.ladder, hatch, { layer: LAYERS.mid })
   return c
 }

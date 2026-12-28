@@ -7,13 +7,40 @@ import { raise, windows, type BuildingLook, type Gap, type Unit } from "./floorp
 import { awayFrom, known, settle, type Lot, type Plot } from "./lots"
 import { outside } from "./monastery"
 import { type Resolved, sizeWithin } from "./options"
-import { ambientAt, BIOMES, grow, layGround, roads, type Biome } from "./outdoors"
+import { ambientAt, grow, layGround, roads, landOf, type LandLook } from "./outdoors"
 import { type Rng } from "./rng"
+import { dataOf, entryOf } from "./data"
+
+/** What the pack says about this kind of map. */
+export interface MansionData {
+  themes: Record<string, Style>
+  frontRooms: { id: string }[]
+  foyer: { id: string }[]
+  backRooms: { id: string }[]
+  wingRooms: { id: string }[]
+  cellarRooms: { id: string }[]
+  gardens: Plot[]
+  props: string[]
+  sizes: Record<string, { side: number; foyer: number; deep: number; wing: number; rooms: number }>
+  things: Record<
+    | "lamp"
+    | "topiary"
+    | "trapdoor"
+    | "plant"
+    | "cobweb"
+    | "cellarGround"
+    | "cellarWall"
+    | "cellarFloor"
+    | "cellarDoor"
+    | "ladder",
+    string
+  >
+}
 
 /** Mansions: rooms on both sides of a long hall, with wings, and gardens in front. */
 
 interface Style extends BuildingLook {
-  biome: Biome
+  biome: LandLook
   drive: string
   door: string
   gate: string
@@ -25,126 +52,16 @@ interface Style extends BuildingLook {
   /** Webs in the corners, dead trees, and nobody to light the lamps. */
   haunted?: boolean
 }
-
-const GREEN: Biome = { ...BIOMES.plains, woods: 0.4, trees: BIOMES.forest.trees }
-
-export const MANSION_STYLES: Record<string, Style> = {
-  stone: {
-    biome: GREEN,
-    wall: "Limestone Wall",
-    floor: "Oak Planks",
-    drive: "Fine Gravel",
-    door: "Oak Plank Door",
-    gate: "Oak Double Door",
-    window: "Four Pane Window",
-    fence: "Wrought Iron Fence",
-    garden: "formal",
-    variants: { "dining-room": "noble", "living-room": "blue", kitchen: "manor" },
-  },
-  brick: {
-    biome: GREEN,
-    wall: "Red Brick Wall",
-    floor: "Oak Planks",
-    drive: "Gravel",
-    door: "Oak Plank Door",
-    gate: "Oak Double Door",
-    window: "Four Pane Window",
-    fence: "Hedge",
-    garden: "rose",
-    variants: { "dining-room": "noble", "living-room": "burgundy", kitchen: "manor" },
-  },
-  timber: {
-    biome: { ...BIOMES.autumn, woods: 0.5 },
-    wall: "Half-Timber, Dark Posts",
-    floor: "Oak Planks",
-    drive: "Packed Earth",
-    door: "Oak Plank Door",
-    gate: "Oak Double Door",
-    window: "Lattice Window",
-    fence: "Hedge",
-    garden: "green",
-    variants: { "dining-room": "family", "living-room": "forest", kitchen: "rustic" },
-  },
-  haunted: {
-    biome: { ...BIOMES.swamp, woods: 0.4 },
-    wall: "Black Brick Wall",
-    floor: "Dark Planks",
-    drive: "Gravel",
-    door: "Studded Door",
-    gate: "Studded Double Door",
-    window: "Lattice Window",
-    fence: "Wrought Iron Fence",
-    garden: "green",
-    variants: {
-      "dining-room": "dark",
-      "living-room": "burgundy",
-      bedroom: "dark",
-      library: "dark",
-      kitchen: "stone",
-      "noble-bedroom": "violet",
-    },
-    haunted: true,
-  },
-}
-
-/** On the garden side, where guests go; the rest are at the back and in the wings. */
-export const FRONT_ROOMS = ["living-room", "study", "music-room", "portrait-gallery"].map((id) => ({
-  id,
-}))
-export const FOYER = [{ id: "grand-foyer" }]
-export const BACK_ROOMS = ["dining-room", "kitchen", "ballroom", "library"].map((id) => ({ id }))
-export const WING_ROOMS = [
-  "noble-bedroom",
-  "bedroom",
-  "bathroom",
-  "kids-room",
-  "trophy-room",
-  "dressing-room",
-  "library",
-  "servants-quarters",
-  "nursery",
-  "painter-studio",
-  "greenhouse",
-].map((id) => ({ id }))
-export const CELLAR_ROOMS = [
-  { id: "wine-cellar" },
-  { id: "dungeon-storage" },
-  { id: "ritual-chamber" },
-  { id: "vampire-crypt" },
-  { id: "crypt" },
-]
-export const GARDENS: Plot[] = [{ id: "garden" }, { id: "greenhouse" }, { id: "graveyard" }]
-export const MANSION_SPRITES = [
-  "Stone and Fountains/Tiered Fountain",
-  "Stone and Fountains/Dry Fountain",
-  "Stone and Fountains/Statue",
-  "Decor and Castle/Topiary Ball",
-  "Decor and Castle/Garden Bench",
-  "Dungeon/Cobweb",
-  "Essentials/Potted Plant",
-  "Town/Street Lamp",
-  "Dungeon/Trapdoor",
-  "Town/Ladder",
-]
 const RUNNER = "#6b2030"
-
-const SIZES: Record<
-  string,
-  { side: number; foyer: number; deep: number; wing: number; rooms: number }
-> = {
-  small: { side: 6, foyer: 5, deep: 5, wing: 5, rooms: 1 },
-  medium: { side: 8, foyer: 6, deep: 6, wing: 6, rooms: 1 },
-  large: { side: 9, foyer: 7, deep: 7, wing: 7, rooms: 1 },
-  huge: { side: 16, foyer: 9, deep: 7, wing: 8, rooms: 2 },
-}
 const HALL = 2
 const wingsOf = (shape: string) => (shape === "bar" ? 0 : shape === "angled" ? 1 : 2)
 
 export function makeMansion(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft {
+  const data = dataOf<MansionData>(kit)
   const { picks } = o
-  const t = MANSION_STYLES[picks.theme] ?? MANSION_STYLES.stone
-  const b = t.biome
-  const s = sizeWithin(SIZES, o, (size, at) => {
+  const t = entryOf(data.themes, picks.theme)
+  const b = landOf(kit, t.biome)
+  const s = sizeWithin(data.sizes, o, (size, at) => {
     const asked = 2 * size.side + size.foyer + wingsOf(picks.shape) * size.wing
     return asked + 3 <= at.width && 2 * size.deep + HALL + 11 <= at.height
   })
@@ -197,7 +114,7 @@ export function makeMansion(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft 
     },
   ]
   if (open) {
-    const fountain = MANSION_SPRITES[t.haunted ? 1 : 0]
+    const fountain = data.props[t.haunted ? 1 : 0]
     c.object(fountain, round, { scale: 2.6 / Math.max(1, c.size(fountain).w) })
     c.take({ ...round, w: 3, h: 3, rot: 0 })
   }
@@ -206,12 +123,12 @@ export function makeMansion(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft 
   for (const sx of [-1, 1]) {
     for (const y of [front.y + 1.1, h - 2.4]) {
       const lamp = { x: front.x + sx * 2.1, y }
-      if (c.stand("Town/Street Lamp", lamp, {}, 0) && dark && !t.haunted)
+      if (c.stand(data.things.lamp, lamp, {}, 0) && dark && !t.haunted)
         c.light(lamp, { range: 6.5, intensity: 0.65, color: "#ffc37a" })
     }
     for (let y = front.y + 2.6; y < h - 3; y += 2.2)
       c.stand(
-        t.haunted ? b.bushes[0] : "Decor and Castle/Topiary Ball",
+        t.haunted ? b.bushes[0] : data.things.topiary,
         { x: front.x + sx * 3.7, y },
         { scale: 0.8 },
         0.1,
@@ -225,7 +142,7 @@ export function makeMansion(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft 
   const below = cellar
     ? basement(c, t, { ...at, ...main }, s, stair, rng.fork("basement"))
     : undefined
-  if (below) c.object("Dungeon/Trapdoor", stair)
+  if (below) c.object(data.things.trapdoor, stair)
   return { canvas: c, below, ambient: ambientAt(picks.time) }
 }
 
@@ -237,6 +154,7 @@ function plan(
   { left, wings, fore, back }: { left: boolean; wings: number; fore: number; back: number },
   rng: Rng,
 ) {
+  const data = dataOf<MansionData>(c.kit)
   const units: Unit[] = []
   const gaps: Gap[] = []
   /** Goes around its list, so the same room doesn't come up again until all have. */
@@ -251,9 +169,9 @@ function plan(
     // Tiles and boards of its own only where they suit: the rest is of a piece.
     return { ...box, recipe: id, props, floor: OWN_FLOOR.has(id ?? "") ? undefined : t.floor }
   }
-  const north = deck([...BACK_ROOMS.slice(0, 2), ...rng.shuffle(BACK_ROOMS.slice(2))])
-  const south = deck(rng.shuffle(FRONT_ROOMS))
-  const far = deck([...WING_ROOMS.slice(0, 3), ...rng.shuffle(WING_ROOMS.slice(3))])
+  const north = deck([...data.backRooms.slice(0, 2), ...rng.shuffle(data.backRooms.slice(2))])
+  const south = deck(rng.shuffle(data.frontRooms))
+  const far = deck([...data.wingRooms.slice(0, 3), ...rng.shuffle(data.wingRooms.slice(3))])
   const [hall, low] = [r.y + s.deep, r.y + s.deep + HALL]
   const middle = r.x + s.side
   const wide = s.side / s.rooms
@@ -264,7 +182,7 @@ function plan(
     gaps.push({ at: { x: x + (i % 2 ? 1.6 : wide - 1.6), y: low }, item: t.door })
   }
   // The foyer, open to the hall, a carpet from the door.
-  units.push(room(known(c, FOYER)[0]?.id, { x: middle, y: low, w: s.foyer, h: s.deep }))
+  units.push(room(known(c, data.foyer)[0]?.id, { x: middle, y: low, w: s.foyer, h: s.deep }))
   gaps.push({ at: { x: middle + s.foyer / 2, y: r.y + r.h }, item: t.gate, width: 2, clear: 1.6 })
   gaps.push({ at: { x: middle + s.foyer / 2, y: low }, item: t.gate, width: 2, clear: 1.6 })
   const n = Math.max(2, Math.round(r.w / (s.side > 12 ? 9.5 : 8.5)))
@@ -313,6 +231,7 @@ const OWN_FLOOR = new Set(["kitchen", "bathroom", "greenhouse"])
 
 /** Carpets and plants along the halls, and what the years have left. */
 function dress(c: Canvas, t: Style, units: readonly Unit[], rng: Rng): void {
+  const data = dataOf<MansionData>(c.kit)
   const color = t.haunted ? "#43343f" : RUNNER
   for (const u of units) {
     if (!u.recipe) {
@@ -331,7 +250,7 @@ function dress(c: Canvas, t: Style, units: readonly Unit[], rng: Rng): void {
       )
       if (!across) {
         for (const x of [u.x + 0.75, u.x + u.w - 0.75])
-          c.object("Essentials/Potted Plant", { x, y: u.y + 0.75 })
+          c.object(data.things.plant, { x, y: u.y + 0.75 })
         c.light(
           { x: u.x + u.w / 2, y: u.y + u.h / 2 },
           { range: 6, intensity: 0.45, color: "#ffcf90" },
@@ -342,7 +261,7 @@ function dress(c: Canvas, t: Style, units: readonly Unit[], rng: Rng): void {
       }
     }
     if (!t.haunted) continue
-    const web = c.size("Dungeon/Cobweb")
+    const web = c.size(data.things.cobweb)
     const [px, py] = [web.w / 2 + 0.1, web.h / 2 + 0.1]
     const corners: [number, number, number][] = [
       [u.x + px, u.y + py, 0],
@@ -351,14 +270,15 @@ function dress(c: Canvas, t: Style, units: readonly Unit[], rng: Rng): void {
       [u.x + px, u.y + u.h - py, 270],
     ]
     for (const [x, y, rot] of corners)
-      if (rng.chance(0.45)) c.object("Dungeon/Cobweb", { x, y }, { rot, layer: LAYERS.high })
+      if (rng.chance(0.45)) c.object(data.things.cobweb, { x, y }, { rot, layer: LAYERS.high })
   }
 }
 
 function gardens(c: Canvas, t: Style, r: Rect, front: Vec2, lots: Lot[], rng: Rng): void {
+  const data = dataOf<MansionData>(c.kit)
   const top = r.y + r.h
   const deep = c.height - top - 2.6
-  const list = known(c, GARDENS)
+  const list = known(c, data.gardens)
   const own = (id: string) => list.find((p) => p.id === id)
   for (const s of [-1, 1]) {
     const from = front.x + s * 5
@@ -402,14 +322,15 @@ function basement(
   stair: Vec2,
   rng: Rng,
 ): Canvas {
+  const data = dataOf<MansionData>(up.kit)
   const c = new Canvas(up.width, up.height, rng, up.kit, "level-2")
-  c.paint("Shadow Ground", 1)
-  const look = { wall: "Dark Rubble Wall", floor: "Rough Stone" }
+  c.paint(data.things.cellarGround, 1)
+  const look = { wall: data.things.cellarWall, floor: data.things.cellarFloor }
   const x = r.x + s.side
   const y = r.y + r.h - s.deep
   const w = Math.min(s.side, 11)
   const third = t.haunted
-    ? (known(c, CELLAR_ROOMS.slice(3))[0]?.id ?? "crypt")
+    ? (known(c, data.cellarRooms.slice(3))[0]?.id ?? "crypt")
     : rng.pick(["wine-cellar", "dungeon-storage"])
   const units: Unit[] = [
     { x, y, w: s.foyer, h: s.deep, recipe: "dungeon-storage", props: { variant: "cellar" } },
@@ -425,12 +346,12 @@ function basement(
     { x: x - 1, y: y - s.deep - 2, w: s.foyer + 2, h: s.deep + 2, recipe: third },
   ].map((u) => ({ ...u, floor: look.floor }))
   const gaps: Gap[] = [
-    { at: { x, y: y + 2 }, item: "Studded Door" },
-    { at: { x: x + s.foyer, y: y + s.deep / 2 }, item: "Studded Door" },
-    { at: { x: x + s.foyer / 2, y }, item: "Studded Door" },
+    { at: { x, y: y + 2 }, item: data.things.cellarDoor },
+    { at: { x: x + s.foyer, y: y + s.deep / 2 }, item: data.things.cellarDoor },
+    { at: { x: x + s.foyer / 2, y }, item: data.things.cellarDoor },
     { at: { x, y: stair.y }, clear: 1.6, width: 1.4 },
   ]
   raise(c, units, gaps, look, rng)
-  c.object("Town/Ladder", stair)
+  c.object(data.things.ladder, stair)
   return c
 }

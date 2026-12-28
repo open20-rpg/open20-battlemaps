@@ -1,8 +1,24 @@
 import { type Vec2 } from "../map/model/types"
 import { blobPoints, rectOf, type Rect } from "../rooms/shapes"
-import { type Canvas, curve, distanceTo, LAYERS, smooth } from "./canvas"
+import { type Canvas, type GeneratorKit, curve, distanceTo, LAYERS, smooth } from "./canvas"
 import { distanceField } from "./field"
 import { type Rng } from "./rng"
+import { dataOf, entryOf } from "./data"
+
+/** A land as a kind of map has it: one of the usual ones, with what's different about it. */
+export type LandLook = { from: string } & Partial<Biome>
+
+export function landOf(kit: GeneratorKit, { from, ...own }: LandLook): Biome {
+  return { ...entryOf(dataOf<LandData>(kit).biomes, from), ...own }
+}
+
+/** What the pack says about this kind of map. */
+export interface LandData {
+  biomes: Record<string, Biome>
+  landSprites: { stream: string[]; pads: string[]; crags: string[]; chips: string[] }
+  landSizes: Record<string, { w: number; h: number }>
+  landThings: Record<"lava" | "bridge" | "castShadow", string>
+}
 
 /** Land under the sky: ground, roads, rivers, cliffs and what grows. Shared by every map outdoors. */
 
@@ -33,307 +49,6 @@ export interface Biome {
   cold?: boolean
 }
 
-const RIVER = { deep: "#2b6f86", shallow: "#69aab4" }
-const STONES = ["Essentials/Rock", "Variants/Boulder (Small)", "Variants/Rock Cluster"]
-const GREEN_TUFTS = [
-  "Nature/Grass Tuft",
-  "Variants/Grass Tuft 2",
-  "Nature/Tall Grass",
-  "Nature/Clover",
-  "Nature/White Flowers",
-  "Nature/Yellow Flowers",
-  "Nature/Blue Flowers",
-  "Nature/Fern",
-]
-const WOOD_LITTER = [
-  "Nature/Twigs",
-  "Nature/Fallen Branch",
-  "Nature/Pebbles",
-  "Nature/Fallen Log",
-  "Trees/Tree Stump",
-  "Nature/Mossy Log",
-  "Nature/Brown Mushrooms",
-  "Nature/Red Mushrooms",
-]
-const REEDS = ["Farm and Harbor/Reed Clump", "Nature/Reeds", "Variants/Reeds 2"]
-
-export const BIOMES: Record<string, Biome> = {
-  forest: {
-    ground: "Summer Grass",
-    floor: "Forest Floor",
-    patches: [
-      ["Deep Green Grass", 7, 0.45, 0.8],
-      ["Clover Field", 4, 0.16, 0.6],
-    ],
-    trees: [
-      "Trees/Forest Tree",
-      "Trees/Oak Tree",
-      "Variants/Oak Tree (Large)",
-      "Trees/Wide Oak",
-      "Variants/Forest Tree (Large)",
-      "Variants/Oak Tree (Small)",
-      "Trees/Twin Crown Tree",
-    ],
-    odd: ["Trees/Birch Tree", "Trees/Pine Tree", "Trees/Dead Tree"],
-    bushes: [
-      "Essentials/Bush",
-      "Variants/Dark Bush",
-      "Variants/Bush (Large)",
-      "Variants/Light Bush",
-    ],
-    tufts: GREEN_TUFTS,
-    rocks: [...STONES, "Stone and Fountains/Mossy Boulder", "Variants/Boulder (Large)"],
-    litter: WOOD_LITTER,
-    woods: 0.72,
-    road: "Packed Earth",
-    roadEdge: "Trampled Grass",
-    shore: "Riverbank",
-    water: RIVER,
-    reeds: REEDS,
-    crag: "#a9a69c",
-  },
-  autumn: {
-    ground: "Autumn Grass",
-    floor: "Leaf Litter",
-    patches: [
-      ["Yellow Leaves", 4, 0.18, 0.7],
-      ["Red Leaves", 4, 0.16, 0.65],
-    ],
-    trees: [
-      "Trees/Autumn Tree",
-      "Variants/Golden Autumn Tree",
-      "Variants/Orange Autumn Tree",
-      "Trees/Crimson Tree",
-      "Variants/Golden Autumn Tree",
-    ],
-    odd: [
-      "Trees/Pine Tree",
-      "Variants/Withered Tree",
-      "Trees/Dead Tree",
-      "Variants/Crimson Tree (Small)",
-    ],
-    bushes: ["Variants/Autumn Bush", "Variants/Olive Bush", "Variants/Red Berry Bush"],
-    tufts: [
-      "Variants/Dry Grass Tuft",
-      "Nature/Fallen Leaves",
-      "Nature/Dry Leaves",
-      "Nature/Tall Grass",
-      "Variants/Dry Grass Tuft",
-    ],
-    rocks: STONES,
-    litter: [...WOOD_LITTER, "Nature/Autumn Leaf Pile", "Nature/Dry Leaves"],
-    woods: 0.62,
-    road: "Dirt",
-    roadEdge: "Dry Grass",
-    shore: "Riverbank",
-    water: { deep: "#2f6672", shallow: "#7aa39c" },
-    reeds: REEDS,
-    crag: "#b0a392",
-  },
-  snow: {
-    cold: true,
-    ground: "Fresh Snow",
-    floor: "Snowy Grass",
-    patches: [
-      ["Snow", 7, 0.45, 0.8],
-      ["Icy Snow", 5, 0.22, 0.6],
-    ],
-    trees: [
-      "Variants/Snowy Pine",
-      "Variants/Snowy Tree",
-      "Variants/Snowy Pine",
-      "Variants/Blue Spruce",
-    ],
-    odd: ["Trees/Dead Tree", "Variants/Dead Tree 2", "Variants/Dead Pine"],
-    bushes: ["Variants/Snowy Bush"],
-    tufts: ["Variants/Dry Grass Tuft", "Variants/Dark Twigs", "Nature/Twigs"],
-    rocks: ["Variants/Rock (Pale)", "Variants/Granite Boulder", "Variants/Boulder (Small)"],
-    litter: ["Nature/Fallen Branch", "Nature/Pine Cone", "Trees/Tree Stump", "Variants/Dark Log"],
-    woods: 0.6,
-    road: "Dirty Snow",
-    roadEdge: "Snow with Footprints",
-    shore: "Slush",
-    water: { deep: "#3c7f9f", shallow: "#a7d3e2" },
-    reeds: ["Variants/Dry Grass Tuft"],
-    crag: "#b9c3cf",
-  },
-  plains: {
-    ground: "Spring Grass",
-    floor: "Long Grass",
-    patches: [
-      ["Wildflower Meadow", 5, 0.22, 0.8],
-      ["Dry Grass", 6, 0.22, 0.6],
-    ],
-    trees: ["Trees/Oak Tree", "Trees/Wide Oak", "Trees/Young Tree", "Variants/Spring Tree"],
-    odd: ["Trees/Blossom Tree", "Trees/Birch Tree"],
-    bushes: [
-      "Essentials/Bush",
-      "Variants/Light Bush",
-      "Variants/Yellow Flower Bush",
-      "Variants/White Flower Bush",
-      "Variants/Blueberry Bush",
-    ],
-    tufts: [...GREEN_TUFTS, "Nature/Red Flowers", "Variants/Purple Flowers", "Variants/Lavender"],
-    rocks: [...STONES, "Variants/Flat Rock"],
-    litter: ["Nature/Pebbles", "Nature/Twigs", "Trees/Tree Stump"],
-    woods: 0.2,
-    road: "Dirt",
-    roadEdge: "Trampled Grass",
-    shore: "Riverbank",
-    water: RIVER,
-    reeds: REEDS,
-    crag: "#b3aea2",
-  },
-  desert: {
-    ground: "Desert Dunes",
-    floor: "Cracked Earth",
-    patches: [
-      ["Sand", 7, 0.4, 0.8],
-      ["Sandstone Ground", 5, 0.17, 0.75],
-    ],
-    trees: ["Trees/Palm Tree", "Variants/Dead Tree 2", "Trees/Dead Tree"],
-    odd: ["Variants/Dead Tree (Small)"],
-    bushes: ["Variants/Dry Grass Tuft", "Variants/Olive Bush"],
-    tufts: ["Variants/Dry Grass Tuft", "Nature/Pebbles", "Variants/Pebble Patch"],
-    rocks: [
-      "Variants/Sandstone Boulder",
-      "Variants/Sandstone Cluster",
-      "Variants/Flat Sandstone",
-      "Farm and Harbor/Red Rock",
-    ],
-    litter: ["Cave and Ruins/Cave Bones", "Nature/Twigs", "Shading and Foliage/Ground Cracks 2"],
-    woods: 0.17,
-    road: "Yellow Earth",
-    roadEdge: "Sandy Grass",
-    shore: "Sandy Grass",
-    water: { deep: "#2a8290", shallow: "#7cc3bd" },
-    reeds: REEDS,
-    crag: "#d0a878",
-  },
-  swamp: {
-    ground: "Swamp",
-    floor: "Bog",
-    patches: [
-      ["Moss", 5, 0.26, 0.8],
-      ["Wet Mud", 4, 0.2, 0.8],
-    ],
-    trees: [
-      "Variants/Withered Tree",
-      "Trees/Dead Tree",
-      "Variants/Olive Tree",
-      "Trees/Forest Tree",
-      "Variants/Dead Tree 2",
-    ],
-    odd: ["Variants/Teal Tree"],
-    bushes: ["Variants/Olive Bush", "Variants/Dark Bush", "Variants/Dark Fern"],
-    tufts: [
-      "Variants/Marsh Reeds",
-      "Nature/Fern",
-      "Nature/Tall Grass",
-      "Nature/Reeds",
-      "Nature/Brown Mushrooms",
-      "Nature/Grass Tuft",
-    ],
-    rocks: [
-      "Stone and Fountains/Mossy Boulder",
-      "Variants/Mossy Boulder 2",
-      "Variants/Mossy Rock (Small)",
-    ],
-    litter: [
-      "Nature/Mossy Log",
-      "Variants/Mossy Dark Log",
-      "Nature/Twigs",
-      "Cave and Ruins/Root Tangle",
-    ],
-    woods: 0.45,
-    road: "Mud",
-    roadEdge: "Peat",
-    shore: "Wet Mud",
-    water: { deep: "#3a5a3c", shallow: "#75875a" },
-    reeds: ["Variants/Marsh Reeds", ...REEDS],
-    crag: "#8b9478",
-  },
-  volcanic: {
-    ground: "Volcanic Ash",
-    floor: "Scorched Earth",
-    patches: [
-      ["Basalt Ground", 6, 0.4, 0.85],
-      ["Cooled Lava", 4, 0.2, 0.85],
-    ],
-    trees: ["Trees/Dead Tree", "Variants/Dead Tree 2", "Variants/Dead Pine"],
-    odd: ["Variants/Dead Tree (Small)"],
-    bushes: ["Variants/Basalt Cluster", "Variants/Jagged Basalt"],
-    tufts: ["Nature/Pebbles", "Variants/Dark Twigs", "Shading and Foliage/Ground Cracks 2"],
-    rocks: [
-      "Variants/Basalt Boulder",
-      "Variants/Basalt Cluster",
-      "Variants/Jagged Basalt",
-      "Farm and Harbor/Dark Rocks",
-    ],
-    litter: ["Cave and Ruins/Ash Pile", "Cave and Ruins/Scorch Mark", "Cave and Ruins/Cave Bones"],
-    woods: 0.14,
-    road: "Fine Gravel",
-    roadEdge: "Ash",
-    shore: "Cooled Lava",
-    water: { deep: "#e2560f", shallow: "#ffb737" },
-    reeds: ["Variants/Jagged Basalt"],
-    crag: "#7d7474",
-    hot: true,
-  },
-  fey: {
-    ground: "Fey Grass",
-    floor: "Thick Moss",
-    patches: [
-      ["Blue-Green Grass", 6, 0.4, 0.8],
-      ["Bluebell Meadow", 4, 0.24, 0.85],
-    ],
-    trees: [
-      "Variants/Fey Tree",
-      "Variants/Teal Tree",
-      "Trees/Blossom Tree",
-      "Variants/Fey Tree",
-      "Variants/Blossom Tree (Small)",
-    ],
-    odd: ["Trees/Birch Tree"],
-    bushes: ["Variants/Fey Bush", "Variants/Pink Flower Bush"],
-    tufts: [
-      "Variants/Purple Flowers",
-      "Variants/Pink Flowers",
-      "Nature/Blue Flowers",
-      "Variants/Purple Mushrooms",
-      "Variants/Blue Mushrooms",
-      "Nature/Fern",
-      "Nature/Grass Tuft",
-    ],
-    rocks: ["Stone and Fountains/Mossy Boulder", "Variants/Mossy Rock (Small)"],
-    litter: [
-      "Magic and Alchemy/Glowing Mushrooms",
-      "Magic and Alchemy/Purple Crystals",
-      "Nature/Mossy Log",
-    ],
-    woods: 0.6,
-    road: "Moss",
-    roadEdge: "Clover with Flowers",
-    shore: "Moss",
-    water: { deep: "#3a5fa8", shallow: "#8fc6e8" },
-    reeds: ["Variants/Water Lilies", "Nature/Reeds"],
-    crag: "#9b98b8",
-  },
-}
-
-/** What water and cliffs are dressed with, whatever the biome. */
-export const LAND_SPRITES = {
-  stream: ["Cave and Ruins/Stream Rocks", "Farm and Harbor/Rocks in Water"],
-  pads: ["Farm and Harbor/Lily Pads", "Variants/Water Lilies"],
-  crags: [
-    "Shading and Foliage/Crag",
-    "Shading and Foliage/Crag 2",
-    "Shading and Foliage/Crag 3",
-    "Shading and Foliage/Crag 4",
-  ],
-  chips: ["Shading and Foliage/Crag (Small)"],
-}
-
 const AMBIENT: Record<string, string> = { day: "#ffffff", dusk: "#eccab6", night: "#6f79a6" }
 /** Over snow a dusk as warm as elsewhere would turn everything pink. */
 /** On snow, which glares. */
@@ -342,19 +57,14 @@ const SNOWY: Record<string, string> = { day: "#dfe5f0", dusk: "#ccc6d6" }
 export const ambientAt = (time: string, snow = false): string =>
   (snow ? SNOWY[time] : undefined) ?? AMBIENT[time] ?? AMBIENT.day
 
-export const LAND_SIZES: Record<string, { w: number; h: number }> = {
-  small: { w: 22, h: 17 },
-  medium: { w: 30, h: 22 },
-  large: { w: 42, h: 30 },
-  huge: { w: 58, h: 42 },
-}
-
 export function landSize(
   o: { picks: Record<string, string>; custom: { width: number; height: number } | null },
+  kit: GeneratorKit,
   rng: Rng,
 ): { w: number; h: number } {
+  const nature = dataOf<LandData>(kit)
   if (o.custom) return { w: o.custom.width, h: o.custom.height }
-  const { w, h } = LAND_SIZES[o.picks.size] ?? LAND_SIZES.medium
+  const { w, h } = nature.landSizes[o.picks.size] ?? nature.landSizes.medium
   return { w: w + rng.int(-2, 3), h: h + rng.int(-2, 3) }
 }
 
@@ -461,6 +171,7 @@ export function river(
   width: number,
   ways: readonly Vec2[][] = [],
 ): Waters {
+  const nature = dataOf<LandData>(c.kit)
   const swell = c.noise("river width", 4)
   const outline = ribbon(line, (i) => width * (0.8 + swell(line[i].x, line[i].y) * 0.4))
   const rough = c.noise("river bank", 1.6)
@@ -468,7 +179,7 @@ export function river(
     const off = distanceTo({ x, y }, line) - width / 2 + (rough(x, y) - 0.5) * 0.9
     return 1 - smooth(0.35, 1.3, off)
   })
-  if (b.hot) c.path(line, "Lava Flow", width * 1.05, { layer: LAYERS.water })
+  if (b.hot) c.path(line, nature.landThings.lava, width * 1.05, { layer: LAYERS.water })
   else c.water(outline, { ...b.water, blend: width * 0.42 })
   dressWater(c, b, line, width, false, ways)
   c.takeLine(line, width + 0.3)
@@ -476,7 +187,7 @@ export function river(
   for (const p of line) {
     if (b.hot || !rng.chance(0.1) || ways.some((way) => distanceTo(p, way) < 3)) continue
     const at = { x: p.x + rng.range(-0.25, 0.25) * width, y: p.y + rng.range(-0.25, 0.25) * width }
-    c.object(rng.pick(LAND_SPRITES.stream), at, { rot: rng.range(0, 360), scale: 0.8 })
+    c.object(rng.pick(nature.landSprites.stream), at, { rot: rng.range(0, 360), scale: 0.8 })
   }
   glow(c, b, line)
   return { off: (x, y) => Math.max(0, distanceTo({ x, y }, line) - width / 2) }
@@ -494,6 +205,7 @@ function glow(c: Canvas, b: Biome, line: readonly Vec2[]): void {
 }
 
 export function pond(c: Canvas, b: Biome, box: Rect, rng: Rng): Waters {
+  const nature = dataOf<LandData>(c.kit)
   const blob = blobPoints(box, 0.2, (...keys) => rng.fork(keys.join("/")).next())
   const outline = curve([...blob, blob[0]], 4).slice(0, -1)
   const field = distanceField(c.width, c.height, (x, y) => {
@@ -512,7 +224,7 @@ export function pond(c: Canvas, b: Biome, box: Rect, rng: Rng): Waters {
         x: box.x + box.w * rng.range(0.22, 0.78),
         y: box.y + box.h * rng.range(0.22, 0.78),
       }
-      c.object(rng.pick(LAND_SPRITES.pads), at, {
+      c.object(rng.pick(nature.landSprites.pads), at, {
         rot: rng.range(0, 360),
         scale: 0.75,
         shadow: false,
@@ -540,6 +252,7 @@ export function bridge(
   length: number,
   width: number,
 ): void {
+  const nature = dataOf<LandData>(c.kit)
   let best = 0
   line.forEach((p, i) => {
     if (Math.hypot(p.x - at.x, p.y - at.y) < Math.hypot(line[best].x - at.x, line[best].y - at.y))
@@ -557,7 +270,7 @@ export function bridge(
       { x: p.x - d.x, y: p.y - d.y },
       { x: p.x + d.x, y: p.y + d.y },
     ],
-    "Plank Bridge",
+    nature.landThings.bridge,
     width,
     {
       layer: 150,
@@ -569,22 +282,23 @@ export function bridge(
 
 /** A rock face along a line: the ground to its right is lower. */
 export function cliff(c: Canvas, b: Biome, line: Vec2[], rng: Rng): void {
+  const nature = dataOf<LandData>(c.kit)
   const shade = ribbonSide(line, 0.9)
-  c.path(shade, "Cast Shadow", 2.4, { layer: -90, start: "fade", ends: "fade" })
+  c.path(shade, nature.landThings.castShadow, 2.4, { layer: -90, start: "fade", ends: "fade" })
   let walked = 0
   line.slice(1).forEach((p, i) => {
     const a = line[i]
     const len = Math.hypot(p.x - a.x, p.y - a.y)
     walked -= len
     if (walked > 0) return
-    const name = rng.pick(LAND_SPRITES.crags)
+    const name = rng.pick(nature.landSprites.crags)
     const scale = rng.range(0.85, 1.15)
     const rot = (Math.atan2(p.y - a.y, p.x - a.x) * 180) / Math.PI + rng.range(-9, 9)
     c.object(name, p, { rot, scale, color: b.crag, layer: LAYERS.mid })
     walked = c.size(name).w * scale * 0.62
     if (rng.chance(0.45)) {
       const [low] = ribbonSide([a, p], rng.range(1.3, 2.2))
-      c.object(rng.pick(LAND_SPRITES.chips), low, {
+      c.object(rng.pick(nature.landSprites.chips), low, {
         rot: rng.range(0, 360),
         scale: 0.6,
         color: b.crag,

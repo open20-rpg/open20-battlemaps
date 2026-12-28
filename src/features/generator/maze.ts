@@ -5,6 +5,14 @@ import { LEVEL, type MapDraft } from "./dungeon"
 import { type RoomChoice } from "./dungeonThemes"
 import { type Resolved } from "./options"
 import { type Rng } from "./rng"
+import { dataOf, entryOf } from "./data"
+
+/** What the pack says about this kind of map. */
+export interface MazeData {
+  themes: Record<string, MazeTheme>
+  sizes: Record<string, { w: number; h: number }>
+  things: Record<"gravel", string>
+}
 
 /** Mazes: corridors two tiles wide on a grid, with chambers, traps and dead ends. */
 
@@ -25,165 +33,8 @@ interface MazeTheme {
   rooms: RoomChoice[]
 }
 
-const TRAPS = [
-  "Dungeon/Pit Trap",
-  "Dungeon/Spike Trap",
-  "Dungeon/Pressure Plate",
-  "Dungeon/Bear Trap",
-]
-
-export const MAZE_THEMES: Record<string, MazeTheme> = {
-  stone: {
-    wall: "White Ashlar Wall",
-    floor: "Rough Stone",
-    fine: "Grey Flagstones",
-    rock: { far: "Shadow Ground", near: "Granite Ground" },
-    around: ["Variants/Rock Cluster", "Cave and Ruins/Rock Formation"],
-    gate: "Portcullis",
-    door: "Stone Arch",
-    ambient: "#b9b6c2",
-    torch: { item: "Cave and Ruins/Wall Torch", color: "#ffb060" },
-    litter: ["Cave and Ruins/Rubble Small", "Magic and Alchemy/Bones", "Dungeon/Blood Stain"],
-    finds: [
-      "Essentials/Chest",
-      "Dungeon/Skeleton",
-      "Dungeon/Skull Pile",
-      "Essentials/Barrel",
-      "Cave and Ruins/Broken Pottery",
-    ],
-    traps: TRAPS,
-    middle: [
-      { id: "treasury", props: [{ variant: "royal" }] },
-      { id: "arena", props: [{ variant: "beast" }] },
-    ],
-    rooms: [
-      { id: "puzzle-room", props: [{ variant: "stone" }] },
-      { id: "crypt", props: [{ variant: "stone" }] },
-      { id: "torture-chamber", props: [{ variant: "stone" }] },
-      { id: "guard-post", props: [{ variant: "red", roof: false }] },
-    ],
-  },
-  hedge: {
-    wall: "Hedge",
-    floor: null,
-    fine: "Limestone Slabs",
-    rock: { far: "Deep Green Grass", near: "Mowed Lawn" },
-    around: ["Trees/Oak Tree", "Trees/Forest Tree", "Variants/Oak Tree (Large)", "Essentials/Bush"],
-    gate: "Iron Gate",
-    door: "Wooden Arch",
-    ambient: "#ffffff",
-    torch: { item: "Decor and Castle/Garden Lantern", color: "#ffd79a" },
-    litter: [
-      "Nature/White Flowers",
-      "Nature/Grass Tuft",
-      "Nature/Clover",
-      "Nature/Yellow Flowers",
-      "Nature/Fallen Leaves",
-    ],
-    finds: [
-      "Stone and Fountains/Statue",
-      "Decor and Castle/Garden Bench",
-      "Decor and Castle/Topiary Ball",
-      "Stone and Fountains/Birdbath",
-      "Decor and Castle/Sundial",
-    ],
-    traps: ["Dungeon/Pit Trap", "Dungeon/Bear Trap", "Nature/Red Mushrooms"],
-    middle: [
-      {
-        id: "garden",
-        props: [
-          { variant: "formal", center: "fountain", hedge: false },
-          { variant: "rose", center: "gazebo", hedge: false },
-        ],
-      },
-    ],
-    rooms: [
-      {
-        id: "garden",
-        props: [
-          { variant: "green", center: "statue", hedge: false },
-          { variant: "rose", center: "statue", hedge: false },
-        ],
-      },
-    ],
-  },
-  ice: {
-    wall: "Blue Ice Wall",
-    floor: "Ice Floor",
-    fine: "Granite Slabs",
-    rock: { far: "Snow", near: "Icy Snow" },
-    around: [
-      "Variants/Snowy Pine",
-      "Variants/Rock (Pale)",
-      "Cave and Ruins/White Crystal Formation",
-    ],
-    gate: "Portcullis",
-    door: "Stone Arch",
-    ambient: "#a8b4d0",
-    torch: { item: "Cave and Ruins/Blue Fire Brazier Iron", color: "#9fd0ff" },
-    litter: [
-      "Magic and Alchemy/Blue Crystals",
-      "Cave and Ruins/Rubble Small",
-      "Shading and Foliage/Ground Cracks 2",
-    ],
-    finds: [
-      "Dungeon/Skeleton",
-      "Essentials/Chest",
-      "Cave and Ruins/Blue Crystal Formation",
-      "Cave and Ruins/White Crystal Formation",
-    ],
-    traps: ["Dungeon/Pit Trap", "Dungeon/Spike Trap"],
-    middle: [
-      { id: "throne-room", props: [{ variant: "blue", windows: false }] },
-      { id: "treasury", props: [{ variant: "royal" }] },
-    ],
-    rooms: [
-      { id: "crypt", props: [{ variant: "noble" }] },
-      { id: "puzzle-room", props: [{ variant: "stone" }] },
-      { id: "chapel", props: [{ variant: "light", roof: false, windows: false }] },
-    ],
-  },
-  crypt: {
-    wall: "White Stone Wall",
-    floor: "Granite Slabs",
-    fine: "Slate Slabs",
-    rock: { far: "Shadow Ground", near: "Cave Dirt" },
-    around: ["Variants/Rock Cluster", "Cave and Ruins/Rock Formation"],
-    gate: "Dark Portcullis",
-    door: "Pointed Stone Arch",
-    ambient: "#b0afc2",
-    torch: { item: "Cave and Ruins/Green Fire Brazier", color: "#9df0a8" },
-    litter: [
-      "Dungeon/Skull Pile",
-      "Magic and Alchemy/Bones",
-      "Shops and Graveyard/Bone Scatter",
-      "Cave and Ruins/Melted Candles",
-    ],
-    finds: [
-      "Stone and Fountains/Sarcophagus",
-      "Shops and Graveyard/Open Coffin",
-      "Dungeon/Skeleton",
-      "Essentials/Chest",
-    ],
-    traps: TRAPS,
-    middle: [{ id: "necromancer-lair", props: [{ variant: "green" }] }],
-    rooms: [
-      { id: "crypt", props: [{ variant: "stone" }, { variant: "ruined" }] },
-      { id: "ossuary", props: [{ variant: "old" }, { variant: "cursed" }] },
-      { id: "ritual-chamber", props: [{ variant: "blood", round: false }] },
-    ],
-  },
-}
-
 const CELL = 2
 const MARGIN = 3
-/** In cells. */
-const SIZES: Record<string, { w: number; h: number }> = {
-  small: { w: 11, h: 8 },
-  medium: { w: 15, h: 11 },
-  large: { w: 21, h: 15 },
-  huge: { w: 29, h: 21 },
-}
 const STEPS = [
   { x: 0, y: -1, rot: 0 },
   { x: 1, y: 0, rot: 90 },
@@ -197,9 +48,10 @@ interface Chamber extends Rect {
 }
 
 export function makeMaze(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft {
+  const data = dataOf<MazeData>(kit)
   const { picks } = o
-  const t = MAZE_THEMES[picks.theme] ?? MAZE_THEMES.stone
-  const usual = SIZES[picks.size] ?? SIZES.medium
+  const t = entryOf(data.themes, picks.theme)
+  const usual = data.sizes[picks.size] ?? data.sizes.medium
   const nx = o.custom ? Math.floor((o.custom.width - 2 * MARGIN) / CELL) : usual.w
   const ny = o.custom ? Math.floor((o.custom.height - 2 * MARGIN) / CELL) : usual.h
   const [w, h] = [
@@ -227,7 +79,7 @@ export function makeMaze(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft {
     )
   const way = p(entrance + 0.5, ny)
   c.portal(t.gate, way, 0)
-  if (!t.floor) c.path([way, { x: way.x, y: h + 1 }], "Gravel Path", 1.8)
+  if (!t.floor) c.path([way, { x: way.x, y: h + 1 }], data.things.gravel, 1.8)
   else {
     c.floor(rectPoints({ x: way.x - 1, y: way.y, w: 2, h: MARGIN + 1 }), t.floor)
     for (const s of [-1, 1])

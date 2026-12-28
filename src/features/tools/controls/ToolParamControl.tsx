@@ -25,6 +25,7 @@ import { SelectionPropertiesControl } from "./SelectionPropertiesControl"
 import { IconTogglesControl } from "./IconTogglesControl"
 import { MissingAssetsControl } from "./MissingAssetsControl"
 import { ChoiceControl } from "./ChoiceControl"
+import { MapOptionsControl } from "./MapOptionsControl"
 import { RoomPropsControl } from "./RoomPropsControl"
 import { RoomRecipeControl } from "./RoomRecipeControl"
 import { LibrarySelectionControl } from "./LibrarySelectionControl"
@@ -161,6 +162,15 @@ const RENDERERS: { [K in ParamKind]: (args: RenderArgs<K>) => ReactNode } = {
   roomProps: ({ toolId, value, onChange }) => (
     <RoomPropsControl
       toolId={toolId}
+      value={value}
+      onChange={onChange}
+      renderControl={(spec, v, set) =>
+        renderParam({ toolId, spec, value: v as ParamValueByKind[ParamKind], onChange: set })
+      }
+    />
+  ),
+  mapOptions: ({ toolId, value, onChange }) => (
+    <MapOptionsControl
       value={value}
       onChange={onChange}
       renderControl={(spec, v, set) =>

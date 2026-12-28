@@ -1,12 +1,12 @@
 import { toaster } from "../../../ui/chakra/toaster-instance"
 import i18n from "../../../i18n"
 import { generateMap } from "../../generator/generate"
-import { randomSeed } from "../../generator/options"
+import { randomSeed, resolveOptions } from "../../generator/options"
 import { prepareKit } from "../../generator/prepare"
 import { addEntities, beginGesture, endGesture, removeEntities } from "../../map/commands"
+import { dungeonKind, useMapKindsStore } from "../../../stores/mapKindsStore"
 import { newId } from "../../map/model/geometry"
 import { type Vec2 } from "../../map/model/types"
-import { type ToolParamValues } from "../params"
 import { shapeController } from "./shared"
 import { type ToolBehavior, type ToolCtx } from "./types"
 
@@ -21,15 +21,17 @@ export function createGeneratorBehavior(): ToolBehavior {
 
   const place = async (ctx: ToolCtx, outline: Vec2[]) => {
     const { width, height } = ctx.map
-    const kit = await prepareKit("dungeon")
+    const kind = await loadKind()
+    const picks = ctx.params.picks as Record<string, string>
+    const asked = { kind: kind?.key ?? "", seed: randomSeed(), picks, custom: { width, height } }
+    const options = kind && resolveOptions(asked, [kind])
+    if (!options) {
+      toaster.create({ type: "info", title: i18n.t("generator.needsUpdate") })
+      return
+    }
     const made = generateMap(
-      {
-        kind: "dungeon",
-        seed: randomSeed(),
-        picks: picksOf(ctx.params),
-        custom: { width, height },
-      },
-      kit,
+      options,
+      await prepareKit(options.kind),
       // The generator's x grows to the right.
       outline.map((p) => ({ x: width - p.x, y: p.y })),
     )
@@ -54,7 +56,10 @@ export function createGeneratorBehavior(): ToolBehavior {
   const outline = shapeController(run)
   return {
     ...outline,
-    onActivate: () => void prepareKit("dungeon").catch(() => undefined),
+    onActivate: () =>
+      void loadKind()
+        .then((kind) => kind && prepareKit(kind))
+        .catch(() => undefined),
     onAction: (ctx, action) => {
       if (action === "another" && last) run(ctx, last.outline)
     },
@@ -69,7 +74,7 @@ export function createGeneratorBehavior(): ToolBehavior {
   }
 }
 
-const picksOf = (params: ToolParamValues): Record<string, string> =>
-  Object.fromEntries(
-    Object.entries(params).filter((p): p is [string, string] => typeof p[1] === "string"),
-  )
+async function loadKind() {
+  await useMapKindsStore.getState().ensureLoaded()
+  return dungeonKind(useMapKindsStore.getState())
+}

@@ -1,4 +1,3 @@
-import { KIND_OPTIONS, RANDOM, valuesOf } from "../generator/options"
 import { DEFAULT_FONT } from "../fonts/catalog"
 import { BUILDING_WEARS, DEFAULT_BUILDING_WEAR } from "../map/model/types"
 import { type IconType } from "react-icons"
@@ -352,20 +351,6 @@ const paintMode = (paintKey: string, eraseKey: string) =>
 const brushMode = () => paintMode("tools.paintModePaint", "tools.paintModeErase")
 const shapeMode = () => paintMode("tools.paintModeAdd", "tools.paintModeCut")
 
-/** What a dungeon can be asked for, but for its size: that's the outline's. */
-const DUNGEON_PARAMS: ToolParamSpec[] = KIND_OPTIONS.dungeon
-  .filter((spec) => spec.id !== "size" && spec.id !== "light")
-  .map((spec) => ({
-    kind: "choice",
-    paramKey: spec.id,
-    labelKey: `generator.options.${spec.id}`,
-    options: [
-      { value: RANDOM, labelKey: "generator.random" },
-      ...valuesOf(spec).map((v) => ({ value: v, labelKey: `generator.values.${spec.id}.${v}` })),
-    ],
-    default: RANDOM,
-  }))
-
 /** The top-level tool palette. Groups expand into their own panels. */
 export const TOOL_TREE: ToolNode[] = [
   {
@@ -387,7 +372,7 @@ export const TOOL_TREE: ToolNode[] = [
       tool("dungeon", "tools.dungeon", LuDices, {
         params: [
           shape("rectangle"),
-          ...DUNGEON_PARAMS,
+          { kind: "mapOptions", paramKey: "picks", default: {} },
           button("another", "generator.another", LuShuffle),
         ],
       }),

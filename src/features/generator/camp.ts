@@ -6,7 +6,7 @@ import { known, settle, type Lot, type Plot } from "./lots"
 import { type Resolved } from "./options"
 import {
   ambientAt,
-  BIOMES,
+  type LandData,
   crossing,
   grow,
   inOutline,
@@ -15,6 +15,13 @@ import {
   roads,
 } from "./outdoors"
 import { type Rng } from "./rng"
+import { dataOf, entryOf } from "./data"
+
+/** What the pack says about this kind of map. */
+export interface CampData {
+  themes: Record<string, CampTheme>
+  things: Record<"fire" | "seat" | "torch", string>
+}
 
 /** Camps: tents around a fire, behind a palisade or out in the open. */
 
@@ -31,111 +38,13 @@ interface CampTheme {
   loose: number
 }
 
-const COMMON = [
-  "Essentials/Crate",
-  "Essentials/Barrel",
-  "Camp and Travel/Firewood Bundle",
-  "Storage and Kitchen/Sack Pile",
-  "Camp and Travel/Blanket Roll",
-  "Camp and Travel/Backpack",
-]
-
-export const CAMP_THEMES: Record<string, CampTheme> = {
-  military: {
-    lead: { name: "Weapons and War/Military Tent", scale: 1.9 },
-    tents: ["Weapons and War/Military Tent", "Camp and Travel/Ridge Tent"],
-    color: ["#8f2a2a", "#2b4f8a", "#3f6b35"],
-    yards: [
-      { id: "training-yard", size: [10, 8] },
-      { id: "animal-pen", size: [8, 6], props: [{ animals: "horses" }] },
-    ],
-    stuff: [
-      ...COMMON,
-      "Weapons and War/Weapon Rack",
-      "Weapons and War/Spear Stand",
-      "Weapons and War/Arrows",
-      "Weapons and War/Armor Stand",
-      "Weapons and War/War Drum",
-    ],
-    fence: "Palisade Wall",
-    loose: 0,
-  },
-  bandits: {
-    lead: { name: "Camp and Travel/Round Tent", scale: 1.5 },
-    tents: [
-      "Camp and Travel/Tarp Shelter",
-      "Camp and Travel/Lean-to",
-      "Camp and Travel/Ridge Tent",
-      "Camp and Travel/Tarp Shelter",
-    ],
-    color: ["#5a4632", "#4d5a38", "#6b3a30"],
-    yards: [{ id: "animal-pen", size: [7, 6], props: [{ animals: "horses" }] }],
-    stuff: [
-      ...COMMON,
-      "Essentials/Chest",
-      "Town/Broken Cart",
-      "Weapons and War/Longsword",
-      "Tavern and Treasure/Ale Mug",
-      "Cave and Ruins/Wood Debris",
-    ],
-    fence: "Dark Palisade",
-    loose: 1,
-  },
-  nomads: {
-    lead: { name: "Camp and Travel/Round Tent", scale: 1.9 },
-    tents: ["Camp and Travel/Round Tent", "Town/Covered Wagon", "Camp and Travel/Ridge Tent"],
-    color: ["#a2542c", "#2f6f78", "#7a3a6a"],
-    yards: [
-      { id: "yurt" },
-      { id: "yurt" },
-      {
-        id: "animal-pen",
-        size: [9, 7],
-        props: [{ animals: "sheep" }, { animals: "horses" }, { animals: "mixed" }],
-      },
-    ],
-    stuff: [
-      ...COMMON,
-      "Decor and Castle/Floor Cushion",
-      "Storage and Kitchen/Basket",
-      "Town/Cart",
-      "Town/Laundry Line",
-      "Camp and Travel/Saddle",
-    ],
-    fence: "Wattle Fence",
-    loose: 0.6,
-  },
-  hunters: {
-    lead: { name: "Weapons and War/Military Tent", scale: 1.4 },
-    tents: ["Camp and Travel/Ridge Tent", "Camp and Travel/Lean-to"],
-    color: ["#5b4a30", "#4a5a3a", "#6a5238"],
-    yards: [
-      { id: "archery-range" },
-      { id: "animal-pen", size: [7, 6], props: [{ animals: "horses" }] },
-    ],
-    stuff: [
-      ...COMMON,
-      "Weapons and War/Bow",
-      "Weapons and War/Quiver",
-      "Camp and Travel/Sleeping Fur",
-      "Farm and Harbor/Hound",
-      "Essentials/Bench",
-    ],
-    fence: "Thin Palisade",
-    loose: 0.5,
-  },
-}
-export const CAMP_SPRITES = [
-  "Camp and Travel/Cooking Fire",
-  "Camp and Travel/Log Seat",
-  "Cave and Ruins/Standing Torch",
-]
-
 export function makeCamp(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft {
+  const data = dataOf<CampData>(kit)
+  const nature = dataOf<LandData>(kit)
   const { picks } = o
-  const t = CAMP_THEMES[picks.theme] ?? CAMP_THEMES.military
-  const b = BIOMES[picks.biome] ?? BIOMES.forest
-  const land = landSize(o, rng.fork("size"))
+  const t = entryOf(data.themes, picks.theme)
+  const b = entryOf(nature.biomes, picks.biome)
+  const land = landSize(o, kit, rng.fork("size"))
   // Any smaller there's no room for the tents.
   const { w, h } = o.custom ? land : { w: Math.max(land.w, 29), h: Math.max(land.h, 23) }
   const c = new Canvas(w, h, rng, kit, LEVEL)
@@ -191,12 +100,12 @@ export function makeCamp(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft {
   }
 
   // The fire, and seats around it.
-  c.object("Camp and Travel/Cooking Fire", mid, { scale: 1.5 })
+  c.object(data.things.fire, mid, { scale: 1.5 })
   c.light(mid, { range: 9, intensity: picks.biome === "snow" ? 0.4 : 0.7, color: "#ff9a48" })
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * 2 * Math.PI + 0.5
     const at = { x: mid.x + Math.cos(a) * 2.6, y: mid.y + Math.sin(a) * 2.6 }
-    c.object("Camp and Travel/Log Seat", at, { rot: (a * 180) / Math.PI + 90 })
+    c.object(data.things.seat, at, { rot: (a * 180) / Math.PI + 90 })
   }
   c.take({ ...mid, w: 7, h: 7, rot: 45 })
 
@@ -254,7 +163,8 @@ export function makeCamp(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft {
 }
 
 function torch(c: Canvas, at: Vec2): void {
-  if (c.stand("Cave and Ruins/Standing Torch", at, {}, 0))
+  const data = dataOf<CampData>(c.kit)
+  if (c.stand(data.things.torch, at, {}, 0))
     c.light(at, { range: 5, intensity: 0.6, color: "#ffb668" })
 }
 

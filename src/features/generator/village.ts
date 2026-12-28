@@ -3,18 +3,30 @@ import { type PropValues } from "../rooms/recipe"
 import { Canvas, distanceTo, LAYERS, smooth, type GeneratorKit } from "./canvas"
 import { LEVEL, type MapDraft } from "./dungeon"
 import { type Resolved } from "./options"
-import { ambientAt, crossing, grow, layGround, river, roads, type Way } from "./outdoors"
+import {
+  ambientAt,
+  crossing,
+  grow,
+  layGround,
+  river,
+  roads,
+  type Way,
+  type LandData,
+} from "./outdoors"
 import { type Rng } from "./rng"
 import { seasonBiome } from "./tavern"
 import { crossRiver } from "./wilderness"
+import { dataOf } from "./data"
 
-/** Villages: houses along winding roads around a square, with fields behind them. */
-
-const SIZES: Record<string, { w: number; h: number }> = {
-  small: { w: 36, h: 27 },
-  medium: { w: 50, h: 38 },
-  large: { w: 66, h: 48 },
-  huge: { w: 84, h: 62 },
+/** What the pack says about this kind of map. */
+export interface VillageData {
+  sizes: Record<string, { w: number; h: number }>
+  houses: House[]
+  trades: House[]
+  fields: House[]
+  props: string[]
+  stalls: string[]
+  things: Record<"well" | "lamp", string>
 }
 
 interface House {
@@ -24,63 +36,13 @@ interface House {
   weight?: number
 }
 
-export const HOUSES: House[] = [
-  {
-    id: "cottage",
-    props: [{ variant: "timber" }, { variant: "stone" }, { variant: "log" }],
-    weight: 5,
-  },
-  { id: "hovel", size: [7, 6], props: [{ variant: "mud" }, { variant: "planks" }], weight: 2 },
-  { id: "barn", weight: 1 },
-]
-/** One of each at most. */
-export const TRADES: House[] = [
-  { id: "tavern", props: [{ variant: "timber" }, { variant: "stone" }] },
-  { id: "chapel", props: [{ variant: "village" }] },
-  { id: "smithy", props: [{ variant: "stone" }, { variant: "timber" }] },
-  { id: "general-store", props: [{ variant: "village" }] },
-  { id: "bakery", props: [{ variant: "warm" }, { variant: "white" }] },
-  { id: "stable", props: [{ variant: "timber" }, { variant: "thatch" }] },
-  { id: "carpentry", props: [{ variant: "barn" }] },
-  { id: "apothecary", props: [{ variant: "green" }] },
-  { id: "mill", props: [{ variant: "stone" }, { variant: "wood" }] },
-  { id: "tailor", props: [{ variant: "blue" }] },
-]
-export const FIELDS: House[] = [
-  {
-    id: "crop-field",
-    weight: 3,
-    props: [{ crop: "wheat" }, { crop: "mixed" }, { crop: "cabbage" }, { crop: "corn" }],
-  },
-  {
-    id: "animal-pen",
-    props: [{ animals: "sheep" }, { animals: "cows" }, { animals: "pigs" }, { animals: "mixed" }],
-  },
-  { id: "orchard", props: [{ variant: "apple" }] },
-  { id: "pumpkin-patch" },
-  { id: "chicken-coop" },
-]
-export const STREET_SPRITES = [
-  "Town/Street Lamp",
-  "Essentials/Well",
-  "Town/Cart",
-  "Town/Hay Pile",
-  "Essentials/Barrel",
-  "Essentials/Crate",
-  "Town/Wheelbarrow",
-  "Camp and Travel/Firewood Bundle",
-  "Farm and Harbor/Chicken",
-  "Farm and Harbor/Dog",
-  "Town/Laundry Line",
-  "Decor and Castle/Vegetable Bed",
-]
-
 const turnTo = (d: Vec2) => (Math.atan2(-d.x, d.y) * 180) / Math.PI
 
 export function makeVillage(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft {
+  const data = dataOf<VillageData>(kit)
   const { picks } = o
-  const b = seasonBiome(picks.season)
-  const usual = SIZES[picks.size] ?? SIZES.medium
+  const b = seasonBiome(dataOf<LandData>(kit), picks.season)
+  const usual = data.sizes[picks.size] ?? data.sizes.medium
   const { w, h } = o.custom ? { w: o.custom.width, h: o.custom.height } : usual
   const c = new Canvas(w, h, rng, kit, LEVEL)
   const dice = rng.fork("layout")
@@ -129,8 +91,8 @@ export function makeVillage(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft 
   c.takeRect(hub.x - plaza.w / 2 - 1, hub.y - plaza.h / 2 - 1, plaza.w + 2, plaza.h + 2)
   for (const way of ways) c.takeLine(way.line, way.width + 0.8)
   const known = (list: House[]) => list.filter((x) => c.recipeSize(x.id))
-  const trades = dice.shuffle(known(TRADES))
-  const homes = known(HOUSES)
+  const trades = dice.shuffle(known(data.trades))
+  const homes = known(data.houses)
   const front = (x: House, line: Vec2[], i: number, s: number, set: number): boolean => {
     const size = c.recipeSize(x.id)
     if (!size) return false
@@ -192,7 +154,7 @@ export function makeVillage(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft 
   const share = { none: 0, some: 5, many: 12 }[picks.farms] ?? 5
   // Nothing green grows in the snow, nor in the sand.
   const bare = picks.season === "winter" || picks.season === "desert"
-  const fields = known(bare ? FIELDS.slice(0, 1) : FIELDS)
+  const fields = known(bare ? data.fields.slice(0, 1) : data.fields)
   let left = Math.round((share * w * h) / (66 * 48))
   for (let t = 0; t < 260 && left > 0 && fields.length > 0; t++) {
     const f = dice.weighted(fields, (x) => x.weight ?? 1)
@@ -228,20 +190,15 @@ export function makeVillage(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft 
 const STREAM = 4
 
 function center(c: Canvas, hub: Vec2, rng: Rng): void {
-  c.object("Essentials/Well", hub, { scale: 1.2 })
+  const data = dataOf<VillageData>(c.kit)
+  c.object(data.things.well, hub, { scale: 1.2 })
   for (const s of [-1, 1]) {
     const at = { x: hub.x + s * 4.4, y: hub.y + rng.range(-2.4, -1.4) }
-    c.object(rng.pick(MARKET_STALLS), at, { rot: rng.range(-8, 8), layer: LAYERS.mid })
+    c.object(rng.pick(data.stalls), at, { rot: rng.range(-8, 8), layer: LAYERS.mid })
     const low = { x: hub.x + s * rng.range(3.4, 4.6), y: hub.y + 2.6 }
-    c.object(rng.pick(MARKET_STALLS), low, { rot: 180 + rng.range(-8, 8), layer: LAYERS.mid })
+    c.object(rng.pick(data.stalls), low, { rot: 180 + rng.range(-8, 8), layer: LAYERS.mid })
   }
 }
-export const MARKET_STALLS = [
-  "Town/Market Stall",
-  "Town/Fruit Stall",
-  "Town/Fish Stall",
-  "Town/Flower Cart",
-]
 
 function street(
   c: Canvas,
@@ -251,6 +208,7 @@ function street(
   rng: Rng,
   dark: boolean,
 ): void {
+  const data = dataOf<VillageData>(c.kit)
   const lit: Vec2[] = []
   for (const way of ways) {
     way.line.forEach((p, i) => {
@@ -263,7 +221,7 @@ function street(
       if (at.x < 0.5 || at.y < 0.5 || at.x > c.width - 0.5 || at.y > c.height - 0.5) return
       if (ways.some((v) => distanceTo(at, v.line) < v.width / 2 + 0.5)) return
       if (stream && distanceTo(at, stream) < STREAM / 2 + 1.2) return
-      c.object("Town/Street Lamp", at)
+      c.object(data.things.lamp, at)
       c.take({ ...at, w: 0.8, h: 0.8, rot: 0 })
       if (dark) c.light(at, { range: 6.5, intensity: 0.65, color: "#ffc37a" })
       lit.push(at)
@@ -280,12 +238,7 @@ function street(
         y: l.at.y + u * Math.sin(r) + v * Math.cos(r),
       }
       if (rng.chance(0.45))
-        c.stand(
-          rng.pick(STREET_SPRITES.slice(2)),
-          at,
-          { rot: l.rot + rng.pick([0, 90, 180]) },
-          0.05,
-        )
+        c.stand(rng.pick(data.props.slice(2)), at, { rot: l.rot + rng.pick([0, 90, 180]) }, 0.05)
     }
   }
 }

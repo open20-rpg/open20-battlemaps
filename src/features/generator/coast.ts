@@ -6,128 +6,58 @@ import { distanceField } from "./field"
 import { type Resolved } from "./options"
 import {
   ambientAt,
-  BIOMES,
   crossing,
   grow,
   inOutline,
   landSize,
   layGround,
   roads,
-  type Biome,
+  landOf,
+  type LandLook,
 } from "./outdoors"
 import { type Rng } from "./rng"
 import { tread } from "./wilderness"
+import { dataOf, entryOf } from "./data"
+
+/** What the pack says about this kind of map. */
+export interface CoastData {
+  shores: Record<string, Shore>
+  coastSprites: {
+    rocks: string[]
+    beach: string[]
+    boulders: string[]
+    boats: string[]
+    cargo: string[]
+    posts: string[]
+    fishing: string[]
+    wreck: string[]
+    ship: string[]
+  }
+  rooms: { id: string }[]
+  /** What ships are built of. */
+  hull: Record<"darkDeck" | "darkHull" | "door" | "paleDeck" | "paleHull", string>
+  coastThings: Record<"foam" | "boardwalk", string>
+}
 
 /** Beaches, bays and islands: land on one side, the sea on the other. */
 
 interface Shore {
-  biome: Biome
+  biome: LandLook
   sand: string
   wet: string
   sea: { deep: string; shallow: string }
   hut: string
 }
 
-const PALMS: Biome = {
-  ...BIOMES.plains,
-  ground: "Lush Grass",
-  patches: [["Sandy Grass", 5, 0.24, 0.7]],
-  trees: ["Trees/Palm Tree", "Trees/Palm Tree", "Trees/Forest Tree", "Trees/Wide Oak"],
-  odd: ["Variants/Teal Tree"],
-  bushes: ["Essentials/Bush", "Variants/Dark Fern", "Variants/Pink Flower Bush"],
-  floor: "Jungle Floor",
-  woods: 0.6,
-}
-
-export const SHORES: Record<string, Shore> = {
-  temperate: {
-    biome: { ...BIOMES.plains, woods: 0.45, trees: BIOMES.forest.trees },
-    sand: "Sand",
-    wet: "Wet Sand",
-    sea: { deep: "#1f5f82", shallow: "#6fb3bd" },
-    hut: "planks",
-  },
-  tropical: {
-    biome: PALMS,
-    sand: "White Beach Sand",
-    wet: "Shell Sand",
-    sea: { deep: "#137f9c", shallow: "#7fdccf" },
-    hut: "planks",
-  },
-  snow: {
-    biome: BIOMES.snow,
-    sand: "Fine Gravel",
-    wet: "Slush",
-    sea: { deep: "#28566f", shallow: "#8fbccb" },
-    hut: "planks",
-  },
-}
-
-export const COAST_SPRITES = {
-  /** Out in the water, away from the shore. */
-  rocks: [
-    "Farm and Harbor/Coast Rocks in Water",
-    "Farm and Harbor/Coast Rock in Water",
-    "Farm and Harbor/Rocks in Water",
-  ],
-  beach: [
-    "Farm and Harbor/Seaweed",
-    "Farm and Harbor/Crab",
-    "Nature/Pebbles",
-    "Cave and Ruins/Wood Debris",
-    "Variants/Pebble Patch",
-  ],
-  boulders: [
-    "Farm and Harbor/Coast Rock",
-    "Farm and Harbor/Coast Rocks",
-    "Farm and Harbor/Coast Rock (Long)",
-  ],
-  boats: [
-    "Farm and Harbor/Rowboat",
-    "Farm and Harbor/Green Rowboat",
-    "Farm and Harbor/Sailboat",
-    "Farm and Harbor/Small Boat",
-  ],
-  cargo: [
-    "Essentials/Barrel",
-    "Essentials/Crate",
-    "Farm and Harbor/Fish Barrel",
-    "Farm and Harbor/Net Pile",
-    "Farm and Harbor/Lobster Trap",
-    "Town/Rope Coil",
-  ],
-  posts: ["Farm and Harbor/Mooring Post", "Farm and Harbor/Bollard"],
-  fishing: [
-    "Farm and Harbor/Fishing Net",
-    "Farm and Harbor/Beached Boat",
-    "Farm and Harbor/Net Pile",
-    "Farm and Harbor/Fish Pile",
-    "Farm and Harbor/Lobster Trap",
-    "Farm and Harbor/Fish Barrel",
-    "Farm and Harbor/Oars",
-  ],
-  wreck: [
-    "Essentials/Crate",
-    "Essentials/Barrel",
-    "Cave and Ruins/Wood Debris",
-    "Dungeon/Broken Barrel",
-    "Essentials/Chest",
-    "Cave and Ruins/Torn Cloth",
-    "Farm and Harbor/Rope Pile",
-    "Farm and Harbor/Anchor",
-  ],
-  ship: ["SRD Mounts and Vehicles/Longship", "Farm and Harbor/Pier End"],
-}
-export const COAST_PLACES = [{ id: "camp" }, { id: "hovel" }, { id: "warehouse" }]
-
 /** Farther than the map's edge, so the shallows of that side don't show. */
 const BEYOND = 8
 
 export function makeCoast(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft {
+  const seaside = dataOf<CoastData>(kit)
   const { picks } = o
-  const shore = SHORES[picks.biome] ?? SHORES.temperate
-  const b = shore.biome
-  const { w, h } = landSize(o, rng.fork("size"))
+  const shore = entryOf(seaside.shores, picks.biome)
+  const b = landOf(kit, shore.biome)
+  const { w, h } = landSize(o, kit, rng.fork("size"))
   const c = new Canvas(w, h, rng, kit, LEVEL)
   const dice = rng.fork("layout")
   const island = picks.shape === "island"
@@ -169,7 +99,7 @@ export function makeCoast(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft {
   c.paint(shore.wet, (x, y) => 1 - smooth(0.4, 1.1, toSea(x, y) + (rough(x, y) - 0.5) * 0.5))
   for (const part of seaAround(land, w, h, coast)) c.water(part, { ...shore.sea, blend: 4.5 })
   const edge = coast ?? [...land, land[0]]
-  c.path(edge, "Sea Foam", 1.1, { layer: LAYERS.water + 10 })
+  c.path(edge, seaside.coastThings.foam, 1.1, { layer: LAYERS.water + 10 })
   c.takeLine(edge, 0.5)
   waves(c, edge, isLand, dice)
 
@@ -199,11 +129,16 @@ export function makeCoast(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft {
         const p = { x: at.x + dice.range(-2, 2), y: at.y + dice.range(-1.3, 1.3) }
         const scale = dice.range(0.6, 1.5)
         if (toLand(p.x, p.y) > 0.8)
-          c.stand(dice.pick(COAST_SPRITES.rocks), p, { rot: dice.range(0, 360), scale }, -0.05)
+          c.stand(
+            dice.pick(seaside.coastSprites.rocks),
+            p,
+            { rot: dice.range(0, 360), scale },
+            -0.05,
+          )
       }
     } else if (ashore > 0.3 && ashore < beach && dice.chance(0.42)) {
       c.stand(
-        dice.pick(dice.chance(0.3) ? COAST_SPRITES.boulders : COAST_SPRITES.beach),
+        dice.pick(dice.chance(0.3) ? seaside.coastSprites.boulders : seaside.coastSprites.beach),
         at,
         look,
         0.3,
@@ -222,6 +157,7 @@ export function makeCoast(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft {
 
 /** Waves on their way in: broken lines of foam that follow the shore. */
 function waves(c: Canvas, edge: Vec2[], isLand: (x: number, y: number) => boolean, rng: Rng): void {
+  const seaside = dataOf<CoastData>(c.kit)
   for (const [off, width] of [
     [1.5, 0.7],
     [3.1, 0.55],
@@ -230,7 +166,11 @@ function waves(c: Canvas, edge: Vec2[], isLand: (x: number, y: number) => boolea
     let left = rng.int(5, 11)
     const flush = () => {
       if (run.length > 3)
-        c.path(run, "Sea Foam", width, { layer: LAYERS.water + 5, start: "fade", ends: "fade" })
+        c.path(run, seaside.coastThings.foam, width, {
+          layer: LAYERS.water + 5,
+          start: "fade",
+          ends: "fade",
+        })
       run = []
     }
     edge.forEach((p, i) => {
@@ -307,23 +247,24 @@ const around = (at: Vec2, w: number, h: number) => (x: number, y: number) =>
 
 /** A pier out to deep water, with boats moored on both sides. */
 function dock(c: Canvas, spot: Vec2, rng: Rng) {
+  const seaside = dataOf<CoastData>(c.kit)
   const out = Math.min(c.height - spot.y - 1.2, rng.range(7.5, 9.5))
   const top = spot.y - 2.4
   const end = spot.y + out
   const arm = rng.range(3.2, 4.4)
   const plank = (a: Vec2, b: Vec2, width: number) =>
-    c.path([a, b], "Boardwalk", width, { layer: 40, smooth: 0, shadow: true })
+    c.path([a, b], seaside.coastThings.boardwalk, width, { layer: 40, smooth: 0, shadow: true })
   plank({ x: spot.x - 5.5, y: top }, { x: spot.x + 5.5, y: top }, 2.4)
   plank({ x: spot.x, y: top + 1 }, { x: spot.x, y: end }, 2)
   plank({ x: spot.x - arm, y: end - 0.4 }, { x: spot.x + arm, y: end - 0.4 }, 1.8)
   for (let y = spot.y + 1.6; y < end - 1.6; y += 2.4) {
     for (const s of [-1, 1])
-      c.object(COAST_SPRITES.posts[0], { x: spot.x + s * 0.95, y }, { scale: 0.8 })
+      c.object(seaside.coastSprites.posts[0], { x: spot.x + s * 0.95, y }, { scale: 0.8 })
   }
   c.takeRect(spot.x - 1.2, spot.y - 2, 2.4, out + 2)
   c.takeRect(spot.x - arm, end - 1.4, arm * 2, 2)
   for (const s of [-1, 1]) {
-    const name = rng.pick(COAST_SPRITES.boats)
+    const name = rng.pick(seaside.coastSprites.boats)
     const size = c.size(name)
     const at = { x: spot.x + s * (1.35 + size.w / 2), y: (spot.y + end) / 2 + rng.range(-0.3, 0.4) }
     c.object(name, at, { rot: rng.range(-6, 6) + (s > 0 ? 0 : 180) })
@@ -332,7 +273,7 @@ function dock(c: Canvas, spot: Vec2, rng: Rng) {
   for (let i = 0; i < 40; i++) {
     const at = { x: spot.x + rng.range(-5, 5), y: top + rng.range(-0.75, 0.75) }
     if (Math.abs(at.x - spot.x) > 1.4 && rng.chance(0.5)) {
-      c.stand(rng.pick(COAST_SPRITES.cargo), at, { rot: rng.range(-12, 12), scale: 0.9 })
+      c.stand(rng.pick(seaside.coastSprites.cargo), at, { rot: rng.range(-12, 12), scale: 0.9 })
     }
   }
   c.takeRect(spot.x - 5.7, top - 1.3, 11.4, 2.6)
@@ -340,7 +281,8 @@ function dock(c: Canvas, spot: Vec2, rng: Rng) {
 }
 
 function wreck(c: Canvas, spot: Vec2, rng: Rng, toSea: (x: number, y: number) => number): void {
-  const ship = COAST_SPRITES.ship[0]
+  const seaside = dataOf<CoastData>(c.kit)
+  const ship = seaside.coastSprites.ship[0]
   const { w, h } = c.size(ship)
   const scale = 9.5 / Math.max(w, h)
   const at = { x: spot.x, y: spot.y + 1.2 }
@@ -350,7 +292,7 @@ function wreck(c: Canvas, spot: Vec2, rng: Rng, toSea: (x: number, y: number) =>
   for (let i = 0; i < 26; i++) {
     const p = { x: at.x + rng.range(-9, 9), y: at.y - rng.range(-1, 4) }
     if (toSea(p.x, p.y) < 0.9) continue
-    c.stand(rng.pick(COAST_SPRITES.wreck), p, { rot: rng.range(0, 360) }, 0.2)
+    c.stand(rng.pick(seaside.coastSprites.wreck), p, { rot: rng.range(0, 360) }, 0.2)
   }
 }
 
@@ -373,6 +315,7 @@ function fishing(
   shore: Shore,
   toSea: (x: number, y: number) => number,
 ) {
+  const seaside = dataOf<CoastData>(c.kit)
   const clears: ((x: number, y: number) => number)[] = []
   for (const s of [-1, 0, 1]) {
     const at = { x: spot.x + s * rng.range(8, 9), y: spot.y - 7 - (s === 0 ? 1.4 : 0) }
@@ -385,7 +328,7 @@ function fishing(
   for (let i = 0; i < 90; i++) {
     const p = { x: spot.x + rng.range(-11, 11), y: spot.y - rng.range(0.6, 4) }
     if (toSea(p.x, p.y) > 0.9 && rng.chance(0.4))
-      c.stand(rng.pick(COAST_SPRITES.fishing), p, { rot: rng.range(-25, 25) }, 0.25)
+      c.stand(rng.pick(seaside.coastSprites.fishing), p, { rot: rng.range(-25, 25) }, 0.25)
   }
   return (x: number, y: number) => Math.min(1, ...clears.map((f) => f(x, y)))
 }

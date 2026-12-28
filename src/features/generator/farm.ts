@@ -2,114 +2,51 @@ import { Canvas, distanceTo, LAYERS, smooth, type GeneratorKit } from "./canvas"
 import { LEVEL, type MapDraft } from "./dungeon"
 import { awayFrom, known, parcel, settle, weightOf, type Lot, type Plot } from "./lots"
 import { type Resolved } from "./options"
-import { ambientAt, crossing, grow, layGround, pond, roads, type Way } from "./outdoors"
+import {
+  ambientAt,
+  crossing,
+  grow,
+  layGround,
+  pond,
+  roads,
+  type Way,
+  type LandData,
+} from "./outdoors"
 import { type Rng } from "./rng"
 import { seasonBiome } from "./tavern"
+import { dataOf, entryOf } from "./data"
 
-/** Farms: a house and its barns around a yard, and fields as far as the map goes. */
-
-const SIZES: Record<string, { w: number; h: number }> = {
-  small: { w: 34, h: 26 },
-  medium: { w: 46, h: 36 },
-  large: { w: 60, h: 46 },
-  huge: { w: 78, h: 58 },
+/** What the pack says about this kind of map. */
+export interface FarmData {
+  sizes: Record<string, { w: number; h: number }>
+  houses: Plot[]
+  barns: Plot[]
+  sheds: Plot[]
+  fields: Record<string, Plot[]>
+  bareSheds: string[]
+  bareFields: Plot[]
+  yardStuff: string[]
+  things: Record<"dirt" | "well" | "cart" | "lamp", string>
 }
-
-/** North of the yard, in a row, looking onto it. */
-export const FARM_HOUSES: Plot[] = [
-  { id: "cottage", size: [11, 8], props: [{ variant: "timber" }, { variant: "stone" }] },
-]
-export const FARM_BARNS: Plot[] = [
-  { id: "barn", props: [{ variant: "red" }, { variant: "grey" }, { variant: "stone" }], weight: 3 },
-  { id: "stable", props: [{ variant: "timber" }, { variant: "thatch" }], weight: 2 },
-  { id: "granary" },
-  { id: "dairy" },
-  { id: "shearing-shed" },
-]
-/** South of it. */
-export const FARM_SHEDS: Plot[] = [
-  { id: "chicken-coop" },
-  { id: "mill", props: [{ variant: "wood" }, { variant: "stone" }] },
-  { id: "hovel", props: [{ variant: "planks" }] },
-  { id: "vegetable-garden" },
-  { id: "apiary" },
-]
-
-const CROPS = ["wheat", "corn", "cabbage", "mixed"].map((crop) => ({ crop }))
-const HERDS = ["cows", "sheep", "pigs", "horses", "mixed"].map((animals) => ({ animals }))
-export const FARM_FIELDS: Record<string, Plot[]> = {
-  mixed: [
-    { id: "crop-field", props: CROPS, weight: 4 },
-    { id: "animal-pen", props: HERDS, weight: 2 },
-    { id: "orchard" },
-    { id: "pumpkin-patch" },
-    { id: "hay-field" },
-  ],
-  grain: [
-    { id: "crop-field", props: [{ crop: "wheat" }, { crop: "corn" }], weight: 5 },
-    { id: "hay-field", weight: 2 },
-    { id: "animal-pen", props: [{ animals: "cows" }] },
-  ],
-  ranch: [
-    { id: "animal-pen", props: HERDS, weight: 4 },
-    { id: "horse-paddock", weight: 2 },
-    { id: "hay-field" },
-    { id: "crop-field", props: [{ crop: "corn" }] },
-  ],
-  orchard: [
-    {
-      id: "orchard",
-      props: [{ variant: "apple" }, { variant: "blossom" }, { variant: "olive" }],
-      weight: 4,
-    },
-    { id: "apiary" },
-    { id: "lavender-field" },
-    { id: "pumpkin-patch" },
-  ],
-  vineyard: [
-    { id: "vineyard", weight: 5 },
-    { id: "orchard", props: [{ variant: "olive" }] },
-    { id: "lavender-field" },
-    { id: "crop-field", props: [{ crop: "wheat" }] },
-  ],
-}
-
-/** Plots that are bare earth: what a farm still has under the snow or in the sand. */
-const BARE_SHEDS = new Set(["chicken-coop", "mill", "hovel"])
-const BARE_FIELDS: Plot[] = [
-  { id: "crop-field", props: CROPS, weight: 3 },
-  { id: "animal-pen", props: [{ animals: "pigs" }, { animals: "horses" }] },
-]
 
 /** A farm's fields in a season. Trees and vines stay, whatever the weather. */
-export function farmFields(theme: string, season: string): Plot[] {
-  const all = FARM_FIELDS[theme] ?? FARM_FIELDS.mixed
+export function farmFields(
+  { fields, bareFields }: Pick<FarmData, "fields" | "bareFields">,
+  theme: string,
+  season: string,
+): Plot[] {
+  const all = entryOf(fields, theme)
   if (season !== "winter" && season !== "desert") return all
-  return theme === "orchard" || theme === "vineyard" ? all.slice(0, 1) : BARE_FIELDS
+  return theme === "orchard" || theme === "vineyard" ? all.slice(0, 1) : bareFields
 }
-
-export const YARD_STUFF = [
-  "Town/Hay Pile",
-  "Town/Round Hay Bale",
-  "Town/Square Hay Bale",
-  "Town/Wheelbarrow",
-  "Essentials/Barrel",
-  "Farm and Harbor/Feed Trough",
-  "Farm and Harbor/Chicken",
-  "Farm and Harbor/Brown Hen",
-  "Farm and Harbor/Dog",
-  "Farm and Harbor/Milk Churn",
-  "Camp and Travel/Firewood Bundle",
-  "Farm and Harbor/Compost Heap",
-]
-export const FARM_SPRITES = ["Essentials/Well", "Town/Cart", "Town/Street Lamp"]
 
 const YARD = 8.5
 
 export function makeFarm(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft {
+  const data = dataOf<FarmData>(kit)
   const { picks } = o
-  const b = { ...seasonBiome(picks.season), road: "Dirt" }
-  const usual = SIZES[picks.size] ?? SIZES.medium
+  const b = { ...seasonBiome(dataOf<LandData>(kit), picks.season), road: data.things.dirt }
+  const usual = data.sizes[picks.size] ?? data.sizes.medium
   const { w, h } = o.custom ? { w: o.custom.width, h: o.custom.height } : usual
   const c = new Canvas(w, h, rng, kit, LEVEL)
   const dice = rng.fork("layout")
@@ -145,9 +82,9 @@ export function makeFarm(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft {
   }
   // The house in the middle of the north side, barns by it.
   const north = at.y - YARD / 2 - 1
-  const [home] = known(c, FARM_HOUSES)
+  const [home] = known(c, data.houses)
   const house = home && keep(settle(c, home, { x: at.x, y: north - 4 }, dice, { props: { roof } }))
-  const barns = dice.shuffle(known(c, FARM_BARNS)).sort((p, q) => weightOf(q) - weightOf(p))
+  const barns = dice.shuffle(known(c, data.barns)).sort((p, q) => weightOf(q) - weightOf(p))
   for (const s of dice.shuffle([-1, 1])) {
     let x = at.x + s * ((house ? house.w / 2 : 0) + 2)
     for (let n = 0; n < 2; n++) {
@@ -161,8 +98,9 @@ export function makeFarm(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft {
   }
   const south = at.y + YARD / 2 + 1
   const harsh = picks.season === "winter" || picks.season === "desert"
+  const bare = new Set(data.bareSheds)
   const sheds = dice.shuffle(
-    known(c, harsh ? FARM_SHEDS.filter((p) => BARE_SHEDS.has(p.id)) : FARM_SHEDS),
+    known(c, harsh ? data.sheds.filter((p) => bare.has(p.id)) : data.sheds),
   )
   for (const s of [-1, 1]) {
     const shed = sheds.shift()
@@ -190,7 +128,7 @@ export function makeFarm(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft {
   }
 
   // Fields in rows on both sides of the lane, with a strip of grass between them.
-  const fields = known(c, farmFields(picks.theme, picks.season))
+  const fields = known(c, farmFields(data, picks.theme, picks.season))
   const margin = 1.6
   const field = { w: 14, h: 10.5 }
   const bands = [
@@ -222,16 +160,16 @@ export function makeFarm(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft {
       smooth(-0.7, 0.5, distanceTo({ x, y }, yard.line) - YARD / 2 + (winding(x, y) - 0.5) * 1.8),
   )
   const dark = picks.time !== "day"
-  c.object("Essentials/Well", { x: at.x + 3.4, y: at.y + 1.2 }, { scale: 1.1 })
+  c.object(data.things.well, { x: at.x + 3.4, y: at.y + 1.2 }, { scale: 1.1 })
   c.object(
-    "Town/Cart",
+    data.things.cart,
     { x: at.x - 4.5, y: at.y - 0.6 },
     { rot: dice.range(-20, 20), layer: LAYERS.mid },
   )
   furnish(c, { x: at.x - reach, y: at.y - YARD / 2, w: 2 * reach, h: YARD }, at.x, dice)
   for (const s of [-1, 1]) {
     const lamp = { x: at.x + s * (reach * 0.55), y: north + 1 }
-    c.object("Town/Street Lamp", lamp)
+    c.object(data.things.lamp, lamp)
     if (dark) c.light(lamp, { range: 7, intensity: 0.65, color: "#ffc37a" })
   }
   grow(c, b, {
@@ -249,10 +187,11 @@ function furnish(
   middle: number,
   rng: Rng,
 ): void {
+  const data = dataOf<FarmData>(c.kit)
   for (const y of [r.y + 0.8, r.y + r.h - 1.2]) {
     let x = r.x + 1.5
     while (x < r.x + r.w - 1.5) {
-      const name = rng.pick(YARD_STUFF)
+      const name = rng.pick(data.yardStuff)
       const { w, h } = c.size(name)
       const reach = Math.hypot(w, h) / 2
       const at = { x: x + reach, y: y + rng.range(-0.2, 0.4) }

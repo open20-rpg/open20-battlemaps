@@ -7,6 +7,14 @@ import { distanceField } from "./field"
 import { type Resolved } from "./options"
 import { hallWalls, TURN, type Plan, type PlanRoom } from "./plan"
 import { type Rng } from "./rng"
+import { dataOf, entryOf } from "./data"
+
+/** What the pack says about this kind of map. */
+export interface SewerData {
+  themes: Record<string, SewerTheme>
+  sizes: Record<string, { w: number; h: number; across: number; down: number }>
+  things: Record<"gate" | "planks" | "slabs" | "weatheredPlanks", string>
+}
 
 /** Sewers: channels between two walkways, crossing each other, with rooms along them. */
 
@@ -27,98 +35,11 @@ interface SewerTheme {
   rooms: RoomChoice[]
 }
 
-const LITTER = [
-  "Farm and Harbor/Rat",
-  "Dungeon/Broken Barrel",
-  "Cave and Ruins/Rubble Small",
-  "Magic and Alchemy/Bones",
-  "Dungeon/Skull Pile",
-  "Cave and Ruins/Debris Puddle",
-  "Essentials/Crate",
-  "Nature/Brown Mushrooms",
-  "Cave and Ruins/Wood Debris",
-]
-const RUBBLE = [
-  "Variants/Rock Cluster",
-  "Cave and Ruins/Rock Formation",
-  "Cave and Ruins/Rubble Medium",
-]
-const ROOMS: RoomChoice[] = [
-  { id: "bandit-hideout", props: [{ variant: "cellar" }], weight: 1.5 },
-  { id: "dungeon-storage", props: [{ variant: "cellar" }, { variant: "ruined" }] },
-  { id: "alchemy-lab", props: [{ variant: "green" }] },
-  { id: "ritual-chamber", props: [{ variant: "nature", round: false }] },
-  { id: "guard-post", props: [{ variant: "green", roof: false }] },
-  { id: "crypt", props: [{ variant: "ruined" }] },
-  { id: "treasury", props: [{ variant: "cursed" }], weight: 0.6 },
-]
-
-export const SEWER_THEMES: Record<string, SewerTheme> = {
-  clean: {
-    wall: "Brown Brick Wall",
-    walk: "Grey Brick Floor",
-    roomFloor: "Rough Stone",
-    water: { deep: "#2c5f66", shallow: "#6b9c97" },
-    rock: { far: "Dark Soil", mid: "Dirt", near: "Rubble Ground" },
-    rubble: RUBBLE,
-    channel: 2,
-    light: "#ffb767",
-    lamp: "Cave and Ruins/Wall Torch",
-    litter: LITTER,
-    drift: ["Essentials/Barrel", "Cave and Ruins/Wood Debris"],
-    rooms: ROOMS,
-  },
-  toxic: {
-    wall: "Mossy Stone Wall",
-    walk: "Grey Flagstones",
-    roomFloor: "Rough Stone",
-    water: { deep: "#7f7d12", shallow: "#cfd648" },
-    rock: { far: "Shadow Ground", mid: "Dark Soil", near: "Peat" },
-    rubble: RUBBLE,
-    channel: 2,
-    light: "#e6d98a",
-    lamp: "Cave and Ruins/Wall Torch",
-    litter: [
-      ...LITTER,
-      "Dungeon/Slime Puddle",
-      "Dungeon/Slime Puddle",
-      "Cave and Ruins/Glowing Moss",
-    ],
-    drift: ["Dungeon/Broken Barrel", "Cave and Ruins/Wood Debris"],
-    rooms: ROOMS,
-  },
-  flooded: {
-    wall: "Dark Stone Wall",
-    walk: "Mossy Flagstones",
-    roomFloor: "Rough Stone",
-    water: { deep: "#28504d", shallow: "#5f8a76" },
-    rock: { far: "Shadow Ground", mid: "Granite Ground", near: "Wet Mud" },
-    rubble: RUBBLE,
-    channel: 4,
-    light: "#ffc27d",
-    lamp: "Cave and Ruins/Wall Torch",
-    litter: [...LITTER, "Nature/Puddle", "Variants/Marsh Reeds"],
-    drift: [
-      "Essentials/Barrel",
-      "Essentials/Crate",
-      "Farm and Harbor/Small Boat",
-      "Nature/Fallen Log",
-    ],
-    rooms: ROOMS,
-  },
-}
-
-const SIZES: Record<string, { w: number; h: number; across: number; down: number }> = {
-  small: { w: 28, h: 21, across: 1, down: 1 },
-  medium: { w: 38, h: 28, across: 1, down: 1 },
-  large: { w: 52, h: 38, across: 2, down: 2 },
-  huge: { w: 70, h: 50, across: 2, down: 3 },
-}
-
 export function makeSewer(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft {
+  const data = dataOf<SewerData>(kit)
   const { picks } = o
-  const t = SEWER_THEMES[picks.theme] ?? SEWER_THEMES.clean
-  const s = SIZES[picks.size] ?? SIZES.medium
+  const t = entryOf(data.themes, picks.theme)
+  const s = data.sizes[picks.size] ?? data.sizes.medium
   const w = o.custom?.width ?? s.w
   const h = o.custom?.height ?? s.h
   const dice = rng.fork("layout")
@@ -182,7 +103,7 @@ export function makeSewer(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft {
   plan.rooms.forEach((room, i) => {
     const openings = plan.doors
       .filter((d) => d.rooms.includes(i))
-      .map((d) => ({ at: d.at, item: "Single Iron Gate", width: 1, clear: 1.3 }))
+      .map((d) => ({ at: d.at, item: data.things.gate, width: 1, clear: 1.3 }))
     if (picks.furniture === "empty" || (picks.furniture === "sparse" && furnish.chance(0.5)))
       return bareRoom(c, room.outline, t.roomFloor, t.wall, openings)
     const props = chosen[i].props
@@ -352,6 +273,7 @@ function dress(
   channels: Rect[],
   litter: boolean,
 ): void {
+  const data = dataOf<SewerData>(c.kit)
   const beds = [...channels, ...basins.map((r) => rectOf(pool(r)))]
   // A sheet of its own: on the map's the tunnels are taken, by the rock.
   const s = new Canvas(c.width, c.height, c.rng.fork("dress"), c.kit, c.level)
@@ -364,7 +286,7 @@ function dress(
     )
   // Planks over the water: by every door, and every so often.
   const spans: Rect[] = []
-  const plank = rng.pick(["Oak Planks", "Limestone Slabs", "Grey Weathered Planks"])
+  const plank = rng.pick([data.things.planks, data.things.slabs, data.things.weatheredPlanks])
   const over = (at: Vec2, across: boolean) => {
     const long = t.channel + 0.7
     const r = across
@@ -460,7 +382,7 @@ function dress(
       s.take(s.boxAt(name, at, look, 0.2))
     }
   }
-  if (t.light === SEWER_THEMES.toxic.light) {
+  if (t.light === data.themes.toxic.light) {
     for (const r of beds) {
       const n = Math.max(1, Math.round(Math.max(r.w, r.h) / 7))
       for (let i = 0; i < n; i++) {

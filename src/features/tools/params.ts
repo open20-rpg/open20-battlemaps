@@ -101,6 +101,8 @@ export interface ParamValueByKind {
   roomRecipe: string | null
   /** What the picked recipe's own properties are set to, by their id. */
   roomProps: Record<string, unknown>
+  /** What the Dungeon tool's maps are asked for, by option; the rest is up to chance. */
+  mapOptions: Record<string, string>
   /** One of a list of values (a dropdown): what a `segmented` has no room for. */
   choice: string
   /** The selected entities' own properties (Select tool); edits the document, holds no value. */
@@ -189,6 +191,7 @@ export type ToolParamSpec =
   | BaseSpec<"roomRecipe">
   /** The properties of the recipe picked in the sibling param `recipe`. */
   | BaseSpec<"roomProps">
+  | BaseSpec<"mapOptions">
   /** Dropdown single-choice control (a room recipe's variants). */
   | (BaseSpec<"choice"> & { labelKey: string; options: SegmentedChoice[] })
   /** Properties of the selected entities (Select tool), edited in place. */

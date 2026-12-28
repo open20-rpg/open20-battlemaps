@@ -6,6 +6,17 @@ import { LEVEL, type MapDraft } from "./dungeon"
 import { distanceField } from "./field"
 import { type Resolved } from "./options"
 import { type Rng } from "./rng"
+import { dataOf } from "./data"
+
+/** What the pack says about this kind of map. */
+export interface CavernData {
+  stones: string[]
+  shades: string[]
+  slabs: string[]
+  themes: Record<string, CavernTheme>
+  sizes: Record<string, { chambers: [number, number]; w: number; h: number }>
+  things: Record<"softShadow", string>
+}
 
 /** Caverns: chambers of no particular shape joined by winding tunnels, dug with the cave tool. */
 
@@ -31,285 +42,6 @@ interface CavernTheme {
   lair: ChamberChoice[]
 }
 
-export const STONES = [
-  "Cave and Ruins/Stalagmite Cluster",
-  "Cave and Ruins/Stalagmite",
-  "Cave and Ruins/Small Stalagmites",
-  "Cave and Ruins/Rock Formation",
-  "Cave and Ruins/Large Rock Formation",
-  "Stone and Fountains/Boulder",
-]
-const LITTER = [
-  "Cave and Ruins/Rubble Small",
-  "Nature/Pebbles",
-  "Cave and Ruins/Cave Bones",
-  "Cave and Ruins/Broken Stalagmite",
-  "Variants/Pebble Patch",
-  "Shading and Foliage/Ground Cracks 2",
-]
-export const SHADES = [
-  "Shading and Foliage/Shade Wash",
-  "Shading and Foliage/Shade Wash 2",
-  "Shading and Foliage/Shade Wash 3",
-]
-export const SLABS = [
-  "Shading and Foliage/Loose Slabs",
-  "Shading and Foliage/Loose Slabs 2",
-  "Shading and Foliage/Loose Slabs 3",
-]
-const BLUE_POOL = { deep: "#1f5a68", shallow: "#4d94a0" }
-
-const variant = (...ids: string[]): PropValues[] => ids.map((id) => ({ variant: id }))
-
-export const CAVERN_THEMES: Record<string, CavernTheme> = {
-  natural: {
-    style: "Smooth Bedrock Cave",
-    ground: "#8d8b7d",
-    wall: "#7d7a6e",
-    rock: { far: "Shadow Ground", near: "Cave Dirt" },
-    ambient: "#a3a1ab",
-    growth: STONES,
-    litter: [...LITTER, "Nature/Brown Mushrooms", "Cave and Ruins/Bat Roost"],
-    glow: {
-      items: ["Cave and Ruins/Blue Glowing Moss", "Magic and Alchemy/Glowing Mushrooms"],
-      color: "#8fd0ff",
-    },
-    pool: BLUE_POOL,
-    chambers: [
-      { id: "mushroom-cave", props: variant("grey") },
-      { id: "bandit-hideout", props: variant("cave") },
-      { id: "crystal-cave", props: variant("grey") },
-      { id: "hermit-cave", props: variant("sage", "herbalist") },
-      { id: "bat-cave", props: variant("grey") },
-      { id: "bear-den", props: variant("grey") },
-    ],
-    lair: [
-      { id: "dragon-lair", props: variant("grey") },
-      { id: "spider-nest", props: variant("grey") },
-      { id: "troll-den", props: variant("grey") },
-    ],
-  },
-  mine: {
-    style: "Dusty Cave",
-    ground: "#9c8a6c",
-    wall: "#8a7556",
-    rock: { far: "Dark Soil", near: "Cave Dirt" },
-    ambient: "#a89c90",
-    growth: [
-      "Cave and Ruins/Large Rock Formation",
-      "Cave and Ruins/Iron Ore Pile",
-      "Cave and Ruins/Copper Ore Pile",
-      "Cave and Ruins/Timber Props",
-      "Essentials/Crate",
-      "Essentials/Barrel",
-      "Workshop/Lumber Stack",
-    ],
-    litter: [
-      ...LITTER,
-      "Cave and Ruins/Mining Tools",
-      "Workshop/Pickaxe",
-      "Workshop/Shovel",
-      "Cave and Ruins/Wood Debris",
-    ],
-    glow: { items: ["Cave and Ruins/Hook Lantern"], color: "#ffb863" },
-    pool: BLUE_POOL,
-    chambers: [
-      {
-        id: "mine",
-        props: [
-          { variant: "sandy", ore: "gold" },
-          { variant: "sandy", ore: "iron" },
-        ],
-      },
-      { id: "mine", props: [{ variant: "sandy", ore: "copper" }] },
-      { id: "bandit-hideout", props: variant("cave") },
-      { id: "bat-cave", props: variant("grey") },
-    ],
-    lair: [{ id: "spider-nest", props: variant("sandy") }],
-  },
-  crystal: {
-    style: "Smooth Stone Cave",
-    ground: "#8f93ad",
-    wall: "#7c80a0",
-    rock: { far: "Shadow Ground", near: "Slate Shards" },
-    ambient: "#9a9cb8",
-    growth: [
-      "Cave and Ruins/Blue Crystal Formation",
-      "Cave and Ruins/Purple Crystal Formation",
-      "Cave and Ruins/White Crystal Formation",
-      "Magic and Alchemy/Blue Crystals",
-      "Magic and Alchemy/Purple Crystals",
-      ...STONES.slice(0, 3),
-    ],
-    litter: LITTER,
-    glow: {
-      items: ["Cave and Ruins/Blue Light Crystal", "Cave and Ruins/Pink Light Crystal"],
-      color: "#a9b4ff",
-    },
-    pool: { deep: "#2c4f8f", shallow: "#6f9fd8" },
-    chambers: [
-      { id: "crystal-cave", props: [{ variant: "grey", color: "blue" }] },
-      { id: "crystal-cave", props: [{ variant: "grey", color: "purple" }] },
-      { id: "mushroom-cave", props: variant("grey") },
-      { id: "bat-cave", props: variant("grey") },
-    ],
-    lair: [{ id: "dragon-lair", props: variant("grey") }],
-  },
-  fungal: {
-    style: "Fungal Cave",
-    ground: "#8a9079",
-    wall: "#6f7a62",
-    rock: { far: "Dark Soil", near: "Mushroom Floor" },
-    ambient: "#9ba39c",
-    growth: [
-      "Cave and Ruins/Purple Giant Mushroom",
-      "Cave and Ruins/Brown Giant Mushroom",
-      "Cave and Ruins/Giant Mushroom Cluster",
-      "Cave and Ruins/Glowing Giant Mushroom",
-      "Cave and Ruins/Red Giant Mushroom",
-      ...STONES.slice(0, 2),
-    ],
-    litter: [
-      "Variants/Purple Mushrooms",
-      "Variants/Blue Mushrooms",
-      "Variants/White Mushrooms",
-      "Nature/Fern",
-      "Nature/Brown Mushrooms",
-      ...LITTER.slice(0, 2),
-    ],
-    glow: {
-      items: ["Magic and Alchemy/Glowing Mushrooms", "Cave and Ruins/Glowing Moss"],
-      color: "#9ff0b8",
-    },
-    pool: { deep: "#23614f", shallow: "#63b08a" },
-    chambers: [
-      { id: "mushroom-cave", props: variant("mossy") },
-      { id: "mushroom-cave", props: variant("mossy") },
-      { id: "goblin-den", props: variant("mossy") },
-      { id: "troll-den", props: variant("mossy") },
-      { id: "bat-cave", props: variant("mossy") },
-    ],
-    lair: [
-      { id: "spider-nest", props: variant("mossy") },
-      { id: "insect-hive", props: variant("acid") },
-    ],
-  },
-  lava: {
-    style: "Volcanic Cave",
-    ground: "#7a6c69",
-    wall: "#64524e",
-    rock: { far: "Obsidian Field", near: "Cooled Lava" },
-    ambient: "#b09a98",
-    growth: [
-      "Variants/Basalt Boulder",
-      "Variants/Jagged Basalt",
-      "Variants/Basalt Cluster",
-      "Cave and Ruins/Red Crystal Formation",
-      "Cave and Ruins/Stalagmite Cluster",
-    ],
-    litter: [
-      "Cave and Ruins/Ash Pile",
-      "Cave and Ruins/Scorch Mark",
-      "Cave and Ruins/Rubble Small",
-      "Cave and Ruins/Cave Bones",
-      "Shading and Foliage/Ground Cracks 2",
-    ],
-    glow: { items: ["Cave and Ruins/Fire Pit"], color: "#ff8b45" },
-    pool: { deep: "#d9480f", shallow: "#ffb02e" },
-    chambers: [
-      { id: "goblin-den", props: variant("grey") },
-      { id: "crystal-cave", props: [{ variant: "grey", color: "amber" }] },
-      { id: "troll-den", props: variant("grey") },
-    ],
-    lair: [{ id: "dragon-lair", props: variant("grey") }],
-  },
-  ice: {
-    style: "Icy Cave",
-    ground: "#c3d4e4",
-    wall: "#a9c0d6",
-    rock: { far: "Blue Ice", near: "Snow" },
-    ambient: "#a3b0cc",
-    growth: [
-      "Cave and Ruins/White Crystal Formation",
-      "Cave and Ruins/Blue Crystal Formation",
-      "Variants/Rock (Pale)",
-      ...STONES.slice(0, 3),
-    ],
-    litter: ["Nature/Pebbles", "Cave and Ruins/Cave Bones", "Shading and Foliage/Ground Cracks 2"],
-    glow: { items: ["Cave and Ruins/Blue Light Crystal"], color: "#a8d8ff" },
-    pool: { deep: "#2f6f9c", shallow: "#9fd0ea" },
-    chambers: [
-      { id: "crystal-cave", props: [{ variant: "ice", color: "blue" }] },
-      { id: "mushroom-cave", props: variant("ice") },
-      { id: "bandit-hideout", props: variant("cave") },
-      { id: "troll-den", props: variant("ice") },
-    ],
-    lair: [{ id: "dragon-lair", props: variant("ice") }],
-  },
-  spiders: {
-    style: "Dripping Cave",
-    ground: "#807c78",
-    wall: "#66615e",
-    rock: { far: "Shadow Ground", near: "Cave Dirt" },
-    ambient: "#96939f",
-    growth: [...STONES, "Shops and Graveyard/Spider Egg Sacs", "Cave and Ruins/Large Spider Web"],
-    litter: [
-      "Dungeon/Skull Pile",
-      "Cave and Ruins/Cave Bones",
-      "Dungeon/Skeleton",
-      "Cave and Ruins/Rubble Small",
-    ],
-    glow: { items: ["Cave and Ruins/Blue Glowing Moss"], color: "#b8a8ff" },
-    pool: { deep: "#38593f", shallow: "#6f9468" },
-    chambers: [
-      { id: "spider-nest", props: variant("grey") },
-      { id: "spider-nest", props: variant("grey") },
-      { id: "mushroom-cave", props: variant("grey") },
-      { id: "bat-cave", props: variant("dark") },
-    ],
-    lair: [{ id: "spider-nest", props: variant("grey") }],
-  },
-  goblins: {
-    style: "Muddy Cave",
-    ground: "#94836a",
-    wall: "#7c6a52",
-    rock: { far: "Dark Soil", near: "Cave Dirt" },
-    ambient: "#a69c92",
-    growth: [
-      ...STONES.slice(0, 4),
-      "Essentials/Barrel",
-      "Essentials/Crate",
-      "Storage and Kitchen/Sack Pile",
-    ],
-    litter: [
-      "Magic and Alchemy/Bones",
-      "Dungeon/Straw Pile",
-      "Cave and Ruins/Wood Debris",
-      "Cave and Ruins/Broken Pottery",
-      "Cave and Ruins/Rubble Small",
-    ],
-    glow: { items: ["Cave and Ruins/Standing Torch"], color: "#ffad5c" },
-    pool: BLUE_POOL,
-    chambers: [
-      { id: "goblin-den", props: variant("sandy") },
-      { id: "goblin-den", props: variant("sandy") },
-      { id: "bandit-hideout", props: variant("cave") },
-      { id: "mine", props: [{ variant: "sandy", ore: "iron" }] },
-      { id: "kobold-warren", props: variant("sandy") },
-    ],
-    lair: [
-      { id: "goblin-den", props: variant("sandy") },
-      { id: "dragon-lair", props: variant("sandy") },
-    ],
-  },
-}
-
-const SIZES: Record<string, { chambers: [number, number]; w: number; h: number }> = {
-  small: { chambers: [4, 5], w: 30, h: 24 },
-  medium: { chambers: [5, 6], w: 36, h: 28 },
-  large: { chambers: [9, 11], w: 50, h: 36 },
-  huge: { chambers: [15, 18], w: 66, h: 48 },
-}
 const MARGIN = 2.5
 
 interface Chamber {
@@ -495,8 +227,9 @@ function exits(chambers: Chamber[], size: { w: number; h: number }, count: numbe
 }
 
 export function makeCavern(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft {
-  const theme = CAVERN_THEMES[o.picks.theme] ?? CAVERN_THEMES.natural
-  const usual = SIZES[o.picks.size] ?? SIZES.medium
+  const data = dataOf<CavernData>(kit)
+  const theme = data.themes[o.picks.theme] ?? data.themes.natural
+  const usual = data.sizes[o.picks.size] ?? data.sizes.medium
   let size = o.custom ? { w: o.custom.width, h: o.custom.height } : usual
   const count = o.custom
     ? Math.max(3, Math.round((size.w * size.h) / 235))
@@ -656,6 +389,7 @@ function clearSlivers(
 
 /** A pool that takes one side of the chamber, along its wall. */
 function pool(c: Canvas, ch: Chamber, theme: CavernTheme, rng: Rng): void {
+  const data = dataOf<CavernData>(c.kit)
   const { box } = ch
   const m = middle(box)
   // Against the wall furthest from any tunnel.
@@ -673,13 +407,13 @@ function pool(c: Canvas, ch: Chamber, theme: CavernTheme, rng: Rng): void {
   const shore = curve([...outline, outline[0]], 5)
   const center = middle(rectOf(outline))
   // Damp rock around it.
-  c.path(shore, "Soft Shadow", 1.7, { layer: LAYERS.ground - 20, smooth: 0 })
+  c.path(shore, data.things.softShadow, 1.7, { layer: LAYERS.ground - 20, smooth: 0 })
   c.water(shore, { ...theme.pool, blend: 1.6 })
   c.takePolygon(outline, 0.1)
   for (const p of shore) {
     if (!rng.chance(0.26)) continue
     const look = { rot: rng.range(0, 360), scale: rng.range(0.4, 1), layer: LAYERS.mid }
-    c.object(rng.pick(STONES.slice(3)), p, look)
+    c.object(rng.pick(data.stones.slice(3)), p, look)
   }
   const lava = theme.pool.deep.startsWith("#d")
   c.light(center, {
@@ -697,12 +431,13 @@ function dress(
   tunnels: { line: Vec2[]; radius: number }[],
   rng: Rng,
 ): void {
+  const data = dataOf<CavernData>(c.kit)
   // Darker the closer to the rock, so the middle of each chamber stands out.
   for (let i = 0; i < c.width * c.height * 0.22; i++) {
     const at = { x: rng.range(0, c.width), y: rng.range(0, c.height) }
     const off = walls(at.x, at.y)
     if (off < 0.05 || off > 0.9) continue
-    c.object(rng.pick(SHADES), at, {
+    c.object(rng.pick(data.shades), at, {
       rot: rng.range(0, 360),
       scale: rng.range(0.35, 0.6),
       layer: LAYERS.ground,
@@ -736,7 +471,7 @@ function dress(
       layer: LAYERS.ground + 5,
       shadow: false,
     }
-    c.stand(rng.pick(SLABS), at, look, -0.2)
+    c.stand(rng.pick(data.slabs), at, look, -0.2)
   }
   for (let i = 0; i < tries * 0.4; i++) {
     const at = { x: rng.range(0.5, c.width - 0.5), y: rng.range(0.5, c.height - 0.5) }

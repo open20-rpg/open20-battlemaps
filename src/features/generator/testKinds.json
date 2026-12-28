@@ -1,0 +1,4597 @@
+[
+  {
+    "format": 1,
+    "id": "arena",
+    "engine": "arena",
+    "order": 15,
+    "name": "arena",
+    "uses": ["base", "land"],
+    "options": [
+      {
+        "id": "theme",
+        "name": "theme",
+        "values": [
+          { "id": "sand", "name": "sand" },
+          { "id": "marble", "name": "marble" },
+          { "id": "blood", "name": "blood" },
+          { "id": "wood", "name": "wood" }
+        ]
+      },
+      {
+        "id": "size",
+        "name": "size",
+        "values": [
+          { "id": "small", "name": "small" },
+          { "id": "medium", "name": "medium", "weight": 2 },
+          { "id": "large", "name": "large" },
+          { "id": "huge", "name": "huge", "weight": 0 }
+        ]
+      },
+      {
+        "id": "time",
+        "name": "time",
+        "values": [
+          { "id": "day", "name": "day", "weight": 2 },
+          { "id": "dusk", "name": "dusk" },
+          { "id": "night", "name": "night" }
+        ]
+      },
+      {
+        "id": "rooms",
+        "name": "rooms",
+        "values": [
+          { "id": "yes", "name": "yes" },
+          { "id": "none", "name": "none" }
+        ]
+      },
+      {
+        "id": "traps",
+        "name": "traps",
+        "advanced": true,
+        "values": [
+          { "id": "none", "name": "none", "weight": 0 },
+          { "id": "some", "name": "some" },
+          { "id": "many", "name": "many", "weight": 0 }
+        ]
+      },
+      {
+        "id": "crowd",
+        "name": "crowd",
+        "advanced": true,
+        "values": [
+          { "id": "full", "name": "full" },
+          { "id": "empty", "name": "empty", "weight": 0 }
+        ]
+      }
+    ],
+    "data": {
+      "rings": {
+        "sand": {
+          "biome": { "from": "desert" },
+          "wall": "Sandstone Ashlar Wall",
+          "steps": "Sandstone Flagstones",
+          "floor": "Sandstone Flagstones",
+          "curb": "Stone Curb",
+          "plaza": "Sandstone Cobbles",
+          "sand": "Sand Floor",
+          "center": "Stone and Fountains/Obelisk",
+          "bench": "Stone and Fountains/Stone Bench",
+          "door": "Bronze Rivet Door",
+          "gate": "Spear Gate",
+          "tint": ["#e9d9b8", "#ffffff"]
+        },
+        "marble": {
+          "biome": { "from": "plains", "woods": 0.35 },
+          "wall": "White Ashlar Wall",
+          "steps": "Limestone Slabs",
+          "floor": "Limestone Slabs",
+          "curb": "Stone Curb",
+          "plaza": "Large Flagstones",
+          "sand": "Sand Floor",
+          "center": "Stone and Fountains/Statue",
+          "bench": "Stone and Fountains/Stone Bench",
+          "door": "Bronze Rivet Door",
+          "gate": "Gilded Spear Gate",
+          "tint": ["#e4e0d8", "#ffffff"]
+        },
+        "blood": {
+          "biome": { "from": "volcanic" },
+          "wall": "Dark Ashlar Wall",
+          "steps": "Granite Slabs",
+          "floor": "Granite Slabs",
+          "curb": "Stone Curb",
+          "plaza": "Granite Slabs",
+          "sand": "Packed Earth",
+          "center": "Dungeon/Execution Block",
+          "bench": "Stone and Fountains/Stone Bench",
+          "door": "Iron Rivet Door",
+          "gate": "Portcullis",
+          "tint": ["#b9aeb0", "#e6dcdc"]
+        },
+        "wood": {
+          "biome": { "from": "forest" },
+          "wall": "Three-Log Wall",
+          "steps": "Oak Planks",
+          "floor": "Oak Planks",
+          "curb": "Log Edging",
+          "plaza": "Packed Earth",
+          "sand": "Dark Earth",
+          "center": "Cave and Ruins/Deep Pit",
+          "bench": "Essentials/Bench",
+          "door": "Oak Plank Door",
+          "gate": "Wooden Portcullis",
+          "tint": ["#d8c4a4", "#ffffff"]
+        }
+      },
+      "land": [
+        { "id": "market", "props": [{ "variant": "town" }] },
+        { "id": "tavern", "props": [{ "variant": "timber", "roof": true }] },
+        { "id": "stable", "props": [{ "variant": "timber", "roof": true }] },
+        { "id": "camp", "props": [{ "trees": false }] }
+      ],
+      "props": [
+        "Cave and Ruins/Brazier",
+        "Town/Market Stall",
+        "Town/Fruit Stall",
+        "Essentials/Barrel",
+        "Essentials/Crate",
+        "Decor and Castle/Floor Cushion",
+        "Town/Cart",
+        "Essentials/Bench",
+        "Stone and Fountains/Stone Bench"
+      ],
+      "cover": [
+        "Stone and Fountains/Broken Pillar",
+        "Stone and Fountains/Square Pillar",
+        "Cave and Ruins/Column Drums",
+        "Weapons and War/Cheval de Frise",
+        "Stone and Fountains/Boulder"
+      ],
+      "traps": ["Dungeon/Spike Trap", "Dungeon/Pit Trap"],
+      "stains": [
+        "Cave and Ruins/Blood Splatter",
+        "Cave and Ruins/Blood Splatter Small",
+        "Shops and Graveyard/Bone Scatter"
+      ],
+      "fallen": [
+        "Weapons and War/Longsword",
+        "Weapons and War/Round Shield (Flat)",
+        "Weapons and War/Helmet",
+        "Weapons and War/Spear",
+        "Weapons and War/Mace",
+        "Nature/Pebbles",
+        "Dungeon/Skeleton"
+      ],
+      "racks": ["Weapons and War/Weapon Rack", "Weapons and War/Spear Stand"],
+      "sizes": {
+        "small": { "sand": [13, 11], "rows": 1, "rim": 4 },
+        "medium": { "sand": [16, 13], "rows": 2, "rim": 6 },
+        "large": { "sand": [22, 17], "rows": 3, "rim": 8 },
+        "huge": { "sand": [28, 21], "rows": 4, "rim": 11 }
+      },
+      "rooms": [
+        { "id": "barracks" },
+        { "id": "armory" },
+        { "id": "infirmary" },
+        { "id": "prison" },
+        { "id": "monster-cages" },
+        { "id": "training-yard" }
+      ],
+      "things": {
+        "brazier": "Cave and Ruins/Brazier",
+        "cushion": "Decor and Castle/Floor Cushion",
+        "barredWindow": "Barred Window"
+      }
+    }
+  },
+  {
+    "format": 1,
+    "id": "base",
+    "data": { "baseThings": { "softShadow": "Soft Shadow", "chimney": "Grey Brick Floor" } }
+  },
+  {
+    "format": 1,
+    "id": "camp",
+    "engine": "camp",
+    "order": 19,
+    "name": "camp",
+    "uses": ["base", "land"],
+    "options": [
+      {
+        "id": "theme",
+        "name": "theme",
+        "values": [
+          { "id": "military", "name": "military" },
+          { "id": "bandits", "name": "bandits" },
+          { "id": "nomads", "name": "nomads" },
+          { "id": "hunters", "name": "hunters" }
+        ]
+      },
+      {
+        "id": "biome",
+        "name": "biome",
+        "values": [
+          { "id": "forest", "name": "forest" },
+          { "id": "autumn", "name": "autumn" },
+          { "id": "snow", "name": "snow" },
+          { "id": "plains", "name": "plains" },
+          { "id": "desert", "name": "desert" },
+          { "id": "swamp", "name": "swamp", "weight": 0 },
+          { "id": "volcanic", "name": "volcanic", "weight": 0 }
+        ]
+      },
+      {
+        "id": "size",
+        "name": "size",
+        "values": [
+          { "id": "small", "name": "small" },
+          { "id": "medium", "name": "medium", "weight": 2 },
+          { "id": "large", "name": "large" },
+          { "id": "huge", "name": "huge", "weight": 0 }
+        ]
+      },
+      {
+        "id": "time",
+        "name": "time",
+        "values": [
+          { "id": "day", "name": "day", "weight": 2 },
+          { "id": "dusk", "name": "dusk" },
+          { "id": "night", "name": "night" }
+        ]
+      },
+      {
+        "id": "fence",
+        "name": "fence",
+        "values": [
+          { "id": "yes", "name": "yes", "weight": 2 },
+          { "id": "no", "name": "no" }
+        ]
+      },
+      {
+        "id": "density",
+        "name": "density",
+        "advanced": true,
+        "values": [
+          { "id": "normal", "name": "normal" },
+          { "id": "open", "name": "open", "weight": 0 },
+          { "id": "thick", "name": "thick", "weight": 0 }
+        ]
+      }
+    ],
+    "data": {
+      "themes": {
+        "military": {
+          "lead": { "name": "Weapons and War/Military Tent", "scale": 1.9 },
+          "tents": ["Weapons and War/Military Tent", "Camp and Travel/Ridge Tent"],
+          "color": ["#8f2a2a", "#2b4f8a", "#3f6b35"],
+          "yards": [
+            { "id": "training-yard", "size": [10, 8] },
+            { "id": "animal-pen", "size": [8, 6], "props": [{ "animals": "horses" }] }
+          ],
+          "stuff": [
+            "Essentials/Crate",
+            "Essentials/Barrel",
+            "Camp and Travel/Firewood Bundle",
+            "Storage and Kitchen/Sack Pile",
+            "Camp and Travel/Blanket Roll",
+            "Camp and Travel/Backpack",
+            "Weapons and War/Weapon Rack",
+            "Weapons and War/Spear Stand",
+            "Weapons and War/Arrows",
+            "Weapons and War/Armor Stand",
+            "Weapons and War/War Drum"
+          ],
+          "fence": "Palisade Wall",
+          "loose": 0
+        },
+        "bandits": {
+          "lead": { "name": "Camp and Travel/Round Tent", "scale": 1.5 },
+          "tents": [
+            "Camp and Travel/Tarp Shelter",
+            "Camp and Travel/Lean-to",
+            "Camp and Travel/Ridge Tent",
+            "Camp and Travel/Tarp Shelter"
+          ],
+          "color": ["#5a4632", "#4d5a38", "#6b3a30"],
+          "yards": [{ "id": "animal-pen", "size": [7, 6], "props": [{ "animals": "horses" }] }],
+          "stuff": [
+            "Essentials/Crate",
+            "Essentials/Barrel",
+            "Camp and Travel/Firewood Bundle",
+            "Storage and Kitchen/Sack Pile",
+            "Camp and Travel/Blanket Roll",
+            "Camp and Travel/Backpack",
+            "Essentials/Chest",
+            "Town/Broken Cart",
+            "Weapons and War/Longsword",
+            "Tavern and Treasure/Ale Mug",
+            "Cave and Ruins/Wood Debris"
+          ],
+          "fence": "Dark Palisade",
+          "loose": 1
+        },
+        "nomads": {
+          "lead": { "name": "Camp and Travel/Round Tent", "scale": 1.9 },
+          "tents": [
+            "Camp and Travel/Round Tent",
+            "Town/Covered Wagon",
+            "Camp and Travel/Ridge Tent"
+          ],
+          "color": ["#a2542c", "#2f6f78", "#7a3a6a"],
+          "yards": [
+            { "id": "yurt" },
+            { "id": "yurt" },
+            {
+              "id": "animal-pen",
+              "size": [9, 7],
+              "props": [{ "animals": "sheep" }, { "animals": "horses" }, { "animals": "mixed" }]
+            }
+          ],
+          "stuff": [
+            "Essentials/Crate",
+            "Essentials/Barrel",
+            "Camp and Travel/Firewood Bundle",
+            "Storage and Kitchen/Sack Pile",
+            "Camp and Travel/Blanket Roll",
+            "Camp and Travel/Backpack",
+            "Decor and Castle/Floor Cushion",
+            "Storage and Kitchen/Basket",
+            "Town/Cart",
+            "Town/Laundry Line",
+            "Camp and Travel/Saddle"
+          ],
+          "fence": "Wattle Fence",
+          "loose": 0.6
+        },
+        "hunters": {
+          "lead": { "name": "Weapons and War/Military Tent", "scale": 1.4 },
+          "tents": ["Camp and Travel/Ridge Tent", "Camp and Travel/Lean-to"],
+          "color": ["#5b4a30", "#4a5a3a", "#6a5238"],
+          "yards": [
+            { "id": "archery-range" },
+            { "id": "animal-pen", "size": [7, 6], "props": [{ "animals": "horses" }] }
+          ],
+          "stuff": [
+            "Essentials/Crate",
+            "Essentials/Barrel",
+            "Camp and Travel/Firewood Bundle",
+            "Storage and Kitchen/Sack Pile",
+            "Camp and Travel/Blanket Roll",
+            "Camp and Travel/Backpack",
+            "Weapons and War/Bow",
+            "Weapons and War/Quiver",
+            "Camp and Travel/Sleeping Fur",
+            "Farm and Harbor/Hound",
+            "Essentials/Bench"
+          ],
+          "fence": "Thin Palisade",
+          "loose": 0.5
+        }
+      },
+      "things": {
+        "fire": "Camp and Travel/Cooking Fire",
+        "seat": "Camp and Travel/Log Seat",
+        "torch": "Cave and Ruins/Standing Torch"
+      }
+    }
+  },
+  {
+    "format": 1,
+    "id": "castle",
+    "engine": "castle",
+    "order": 5,
+    "name": "castle",
+    "uses": ["base", "land"],
+    "options": [
+      {
+        "id": "theme",
+        "name": "theme",
+        "values": [
+          { "id": "grey", "name": "grey" },
+          { "id": "dark", "name": "dark" },
+          { "id": "sand", "name": "sand" },
+          { "id": "snow", "name": "snow" }
+        ]
+      },
+      {
+        "id": "size",
+        "name": "size",
+        "values": [
+          { "id": "small", "name": "small" },
+          { "id": "medium", "name": "medium", "weight": 2 },
+          { "id": "large", "name": "large" },
+          { "id": "huge", "name": "huge", "weight": 0 }
+        ]
+      },
+      {
+        "id": "time",
+        "name": "time",
+        "values": [
+          { "id": "day", "name": "day", "weight": 2 },
+          { "id": "dusk", "name": "dusk" },
+          { "id": "night", "name": "night" }
+        ]
+      },
+      {
+        "id": "shape",
+        "name": "shape",
+        "values": [
+          { "id": "square", "name": "square" },
+          { "id": "angled", "name": "angled" }
+        ]
+      },
+      {
+        "id": "moat",
+        "name": "moat",
+        "values": [
+          { "id": "yes", "name": "yes" },
+          { "id": "no", "name": "no" }
+        ]
+      }
+    ],
+    "data": {
+      "themes": {
+        "grey": {
+          "biome": {
+            "from": "plains",
+            "trees": [
+              "Trees/Forest Tree",
+              "Trees/Oak Tree",
+              "Variants/Oak Tree (Large)",
+              "Trees/Wide Oak",
+              "Variants/Forest Tree (Large)",
+              "Variants/Oak Tree (Small)",
+              "Trees/Twin Crown Tree"
+            ],
+            "woods": 0.45
+          },
+          "wall": "Castle Ashlar Wall",
+          "battlements": "Grey Battlements",
+          "walk": "Large Flagstones",
+          "yard": "Trampled Grass",
+          "paving": "Cobble Rubble",
+          "keep": "Grey Flagstones",
+          "variant": "grey",
+          "door": "Studded Door",
+          "gate": "Studded Double Door",
+          "slit": "Cross Arrow Slit"
+        },
+        "dark": {
+          "biome": { "from": "forest", "woods": 0.55 },
+          "wall": "Dark Ashlar Wall",
+          "battlements": "Dark Battlements",
+          "walk": "Granite Slabs",
+          "yard": "Packed Earth",
+          "paving": "Gravel",
+          "keep": "Granite Slabs",
+          "variant": "dark",
+          "door": "Iron Rivet Door",
+          "gate": "Iron Double Door",
+          "slit": "Dark Arrow Slit"
+        },
+        "sand": {
+          "biome": { "from": "desert" },
+          "wall": "Sandstone Ashlar Wall",
+          "battlements": "Sandstone Battlements",
+          "walk": "Sandstone Flagstones",
+          "yard": "Yellow Earth",
+          "paving": "Sandstone Ground",
+          "keep": "Sandstone Blocks",
+          "variant": "sand",
+          "door": "Bronze Rivet Door",
+          "gate": "Bronze Double Door",
+          "slit": "Arrow Slit"
+        },
+        "snow": {
+          "biome": { "from": "snow" },
+          "wall": "Castle Ashlar Wall",
+          "battlements": "Grey Battlements",
+          "walk": "Large Flagstones",
+          "yard": "Dirty Snow",
+          "paving": "Gravel",
+          "keep": "Grey Flagstones",
+          "variant": "grey",
+          "door": "Studded Door",
+          "gate": "Studded Double Door",
+          "slit": "Cross Arrow Slit"
+        }
+      },
+      "yard": [
+        {
+          "id": "stable",
+          "size": [11, 7],
+          "props": [{ "variant": "timber" }, { "variant": "stone" }]
+        },
+        { "id": "smithy", "size": [9, 7], "props": [{ "variant": "stone" }] },
+        { "id": "barracks", "size": [10, 7], "props": [{ "variant": "red", "windows": false }] },
+        { "id": "chapel", "size": [8, 11], "props": [{ "variant": "light" }] },
+        { "id": "warehouse", "size": [9, 7], "props": [{ "variant": "stone" }] },
+        { "id": "carpentry", "size": [9, 7], "props": [{ "variant": "stone" }] },
+        { "id": "brewery", "size": [9, 7], "props": [{ "variant": "brick" }] }
+      ],
+      "openYard": [
+        { "id": "training-yard", "size": [10, 8] },
+        {
+          "id": "garden",
+          "size": [9, 8],
+          "props": [{ "variant": "formal", "center": "fountain" }]
+        },
+        {
+          "id": "animal-pen",
+          "size": [7, 6],
+          "props": [{ "animals": "horses" }, { "animals": "mixed" }]
+        }
+      ],
+      "rooms": [
+        { "id": "throne-room" },
+        { "id": "castle-kitchen" },
+        { "id": "noble-bedroom" },
+        { "id": "war-room" },
+        { "id": "library" },
+        { "id": "armory" },
+        { "id": "treasury" },
+        { "id": "banquet-hall" },
+        { "id": "watchtower" },
+        { "id": "gatehouse" }
+      ],
+      "props": [
+        "Essentials/Well",
+        "Weapons and War/Ballista",
+        "Weapons and War/Arrows",
+        "Essentials/Barrel",
+        "Essentials/Crate",
+        "Town/Hay Pile",
+        "Town/Cart",
+        "Weapons and War/Weapon Rack",
+        "Cave and Ruins/Brazier"
+      ],
+      "sizes": {
+        "small": { "yard": [23, 25], "keep": [9, 9], "wings": 1 },
+        "medium": { "yard": [29, 33], "keep": [10, 11], "wings": 1 },
+        "large": { "yard": [36, 40], "keep": [11, 12], "wings": 2 },
+        "huge": { "yard": [48, 46], "keep": [13, 14], "wings": 2 }
+      },
+      "things": {
+        "brazier": "Cave and Ruins/Brazier",
+        "ballista": "Weapons and War/Ballista",
+        "arrows": "Weapons and War/Arrows",
+        "barrel": "Essentials/Barrel",
+        "crate": "Essentials/Crate",
+        "well": "Essentials/Well"
+      }
+    }
+  },
+  {
+    "format": 1,
+    "id": "cavern",
+    "engine": "cavern",
+    "order": 2,
+    "name": "cavern",
+    "uses": ["base"],
+    "options": [
+      {
+        "id": "theme",
+        "name": "theme",
+        "values": [
+          { "id": "natural", "name": "natural" },
+          { "id": "mine", "name": "mine" },
+          { "id": "crystal", "name": "crystal" },
+          { "id": "fungal", "name": "fungal" },
+          { "id": "lava", "name": "lava" },
+          { "id": "ice", "name": "ice" },
+          { "id": "spiders", "name": "spiders" },
+          { "id": "goblins", "name": "goblins" }
+        ]
+      },
+      {
+        "id": "size",
+        "name": "size",
+        "values": [
+          { "id": "small", "name": "small" },
+          { "id": "medium", "name": "medium", "weight": 2 },
+          { "id": "large", "name": "large" },
+          { "id": "huge", "name": "huge", "weight": 0 }
+        ]
+      },
+      {
+        "id": "entrances",
+        "name": "entrances",
+        "values": [
+          { "id": "none", "name": "none", "weight": 0 },
+          { "id": "one", "name": "one", "weight": 2 },
+          { "id": "two", "name": "two" },
+          { "id": "three", "name": "three" },
+          { "id": "four", "name": "four", "weight": 0 },
+          { "id": "six", "name": "six", "weight": 0 }
+        ]
+      },
+      {
+        "id": "water",
+        "name": "water",
+        "values": [
+          { "id": "none", "name": "none" },
+          { "id": "some", "name": "some" },
+          { "id": "lots", "name": "lots", "weight": 0 }
+        ]
+      },
+      {
+        "id": "loops",
+        "name": "loops",
+        "advanced": true,
+        "values": [
+          { "id": "none", "name": "none", "weight": 0 },
+          { "id": "some", "name": "some" },
+          { "id": "many", "name": "many", "weight": 0 }
+        ]
+      },
+      {
+        "id": "furniture",
+        "name": "furniture",
+        "advanced": true,
+        "values": [
+          { "id": "full", "name": "full" },
+          { "id": "sparse", "name": "sparse", "weight": 0 },
+          { "id": "empty", "name": "empty", "weight": 0 }
+        ]
+      },
+      {
+        "id": "light",
+        "name": "light",
+        "advanced": true,
+        "values": [
+          { "id": "torchlit", "name": "torchlit" },
+          { "id": "bright", "name": "bright", "weight": 0 },
+          { "id": "dark", "name": "dark", "weight": 0 }
+        ]
+      }
+    ],
+    "data": {
+      "stones": [
+        "Cave and Ruins/Stalagmite Cluster",
+        "Cave and Ruins/Stalagmite",
+        "Cave and Ruins/Small Stalagmites",
+        "Cave and Ruins/Rock Formation",
+        "Cave and Ruins/Large Rock Formation",
+        "Stone and Fountains/Boulder"
+      ],
+      "shades": [
+        "Shading and Foliage/Shade Wash",
+        "Shading and Foliage/Shade Wash 2",
+        "Shading and Foliage/Shade Wash 3"
+      ],
+      "slabs": [
+        "Shading and Foliage/Loose Slabs",
+        "Shading and Foliage/Loose Slabs 2",
+        "Shading and Foliage/Loose Slabs 3"
+      ],
+      "themes": {
+        "natural": {
+          "style": "Smooth Bedrock Cave",
+          "ground": "#8d8b7d",
+          "wall": "#7d7a6e",
+          "rock": { "far": "Shadow Ground", "near": "Cave Dirt" },
+          "ambient": "#a3a1ab",
+          "growth": [
+            "Cave and Ruins/Stalagmite Cluster",
+            "Cave and Ruins/Stalagmite",
+            "Cave and Ruins/Small Stalagmites",
+            "Cave and Ruins/Rock Formation",
+            "Cave and Ruins/Large Rock Formation",
+            "Stone and Fountains/Boulder"
+          ],
+          "litter": [
+            "Cave and Ruins/Rubble Small",
+            "Nature/Pebbles",
+            "Cave and Ruins/Cave Bones",
+            "Cave and Ruins/Broken Stalagmite",
+            "Variants/Pebble Patch",
+            "Shading and Foliage/Ground Cracks 2",
+            "Nature/Brown Mushrooms",
+            "Cave and Ruins/Bat Roost"
+          ],
+          "glow": {
+            "items": ["Cave and Ruins/Blue Glowing Moss", "Magic and Alchemy/Glowing Mushrooms"],
+            "color": "#8fd0ff"
+          },
+          "pool": { "deep": "#1f5a68", "shallow": "#4d94a0" },
+          "chambers": [
+            { "id": "mushroom-cave", "props": [{ "variant": "grey" }] },
+            { "id": "bandit-hideout", "props": [{ "variant": "cave" }] },
+            { "id": "crystal-cave", "props": [{ "variant": "grey" }] },
+            { "id": "hermit-cave", "props": [{ "variant": "sage" }, { "variant": "herbalist" }] },
+            { "id": "bat-cave", "props": [{ "variant": "grey" }] },
+            { "id": "bear-den", "props": [{ "variant": "grey" }] }
+          ],
+          "lair": [
+            { "id": "dragon-lair", "props": [{ "variant": "grey" }] },
+            { "id": "spider-nest", "props": [{ "variant": "grey" }] },
+            { "id": "troll-den", "props": [{ "variant": "grey" }] }
+          ]
+        },
+        "mine": {
+          "style": "Dusty Cave",
+          "ground": "#9c8a6c",
+          "wall": "#8a7556",
+          "rock": { "far": "Dark Soil", "near": "Cave Dirt" },
+          "ambient": "#a89c90",
+          "growth": [
+            "Cave and Ruins/Large Rock Formation",
+            "Cave and Ruins/Iron Ore Pile",
+            "Cave and Ruins/Copper Ore Pile",
+            "Cave and Ruins/Timber Props",
+            "Essentials/Crate",
+            "Essentials/Barrel",
+            "Workshop/Lumber Stack"
+          ],
+          "litter": [
+            "Cave and Ruins/Rubble Small",
+            "Nature/Pebbles",
+            "Cave and Ruins/Cave Bones",
+            "Cave and Ruins/Broken Stalagmite",
+            "Variants/Pebble Patch",
+            "Shading and Foliage/Ground Cracks 2",
+            "Cave and Ruins/Mining Tools",
+            "Workshop/Pickaxe",
+            "Workshop/Shovel",
+            "Cave and Ruins/Wood Debris"
+          ],
+          "glow": { "items": ["Cave and Ruins/Hook Lantern"], "color": "#ffb863" },
+          "pool": { "deep": "#1f5a68", "shallow": "#4d94a0" },
+          "chambers": [
+            {
+              "id": "mine",
+              "props": [
+                { "variant": "sandy", "ore": "gold" },
+                { "variant": "sandy", "ore": "iron" }
+              ]
+            },
+            { "id": "mine", "props": [{ "variant": "sandy", "ore": "copper" }] },
+            { "id": "bandit-hideout", "props": [{ "variant": "cave" }] },
+            { "id": "bat-cave", "props": [{ "variant": "grey" }] }
+          ],
+          "lair": [{ "id": "spider-nest", "props": [{ "variant": "sandy" }] }]
+        },
+        "crystal": {
+          "style": "Smooth Stone Cave",
+          "ground": "#8f93ad",
+          "wall": "#7c80a0",
+          "rock": { "far": "Shadow Ground", "near": "Slate Shards" },
+          "ambient": "#9a9cb8",
+          "growth": [
+            "Cave and Ruins/Blue Crystal Formation",
+            "Cave and Ruins/Purple Crystal Formation",
+            "Cave and Ruins/White Crystal Formation",
+            "Magic and Alchemy/Blue Crystals",
+            "Magic and Alchemy/Purple Crystals",
+            "Cave and Ruins/Stalagmite Cluster",
+            "Cave and Ruins/Stalagmite",
+            "Cave and Ruins/Small Stalagmites"
+          ],
+          "litter": [
+            "Cave and Ruins/Rubble Small",
+            "Nature/Pebbles",
+            "Cave and Ruins/Cave Bones",
+            "Cave and Ruins/Broken Stalagmite",
+            "Variants/Pebble Patch",
+            "Shading and Foliage/Ground Cracks 2"
+          ],
+          "glow": {
+            "items": ["Cave and Ruins/Blue Light Crystal", "Cave and Ruins/Pink Light Crystal"],
+            "color": "#a9b4ff"
+          },
+          "pool": { "deep": "#2c4f8f", "shallow": "#6f9fd8" },
+          "chambers": [
+            { "id": "crystal-cave", "props": [{ "variant": "grey", "color": "blue" }] },
+            { "id": "crystal-cave", "props": [{ "variant": "grey", "color": "purple" }] },
+            { "id": "mushroom-cave", "props": [{ "variant": "grey" }] },
+            { "id": "bat-cave", "props": [{ "variant": "grey" }] }
+          ],
+          "lair": [{ "id": "dragon-lair", "props": [{ "variant": "grey" }] }]
+        },
+        "fungal": {
+          "style": "Fungal Cave",
+          "ground": "#8a9079",
+          "wall": "#6f7a62",
+          "rock": { "far": "Dark Soil", "near": "Mushroom Floor" },
+          "ambient": "#9ba39c",
+          "growth": [
+            "Cave and Ruins/Purple Giant Mushroom",
+            "Cave and Ruins/Brown Giant Mushroom",
+            "Cave and Ruins/Giant Mushroom Cluster",
+            "Cave and Ruins/Glowing Giant Mushroom",
+            "Cave and Ruins/Red Giant Mushroom",
+            "Cave and Ruins/Stalagmite Cluster",
+            "Cave and Ruins/Stalagmite"
+          ],
+          "litter": [
+            "Variants/Purple Mushrooms",
+            "Variants/Blue Mushrooms",
+            "Variants/White Mushrooms",
+            "Nature/Fern",
+            "Nature/Brown Mushrooms",
+            "Cave and Ruins/Rubble Small",
+            "Nature/Pebbles"
+          ],
+          "glow": {
+            "items": ["Magic and Alchemy/Glowing Mushrooms", "Cave and Ruins/Glowing Moss"],
+            "color": "#9ff0b8"
+          },
+          "pool": { "deep": "#23614f", "shallow": "#63b08a" },
+          "chambers": [
+            { "id": "mushroom-cave", "props": [{ "variant": "mossy" }] },
+            { "id": "mushroom-cave", "props": [{ "variant": "mossy" }] },
+            { "id": "goblin-den", "props": [{ "variant": "mossy" }] },
+            { "id": "troll-den", "props": [{ "variant": "mossy" }] },
+            { "id": "bat-cave", "props": [{ "variant": "mossy" }] }
+          ],
+          "lair": [
+            { "id": "spider-nest", "props": [{ "variant": "mossy" }] },
+            { "id": "insect-hive", "props": [{ "variant": "acid" }] }
+          ]
+        },
+        "lava": {
+          "style": "Volcanic Cave",
+          "ground": "#7a6c69",
+          "wall": "#64524e",
+          "rock": { "far": "Obsidian Field", "near": "Cooled Lava" },
+          "ambient": "#b09a98",
+          "growth": [
+            "Variants/Basalt Boulder",
+            "Variants/Jagged Basalt",
+            "Variants/Basalt Cluster",
+            "Cave and Ruins/Red Crystal Formation",
+            "Cave and Ruins/Stalagmite Cluster"
+          ],
+          "litter": [
+            "Cave and Ruins/Ash Pile",
+            "Cave and Ruins/Scorch Mark",
+            "Cave and Ruins/Rubble Small",
+            "Cave and Ruins/Cave Bones",
+            "Shading and Foliage/Ground Cracks 2"
+          ],
+          "glow": { "items": ["Cave and Ruins/Fire Pit"], "color": "#ff8b45" },
+          "pool": { "deep": "#d9480f", "shallow": "#ffb02e" },
+          "chambers": [
+            { "id": "goblin-den", "props": [{ "variant": "grey" }] },
+            { "id": "crystal-cave", "props": [{ "variant": "grey", "color": "amber" }] },
+            { "id": "troll-den", "props": [{ "variant": "grey" }] }
+          ],
+          "lair": [{ "id": "dragon-lair", "props": [{ "variant": "grey" }] }]
+        },
+        "ice": {
+          "style": "Icy Cave",
+          "ground": "#c3d4e4",
+          "wall": "#a9c0d6",
+          "rock": { "far": "Blue Ice", "near": "Snow" },
+          "ambient": "#a3b0cc",
+          "growth": [
+            "Cave and Ruins/White Crystal Formation",
+            "Cave and Ruins/Blue Crystal Formation",
+            "Variants/Rock (Pale)",
+            "Cave and Ruins/Stalagmite Cluster",
+            "Cave and Ruins/Stalagmite",
+            "Cave and Ruins/Small Stalagmites"
+          ],
+          "litter": [
+            "Nature/Pebbles",
+            "Cave and Ruins/Cave Bones",
+            "Shading and Foliage/Ground Cracks 2"
+          ],
+          "glow": { "items": ["Cave and Ruins/Blue Light Crystal"], "color": "#a8d8ff" },
+          "pool": { "deep": "#2f6f9c", "shallow": "#9fd0ea" },
+          "chambers": [
+            { "id": "crystal-cave", "props": [{ "variant": "ice", "color": "blue" }] },
+            { "id": "mushroom-cave", "props": [{ "variant": "ice" }] },
+            { "id": "bandit-hideout", "props": [{ "variant": "cave" }] },
+            { "id": "troll-den", "props": [{ "variant": "ice" }] }
+          ],
+          "lair": [{ "id": "dragon-lair", "props": [{ "variant": "ice" }] }]
+        },
+        "spiders": {
+          "style": "Dripping Cave",
+          "ground": "#807c78",
+          "wall": "#66615e",
+          "rock": { "far": "Shadow Ground", "near": "Cave Dirt" },
+          "ambient": "#96939f",
+          "growth": [
+            "Cave and Ruins/Stalagmite Cluster",
+            "Cave and Ruins/Stalagmite",
+            "Cave and Ruins/Small Stalagmites",
+            "Cave and Ruins/Rock Formation",
+            "Cave and Ruins/Large Rock Formation",
+            "Stone and Fountains/Boulder",
+            "Shops and Graveyard/Spider Egg Sacs",
+            "Cave and Ruins/Large Spider Web"
+          ],
+          "litter": [
+            "Dungeon/Skull Pile",
+            "Cave and Ruins/Cave Bones",
+            "Dungeon/Skeleton",
+            "Cave and Ruins/Rubble Small"
+          ],
+          "glow": { "items": ["Cave and Ruins/Blue Glowing Moss"], "color": "#b8a8ff" },
+          "pool": { "deep": "#38593f", "shallow": "#6f9468" },
+          "chambers": [
+            { "id": "spider-nest", "props": [{ "variant": "grey" }] },
+            { "id": "spider-nest", "props": [{ "variant": "grey" }] },
+            { "id": "mushroom-cave", "props": [{ "variant": "grey" }] },
+            { "id": "bat-cave", "props": [{ "variant": "dark" }] }
+          ],
+          "lair": [{ "id": "spider-nest", "props": [{ "variant": "grey" }] }]
+        },
+        "goblins": {
+          "style": "Muddy Cave",
+          "ground": "#94836a",
+          "wall": "#7c6a52",
+          "rock": { "far": "Dark Soil", "near": "Cave Dirt" },
+          "ambient": "#a69c92",
+          "growth": [
+            "Cave and Ruins/Stalagmite Cluster",
+            "Cave and Ruins/Stalagmite",
+            "Cave and Ruins/Small Stalagmites",
+            "Cave and Ruins/Rock Formation",
+            "Essentials/Barrel",
+            "Essentials/Crate",
+            "Storage and Kitchen/Sack Pile"
+          ],
+          "litter": [
+            "Magic and Alchemy/Bones",
+            "Dungeon/Straw Pile",
+            "Cave and Ruins/Wood Debris",
+            "Cave and Ruins/Broken Pottery",
+            "Cave and Ruins/Rubble Small"
+          ],
+          "glow": { "items": ["Cave and Ruins/Standing Torch"], "color": "#ffad5c" },
+          "pool": { "deep": "#1f5a68", "shallow": "#4d94a0" },
+          "chambers": [
+            { "id": "goblin-den", "props": [{ "variant": "sandy" }] },
+            { "id": "goblin-den", "props": [{ "variant": "sandy" }] },
+            { "id": "bandit-hideout", "props": [{ "variant": "cave" }] },
+            { "id": "mine", "props": [{ "variant": "sandy", "ore": "iron" }] },
+            { "id": "kobold-warren", "props": [{ "variant": "sandy" }] }
+          ],
+          "lair": [
+            { "id": "goblin-den", "props": [{ "variant": "sandy" }] },
+            { "id": "dragon-lair", "props": [{ "variant": "sandy" }] }
+          ]
+        }
+      },
+      "sizes": {
+        "small": { "chambers": [4, 5], "w": 30, "h": 24 },
+        "medium": { "chambers": [5, 6], "w": 36, "h": 28 },
+        "large": { "chambers": [9, 11], "w": 50, "h": 36 },
+        "huge": { "chambers": [15, 18], "w": 66, "h": 48 }
+      },
+      "things": { "softShadow": "Soft Shadow" }
+    }
+  },
+  {
+    "format": 1,
+    "id": "city",
+    "engine": "city",
+    "order": 12,
+    "name": "city",
+    "uses": ["base", "land"],
+    "options": [
+      {
+        "id": "theme",
+        "name": "theme",
+        "values": [
+          { "id": "market", "name": "market" },
+          { "id": "noble", "name": "noble" },
+          { "id": "poor", "name": "poor" },
+          { "id": "sacred", "name": "sacred" }
+        ]
+      },
+      {
+        "id": "size",
+        "name": "size",
+        "values": [
+          { "id": "small", "name": "small" },
+          { "id": "medium", "name": "medium", "weight": 2 },
+          { "id": "large", "name": "large" },
+          { "id": "huge", "name": "huge", "weight": 0 }
+        ]
+      },
+      {
+        "id": "time",
+        "name": "time",
+        "values": [
+          { "id": "day", "name": "day", "weight": 2 },
+          { "id": "dusk", "name": "dusk" },
+          { "id": "night", "name": "night" }
+        ]
+      },
+      {
+        "id": "season",
+        "name": "season",
+        "values": [
+          { "id": "summer", "name": "summer", "weight": 2 },
+          { "id": "autumn", "name": "autumn" },
+          { "id": "winter", "name": "winter" }
+        ]
+      },
+      {
+        "id": "water",
+        "name": "water",
+        "values": [
+          { "id": "none", "name": "none" },
+          { "id": "river", "name": "river" }
+        ]
+      },
+      {
+        "id": "roofs",
+        "name": "roofs",
+        "values": [
+          { "id": "on", "name": "on" },
+          { "id": "off", "name": "off" }
+        ]
+      }
+    ],
+    "data": {
+      "quarters": {
+        "market": {
+          "houses": [
+            {
+              "id": "cottage",
+              "props": [{ "variant": "timber" }, { "variant": "stone" }],
+              "weight": 5
+            },
+            { "id": "general-store", "props": [{ "variant": "city" }] },
+            { "id": "bakery" },
+            { "id": "tailor" },
+            { "id": "butcher" },
+            { "id": "apothecary" },
+            { "id": "bookshop" },
+            { "id": "jeweler" },
+            { "id": "florist" },
+            { "id": "smithy" },
+            { "id": "tavern" },
+            { "id": "cheese-shop" },
+            { "id": "toy-shop" },
+            { "id": "shoemaker" },
+            { "id": "weapon-shop" }
+          ],
+          "landmarks": [
+            { "id": "inn" },
+            { "id": "bank" },
+            { "id": "guild-hall" },
+            { "id": "auction-house" }
+          ],
+          "square": [{ "id": "market", "props": [{ "variant": "town" }], "fill": 0.94 }],
+          "courtyard": [
+            "Essentials/Crate",
+            "Essentials/Barrel",
+            "Town/Laundry Line",
+            "Town/Produce Crates",
+            "Camp and Travel/Firewood Bundle",
+            "Decor and Castle/Vegetable Bed"
+          ],
+          "ground": "Packed Earth",
+          "street": "Cobblestone",
+          "sidewalk": "Flagstone Path",
+          "paving": "Small Paving Stones",
+          "beds": ["Decor and Castle/Vegetable Bed"],
+          "doorstep": ["Essentials/Barrel", "Essentials/Crate", "Town/Produce Crates"],
+          "seats": ["Essentials/Bench"],
+          "gap": 0.35,
+          "trees": false
+        },
+        "noble": {
+          "houses": [
+            { "id": "cottage", "props": [{ "variant": "stone" }], "weight": 3 },
+            { "id": "jeweler", "props": [{ "variant": "elegant" }] },
+            { "id": "tea-house", "props": [{ "variant": "garden" }] },
+            { "id": "bookshop", "props": [{ "variant": "blue" }] },
+            { "id": "florist" },
+            { "id": "tailor", "props": [{ "variant": "blue" }, { "variant": "rose" }] },
+            { "id": "coffee-house" }
+          ],
+          "landmarks": [
+            { "id": "manor" },
+            { "id": "theater" },
+            { "id": "courtroom" },
+            { "id": "bank" }
+          ],
+          "square": [
+            { "id": "fountain-square" },
+            { "id": "garden", "props": [{ "variant": "formal", "center": "fountain" }] }
+          ],
+          "courtyard": [
+            "Decor and Castle/Topiary Ball",
+            "Decor and Castle/Garden Bench",
+            "Decor and Castle/Flower Bed",
+            "Decor and Castle/White Flower Bed",
+            "Stone and Fountains/Birdbath",
+            "Decor and Castle/Small Topiary"
+          ],
+          "ground": "Mowed Lawn",
+          "street": "Cobblestone",
+          "sidewalk": "Marble Flagstones",
+          "paving": "Limestone Slabs",
+          "beds": [
+            "Decor and Castle/Flower Bed",
+            "Decor and Castle/White Flower Bed",
+            "Decor and Castle/Purple Flower Bed"
+          ],
+          "doorstep": ["Decor and Castle/Small Topiary", "Decor and Castle/Topiary Ball"],
+          "seats": ["Decor and Castle/Garden Bench", "Stone and Fountains/Stone Bench"],
+          "gap": 1.6,
+          "trees": true
+        },
+        "poor": {
+          "houses": [
+            {
+              "id": "hovel",
+              "size": [7, 7],
+              "props": [{ "variant": "planks" }, { "variant": "mud" }, { "variant": "ruined" }],
+              "weight": 5
+            },
+            {
+              "id": "cottage",
+              "props": [{ "variant": "log" }, { "variant": "timber" }],
+              "weight": 3
+            },
+            { "id": "tavern", "props": [{ "variant": "timber" }] },
+            { "id": "butcher", "props": [{ "variant": "grim" }] },
+            { "id": "tannery" },
+            { "id": "carpentry" },
+            { "id": "pawnshop" }
+          ],
+          "landmarks": [{ "id": "warehouse" }, { "id": "fight-pit" }, { "id": "stable" }],
+          "square": [
+            { "id": "execution-square", "props": [{ "variant": "dirt" }] },
+            { "id": "market", "fill": 0.94 }
+          ],
+          "courtyard": [
+            "Cave and Ruins/Wood Debris",
+            "Dungeon/Broken Barrel",
+            "Essentials/Crate",
+            "Town/Outhouse",
+            "Town/Broken Cart",
+            "Town/Laundry Line",
+            "Farm and Harbor/Compost Heap"
+          ],
+          "ground": "Mud",
+          "street": "Dark Cobblestone",
+          "sidewalk": "Worn Cobbles",
+          "paving": "Dirt Floor",
+          "beds": ["Decor and Castle/Vegetable Bed"],
+          "doorstep": [
+            "Essentials/Barrel",
+            "Essentials/Crate",
+            "Dungeon/Broken Barrel",
+            "Cave and Ruins/Wood Debris"
+          ],
+          "seats": ["Essentials/Bench", "Town/Broken Cart"],
+          "gap": 0.8,
+          "trees": false
+        },
+        "sacred": {
+          "houses": [
+            { "id": "cottage", "props": [{ "variant": "stone" }], "weight": 5 },
+            { "id": "bookshop" },
+            { "id": "apothecary" },
+            { "id": "candle-maker" },
+            { "id": "bakery", "props": [{ "variant": "white" }] },
+            { "id": "pottery" }
+          ],
+          "landmarks": [
+            { "id": "chapel", "props": [{ "variant": "light" }] },
+            { "id": "sun-temple" },
+            { "id": "chapel", "props": [{ "variant": "dark" }] },
+            { "id": "monastery-cells" }
+          ],
+          "square": [
+            { "id": "cloister", "props": [{ "center": "fountain" }, { "center": "tree" }] },
+            { "id": "fountain-square" }
+          ],
+          "courtyard": [
+            "Decor and Castle/Vegetable Bed",
+            "Stone and Fountains/Stone Bench",
+            "Decor and Castle/Flower Bed",
+            "Essentials/Barrel",
+            "Stone and Fountains/Statue"
+          ],
+          "ground": "Short Grass",
+          "street": "Cobblestone",
+          "sidewalk": "Large Grey Flagstones",
+          "paving": "Limestone Slabs",
+          "beds": ["Decor and Castle/Vegetable Bed", "Decor and Castle/Flower Bed"],
+          "doorstep": ["Decor and Castle/Small Topiary", "Essentials/Barrel"],
+          "seats": ["Stone and Fountains/Stone Bench", "Stone and Fountains/Statue"],
+          "gap": 0.7,
+          "trees": true
+        }
+      },
+      "props": {
+        "lamp": ["Town/Street Lamp"],
+        "carts": ["Town/Cart", "Town/Covered Wagon"],
+        "stalls": [
+          "Town/Market Stall",
+          "Town/Fruit Stall",
+          "Town/Flower Cart",
+          "Town/Produce Crates"
+        ]
+      },
+      "sizes": {
+        "small": { "w": 42, "h": 32 },
+        "medium": { "w": 54, "h": 40 },
+        "large": { "w": 66, "h": 50 },
+        "huge": { "w": 90, "h": 68 }
+      },
+      "boats": ["Farm and Harbor/Rowboat", "Farm and Harbor/Canoe"],
+      "things": { "curb": "Stone Curb", "lamp": "Town/Street Lamp" }
+    }
+  },
+  {
+    "format": 1,
+    "id": "coast",
+    "engine": "coast",
+    "order": 10,
+    "name": "coast",
+    "uses": ["base", "land", "shores"],
+    "options": [
+      {
+        "id": "biome",
+        "name": "biome",
+        "values": [
+          { "id": "temperate", "name": "temperate" },
+          { "id": "tropical", "name": "tropical" },
+          { "id": "snow", "name": "snow" }
+        ]
+      },
+      {
+        "id": "size",
+        "name": "size",
+        "values": [
+          { "id": "small", "name": "small" },
+          { "id": "medium", "name": "medium", "weight": 2 },
+          { "id": "large", "name": "large" },
+          { "id": "huge", "name": "huge", "weight": 0 }
+        ]
+      },
+      {
+        "id": "time",
+        "name": "time",
+        "values": [
+          { "id": "day", "name": "day", "weight": 2 },
+          { "id": "dusk", "name": "dusk" },
+          { "id": "night", "name": "night" }
+        ]
+      },
+      {
+        "id": "place",
+        "name": "place",
+        "values": [
+          { "id": "dock", "name": "dock" },
+          { "id": "shipwreck", "name": "shipwreck" },
+          { "id": "camp", "name": "camp" },
+          { "id": "fishing", "name": "fishing" },
+          { "id": "none", "name": "none", "weight": 0 }
+        ]
+      },
+      {
+        "id": "shape",
+        "name": "shape",
+        "values": [
+          { "id": "beach", "name": "beach" },
+          { "id": "bay", "name": "bay" },
+          { "id": "island", "name": "island" }
+        ]
+      },
+      {
+        "id": "density",
+        "name": "density",
+        "advanced": true,
+        "values": [
+          { "id": "normal", "name": "normal" },
+          { "id": "open", "name": "open", "weight": 0 },
+          { "id": "thick", "name": "thick", "weight": 0 }
+        ]
+      }
+    ],
+    "data": { "rooms": [{ "id": "camp" }, { "id": "hovel" }, { "id": "warehouse" }] }
+  },
+  {
+    "format": 1,
+    "id": "dungeon",
+    "engine": "dungeon",
+    "order": 1,
+    "name": "dungeon",
+    "uses": ["base"],
+    "options": [
+      {
+        "id": "theme",
+        "name": "theme",
+        "values": [
+          { "id": "classic", "name": "classic" },
+          { "id": "tomb", "name": "tomb" },
+          { "id": "ruins", "name": "ruins" },
+          { "id": "prison", "name": "prison" },
+          { "id": "temple", "name": "temple" },
+          { "id": "dwarven", "name": "dwarven" },
+          { "id": "arcane", "name": "arcane" },
+          { "id": "infernal", "name": "infernal" },
+          { "id": "frozen", "name": "frozen" }
+        ]
+      },
+      {
+        "id": "size",
+        "name": "size",
+        "values": [
+          { "id": "small", "name": "small" },
+          { "id": "medium", "name": "medium", "weight": 2 },
+          { "id": "large", "name": "large" },
+          { "id": "huge", "name": "huge", "weight": 0 }
+        ]
+      },
+      {
+        "id": "layout",
+        "name": "layout",
+        "values": [
+          { "id": "scattered", "name": "scattered" },
+          { "id": "cross", "name": "cross" },
+          { "id": "clustered", "name": "clustered" },
+          { "id": "linear", "name": "linear" },
+          { "id": "branching", "name": "branching" },
+          { "id": "continuous", "name": "continuous" },
+          { "id": "deadEnds", "name": "deadEnds" },
+          { "id": "ring", "name": "ring" }
+        ]
+      },
+      {
+        "id": "stairs",
+        "name": "stairs",
+        "advanced": true,
+        "values": [
+          { "id": "none", "name": "none" },
+          { "id": "one", "name": "one", "weight": 2 },
+          { "id": "many", "name": "many" }
+        ]
+      },
+      {
+        "id": "loops",
+        "name": "loops",
+        "advanced": true,
+        "values": [
+          { "id": "none", "name": "none", "weight": 0 },
+          { "id": "some", "name": "some" },
+          { "id": "many", "name": "many", "weight": 0 }
+        ]
+      },
+      {
+        "id": "shapes",
+        "name": "shapes",
+        "advanced": true,
+        "values": [
+          { "id": "mixed", "name": "mixed" },
+          { "id": "square", "name": "square", "weight": 0 },
+          { "id": "varied", "name": "varied", "weight": 0 }
+        ]
+      },
+      {
+        "id": "furniture",
+        "name": "furniture",
+        "advanced": true,
+        "values": [
+          { "id": "full", "name": "full" },
+          { "id": "sparse", "name": "sparse", "weight": 0 },
+          { "id": "empty", "name": "empty", "weight": 0 }
+        ]
+      },
+      {
+        "id": "light",
+        "name": "light",
+        "advanced": true,
+        "values": [
+          { "id": "torchlit", "name": "torchlit" },
+          { "id": "bright", "name": "bright", "weight": 0 },
+          { "id": "dark", "name": "dark", "weight": 0 }
+        ]
+      }
+    ],
+    "data": {
+      "sizes": {
+        "small": { "rooms": [3, 4], "w": 26, "h": 20 },
+        "medium": { "rooms": [4, 6], "w": 36, "h": 27 },
+        "large": { "rooms": [8, 10], "w": 52, "h": 38 },
+        "huge": { "rooms": [13, 16], "w": 68, "h": 50 }
+      },
+      "themes": {
+        "classic": {
+          "wall": "Grey Stone Wall",
+          "floor": "Dungeon Stone",
+          "fineFloor": "Grey Flagstones",
+          "hallFloor": "Rough Stone",
+          "stairs": "Limestone Slabs",
+          "doors": {
+            "single": ["Banded Door", "Studded Door", "Dark Wooden Door"],
+            "double": ["Studded Double Door", "Oak Double Door"],
+            "arch": "Stone Arch",
+            "wideArch": "Wide Stone Arch",
+            "secret": "Secret Door"
+          },
+          "rock": { "far": "Shadow Ground", "mid": "Granite Ground", "near": "Rocky Ground" },
+          "ambient": "#8f8c99",
+          "torch": { "item": "Cave and Ruins/Wall Torch", "color": "#ffb060" },
+          "litter": [
+            "Cave and Ruins/Rubble Small",
+            "Dungeon/Skull Pile",
+            "Cave and Ruins/Cracked Tiles",
+            "Magic and Alchemy/Bones",
+            "Cave and Ruins/Broken Pottery",
+            "Shading and Foliage/Ground Cracks 2",
+            "Cave and Ruins/Debris Puddle",
+            "Essentials/Crate",
+            "Essentials/Barrel"
+          ],
+          "rubble": [
+            "Cave and Ruins/Large Rock Formation",
+            "Cave and Ruins/Rock Formation",
+            "Cave and Ruins/Stalagmite Cluster",
+            "Variants/Rock Cluster"
+          ],
+          "finds": [
+            "Dungeon/Skeleton",
+            "Essentials/Chest",
+            "Tavern and Treasure/Iron-bound Chest",
+            "Dungeon/Pit Trap",
+            "Cave and Ruins/Large Collapsed Wall",
+            "Stone and Fountains/Statue"
+          ],
+          "entrance": [{ "id": "guard-post", "props": [{ "variant": "red", "roof": false }] }],
+          "common": [
+            { "id": "barracks", "props": [{ "variant": "red", "roof": false, "windows": false }] },
+            { "id": "armory", "props": [{ "variant": "red" }] },
+            {
+              "id": "dungeon-storage",
+              "props": [{ "variant": "cellar" }, { "variant": "store" }],
+              "weight": 1.3
+            },
+            { "id": "torture-chamber", "props": [{ "variant": "stone" }, { "variant": "dark" }] },
+            { "id": "castle-kitchen", "props": [{ "variant": "stone" }] },
+            { "id": "puzzle-room", "props": [{ "variant": "stone" }] },
+            { "id": "alchemy-lab", "props": [{ "variant": "green" }, { "variant": "crimson" }] },
+            { "id": "wine-cellar", "props": [{ "variant": "stone" }, { "variant": "vault" }] },
+            { "id": "crypt", "props": [{ "variant": "stone" }] },
+            { "id": "war-room", "props": [{ "variant": "red", "windows": false }] },
+            { "id": "library", "props": [{ "variant": "dark", "windows": false }] },
+            { "id": "ritual-chamber", "props": [{ "variant": "blood", "round": false }] },
+            { "id": "bandit-hideout", "props": [{ "variant": "cellar" }] },
+            { "id": "monster-cages", "props": [{ "variant": "stone" }, { "variant": "dark" }] },
+            { "id": "oubliette", "props": [{ "variant": "stone" }, { "variant": "dark" }] },
+            { "id": "statue-gallery", "props": [{ "variant": "stone" }] },
+            { "id": "collapsed-hall", "props": [{ "variant": "stone" }] },
+            { "id": "cult-quarters", "props": [{ "variant": "crimson" }, { "variant": "violet" }] }
+          ],
+          "treasure": [{ "id": "treasury", "props": [{ "variant": "royal" }] }],
+          "boss": [
+            { "id": "throne-room", "props": [{ "variant": "red", "windows": false }] },
+            {
+              "id": "necromancer-lair",
+              "props": [{ "variant": "violet" }, { "variant": "green" }]
+            },
+            { "id": "arena", "props": [{ "variant": "beast" }], "weight": 0.6 },
+            { "id": "summoning-room", "props": [{ "variant": "infernal" }, { "variant": "void" }] },
+            { "id": "vampire-crypt", "props": [{ "variant": "crimson" }] }
+          ]
+        },
+        "tomb": {
+          "wall": "Dark Ashlar Wall",
+          "floor": "Granite Slabs",
+          "fineFloor": "Slate Slabs",
+          "hallFloor": "Granite Slabs",
+          "stairs": "Limestone Slabs",
+          "doors": {
+            "single": ["Pivot Stone Door", "Bronze Rivet Door"],
+            "double": ["Bronze Double Door", "Temple Double Door"],
+            "arch": "Pointed Stone Arch",
+            "wideArch": "Wide Stone Arch",
+            "secret": "Dark Secret Door"
+          },
+          "rock": { "far": "Shadow Ground", "mid": "Basalt Ground", "near": "Cave Dirt" },
+          "ambient": "#848598",
+          "torch": { "item": "Stone and Fountains/Stone Brazier", "color": "#ffbe78" },
+          "litter": [
+            "Dungeon/Skull Pile",
+            "Magic and Alchemy/Bones",
+            "Pots and Vases/Broken Pot",
+            "Cave and Ruins/Cracked Tiles",
+            "Shops and Graveyard/Bone Scatter",
+            "Cave and Ruins/Melted Candles",
+            "Storage and Kitchen/Urn",
+            "Shops and Graveyard/Bone Scatter 2"
+          ],
+          "rubble": [
+            "Cave and Ruins/Large Rock Formation",
+            "Cave and Ruins/Rock Formation",
+            "Cave and Ruins/Stalagmite Cluster",
+            "Variants/Rock Cluster"
+          ],
+          "finds": [
+            "Stone and Fountains/Sarcophagus",
+            "Shops and Graveyard/Open Coffin",
+            "Dungeon/Skeleton",
+            "Stone and Fountains/Statue",
+            "Dungeon/Spike Trap"
+          ],
+          "entrance": [
+            { "id": "chapel", "props": [{ "variant": "dark", "roof": false, "windows": false }] },
+            { "id": "crypt", "props": [{ "variant": "stone" }] }
+          ],
+          "common": [
+            {
+              "id": "crypt",
+              "props": [{ "variant": "stone" }, { "variant": "noble" }],
+              "weight": 2
+            },
+            {
+              "id": "ossuary",
+              "props": [{ "variant": "old" }, { "variant": "sacred" }],
+              "weight": 1.4
+            },
+            { "id": "ritual-chamber", "props": [{ "variant": "blood", "round": false }] },
+            { "id": "puzzle-room", "props": [{ "variant": "stone" }] },
+            { "id": "chapel", "props": [{ "variant": "dark", "roof": false, "windows": false }] },
+            { "id": "dungeon-storage", "props": [{ "variant": "ruined" }] },
+            { "id": "trap-corridor", "props": [{ "variant": "dark" }] },
+            { "id": "catacombs", "props": [{ "variant": "stone" }], "weight": 1.4 },
+            {
+              "id": "mausoleum",
+              "props": [
+                { "variant": "granite", "roof": false, "windows": false },
+                { "variant": "forgotten", "roof": false, "windows": false }
+              ]
+            },
+            {
+              "id": "embalming-room",
+              "props": [{ "variant": "gloomy" }, { "variant": "mortuary" }]
+            },
+            { "id": "statue-gallery", "props": [{ "variant": "dark" }, { "variant": "ruined" }] }
+          ],
+          "treasure": [
+            { "id": "treasury", "props": [{ "variant": "cursed" }, { "variant": "royal" }] }
+          ],
+          "boss": [
+            {
+              "id": "necromancer-lair",
+              "props": [{ "variant": "green" }, { "variant": "violet" }]
+            },
+            { "id": "sun-temple", "props": [{ "variant": "moon", "roof": false }] },
+            { "id": "vampire-crypt", "props": [{ "variant": "ashen" }, { "variant": "crimson" }] },
+            { "id": "bone-throne", "props": [{ "variant": "green" }, { "variant": "purple" }] },
+            {
+              "id": "pharaoh-tomb",
+              "props": [{ "variant": "sealed" }, { "variant": "cursed" }],
+              "weight": 0.6
+            }
+          ]
+        },
+        "ruins": {
+          "wall": "Mossy Stone Wall",
+          "floor": "Mossy Flagstones",
+          "fineFloor": "Mossy Flagstones",
+          "hallFloor": "Broken Mossy Flagstones",
+          "stairs": "Limestone Slabs",
+          "doors": {
+            "single": ["Weathered Plank Door", "Broken Door"],
+            "double": ["Wide Stone Arch"],
+            "arch": "Broken Arch",
+            "wideArch": "Wide Stone Arch",
+            "secret": "Secret Door"
+          },
+          "rock": {
+            "far": "Forest Floor",
+            "mid": "Deep Green Grass",
+            "near": "Mossy Stones Ground"
+          },
+          "ambient": "#b9bdb4",
+          "torch": { "item": "Cave and Ruins/Glowing Moss", "color": "#bfe08a" },
+          "litter": [
+            "Cave and Ruins/Overgrown Rubble",
+            "Nature/Fern",
+            "Nature/Grass Tuft",
+            "Cave and Ruins/Rubble Small",
+            "Nature/Brown Mushrooms",
+            "Nature/Dry Leaves",
+            "Cave and Ruins/Root Tangle",
+            "Variants/Clover 2",
+            "Stone and Fountains/Mossy Boulder"
+          ],
+          "rubble": [
+            "Essentials/Bush",
+            "Variants/Dark Bush",
+            "Stone and Fountains/Mossy Boulder",
+            "Nature/Fern",
+            "Variants/Oak Sapling"
+          ],
+          "trees": [
+            "Trees/Oak Tree",
+            "Trees/Forest Tree",
+            "Variants/Oak Tree (Large)",
+            "Trees/Wide Oak",
+            "Variants/Oak Tree (Small)",
+            "Variants/Forest Tree (Large)"
+          ],
+          "finds": [
+            "Cave and Ruins/Large Collapsed Wall",
+            "Stone and Fountains/Broken Pillar",
+            "Dungeon/Skeleton",
+            "Essentials/Chest",
+            "Stone and Fountains/Statue"
+          ],
+          "entrance": [{ "id": "ruins", "props": [{ "variant": "forest", "decay": 1 }] }],
+          "common": [
+            { "id": "ruins", "props": [{ "variant": "forest" }], "weight": 1.6 },
+            { "id": "crypt", "props": [{ "variant": "ruined" }] },
+            { "id": "dungeon-storage", "props": [{ "variant": "ruined" }] },
+            { "id": "puzzle-room", "props": [{ "variant": "moss" }] },
+            { "id": "ritual-chamber", "props": [{ "variant": "nature", "round": false }] },
+            { "id": "bandit-hideout", "props": [{ "variant": "ruin" }] },
+            { "id": "torture-chamber", "props": [{ "variant": "mossy" }] },
+            { "id": "alchemy-lab", "props": [{ "variant": "green" }] },
+            { "id": "statue-gallery", "props": [{ "variant": "ruined" }] },
+            { "id": "collapsed-hall", "props": [{ "variant": "stone" }] },
+            { "id": "oubliette", "props": [{ "variant": "mossy" }] },
+            { "id": "monster-cages", "props": [{ "variant": "mossy" }] }
+          ],
+          "treasure": [{ "id": "treasury", "props": [{ "variant": "cursed" }] }],
+          "boss": [
+            { "id": "portal-chamber", "props": [{ "variant": "green" }] },
+            { "id": "ritual-chamber", "props": [{ "variant": "nature", "round": false }] },
+            { "id": "idol-chamber", "props": [{ "variant": "jungle" }] }
+          ]
+        },
+        "prison": {
+          "wall": "Large Grey Blocks",
+          "floor": "Large Flagstones",
+          "fineFloor": "Grey Flagstones",
+          "hallFloor": "Large Flagstones",
+          "stairs": "Limestone Slabs",
+          "doors": {
+            "single": ["Iron Door", "Cell Door", "Iron Rivet Door"],
+            "double": ["Iron Double Door", "Portcullis"],
+            "arch": "Stone Arch",
+            "wideArch": "Raised Portcullis",
+            "secret": "Secret Door"
+          },
+          "rock": { "far": "Shadow Ground", "mid": "Granite Ground", "near": "Gravel" },
+          "ambient": "#8a8d99",
+          "torch": { "item": "Cave and Ruins/Wall Torch", "color": "#ffb060" },
+          "litter": [
+            "Dungeon/Straw Pile",
+            "Dungeon/Ball and Chain",
+            "Dungeon/Prisoner Bucket",
+            "Dungeon/Blood Stain",
+            "Cave and Ruins/Rubble Small",
+            "Farm and Harbor/Rat",
+            "Dungeon/Floor Grate",
+            "Cave and Ruins/Cracked Tiles"
+          ],
+          "rubble": [
+            "Cave and Ruins/Large Rock Formation",
+            "Cave and Ruins/Rock Formation",
+            "Cave and Ruins/Stalagmite Cluster",
+            "Variants/Rock Cluster"
+          ],
+          "finds": [
+            "Dungeon/Skeleton",
+            "Dungeon/Hanging Cage",
+            "Dungeon/Prison Cot",
+            "Dungeon/Pit Trap"
+          ],
+          "entrance": [{ "id": "guard-post", "props": [{ "variant": "blue", "roof": false }] }],
+          "common": [
+            { "id": "prison", "props": [{ "variant": "stone" }], "weight": 2.4 },
+            { "id": "torture-chamber", "props": [{ "variant": "stone" }] },
+            { "id": "guard-post", "props": [{ "variant": "blue", "roof": false }] },
+            { "id": "barracks", "props": [{ "variant": "blue", "roof": false, "windows": false }] },
+            { "id": "dungeon-storage", "props": [{ "variant": "store" }] },
+            { "id": "armory", "props": [{ "variant": "blue" }] },
+            { "id": "castle-kitchen", "props": [{ "variant": "stone" }] },
+            {
+              "id": "oubliette",
+              "props": [{ "variant": "stone" }, { "variant": "dark" }],
+              "weight": 1.3
+            },
+            { "id": "monster-cages", "props": [{ "variant": "stone" }, { "variant": "dark" }] }
+          ],
+          "treasure": [{ "id": "armory", "props": [{ "variant": "blue" }] }],
+          "boss": [
+            { "id": "arena", "props": [{ "variant": "blood" }] },
+            { "id": "torture-chamber", "props": [{ "variant": "dark" }] }
+          ]
+        },
+        "temple": {
+          "wall": "Sandstone Ashlar Wall",
+          "floor": "Sandstone Flagstones",
+          "fineFloor": "Sandstone Blocks",
+          "hallFloor": "Sandstone Flagstones",
+          "stairs": "Sandstone Blocks",
+          "doors": {
+            "single": ["Temple Gold Door", "Pivot Stone Door"],
+            "double": ["Temple Double Door", "Gilded Spear Gate"],
+            "arch": "Sandstone Arch",
+            "wideArch": "Wide Brick Arch",
+            "secret": "Sandstone Secret Door"
+          },
+          "rock": { "far": "Desert Dunes", "mid": "Sand", "near": "Sandstone Ground" },
+          "ambient": "#b3a593",
+          "torch": { "item": "Stone and Fountains/Stone Brazier", "color": "#ffc070" },
+          "litter": [
+            "Pots and Vases/Broken Pot",
+            "Storage and Kitchen/Amphora",
+            "Storage and Kitchen/Urn",
+            "Variants/Sandstone Cluster",
+            "Cave and Ruins/Cracked Tiles",
+            "Shops and Graveyard/Bone Scatter",
+            "Temple/Offering Bowl"
+          ],
+          "rubble": [
+            "Variants/Sandstone Boulder",
+            "Variants/Sandstone Cluster",
+            "Variants/Flat Sandstone"
+          ],
+          "finds": [
+            "Stone and Fountains/Sarcophagus",
+            "Temple/Goddess Statue",
+            "Dungeon/Spike Trap",
+            "Tavern and Treasure/Ornate Chest"
+          ],
+          "entrance": [
+            { "id": "chapel", "props": [{ "variant": "light", "roof": false, "windows": false }] }
+          ],
+          "common": [
+            { "id": "crypt", "props": [{ "variant": "noble" }] },
+            { "id": "scriptorium", "props": [{ "variant": "monastic", "windows": false }] },
+            { "id": "puzzle-room", "props": [{ "variant": "gold" }], "weight": 1.4 },
+            { "id": "infirmary", "props": [{ "variant": "temple", "windows": false }] },
+            { "id": "chapel", "props": [{ "variant": "light", "roof": false, "windows": false }] },
+            { "id": "ossuary", "props": [{ "variant": "sacred" }] },
+            { "id": "dungeon-storage", "props": [{ "variant": "cellar" }] },
+            { "id": "bathroom", "props": [{ "variant": "marble" }] },
+            { "id": "statue-gallery", "props": [{ "variant": "stone" }] },
+            {
+              "id": "reliquary-hall",
+              "props": [
+                { "variant": "gold", "roof": false, "windows": false },
+                { "variant": "monastic", "roof": false, "windows": false }
+              ]
+            },
+            {
+              "id": "mausoleum",
+              "props": [{ "variant": "marble", "roof": false, "windows": false }]
+            }
+          ],
+          "treasure": [{ "id": "treasury", "props": [{ "variant": "royal" }] }],
+          "boss": [
+            { "id": "sun-temple", "props": [{ "variant": "sun", "roof": false }] },
+            { "id": "idol-chamber", "props": [{ "variant": "desert" }] },
+            { "id": "fire-temple", "props": [{ "variant": "sand", "roof": false }] }
+          ]
+        },
+        "dwarven": {
+          "wall": "Basalt Wall",
+          "floor": "Basalt Ashlar",
+          "fineFloor": "Granite Ashlar",
+          "hallFloor": "Basalt Ashlar",
+          "stairs": "Limestone Slabs",
+          "doors": {
+            "single": ["Dwarven Stone Door", "Bronze Rivet Door"],
+            "double": ["Dwarven Double Door", "Bronze Double Door"],
+            "arch": "Dark Stone Arch",
+            "wideArch": "Wide Stone Arch",
+            "secret": "Dark Secret Door"
+          },
+          "rock": { "far": "Shadow Ground", "mid": "Basalt Ground", "near": "Slate Shards" },
+          "ambient": "#aaa4a8",
+          "torch": { "item": "Cave and Ruins/Square Brazier", "color": "#ffa850" },
+          "litter": [
+            "Storage and Kitchen/Keg",
+            "Cave and Ruins/Iron Ore Pile",
+            "Cave and Ruins/Gold Ore Pile",
+            "Workshop/Ingots",
+            "Cave and Ruins/Rubble Small",
+            "Essentials/Barrel",
+            "Workshop/Pickaxe"
+          ],
+          "rubble": [
+            "Variants/Basalt Boulder",
+            "Variants/Basalt Cluster",
+            "Variants/Slate Cluster"
+          ],
+          "finds": [
+            "Cave and Ruins/Minecart with Gold",
+            "Stone and Fountains/Statue",
+            "Essentials/Chest",
+            "Cave and Ruins/Large Collapsed Wall"
+          ],
+          "entrance": [{ "id": "guard-post", "props": [{ "variant": "red", "roof": false }] }],
+          "common": [
+            { "id": "smithy", "props": [{ "variant": "dwarven", "roof": false }], "weight": 1.5 },
+            { "id": "brewery", "props": [{ "variant": "dwarven", "roof": false }], "weight": 1.3 },
+            { "id": "barracks", "props": [{ "variant": "red", "roof": false, "windows": false }] },
+            { "id": "armory", "props": [{ "variant": "red" }] },
+            { "id": "banquet-hall", "props": [{ "variant": "red", "windows": false }] },
+            { "id": "golem-workshop", "props": [{ "variant": "steel" }, { "variant": "stone" }] },
+            { "id": "dungeon-storage", "props": [{ "variant": "store" }] },
+            { "id": "castle-kitchen", "props": [{ "variant": "stone" }] },
+            { "id": "crypt", "props": [{ "variant": "noble" }] },
+            { "id": "ancient-forge", "props": [{ "variant": "basalt" }, { "variant": "bronze" }] },
+            { "id": "statue-gallery", "props": [{ "variant": "stone" }] }
+          ],
+          "treasure": [{ "id": "treasury", "props": [{ "variant": "dwarven" }] }],
+          "boss": [{ "id": "throne-room", "props": [{ "variant": "red", "windows": false }] }]
+        },
+        "arcane": {
+          "wall": "Blue Stone Wall",
+          "floor": "Blue-Grey Flagstones",
+          "fineFloor": "Slate Slabs",
+          "hallFloor": "Blue-Grey Flagstones",
+          "stairs": "Limestone Slabs",
+          "doors": {
+            "single": ["Ebony Panel Door", "Blue Painted Door"],
+            "double": ["Ebony Double Door", "Blue Double Door"],
+            "arch": "Blue Magic Doorway",
+            "wideArch": "Wide Stone Arch",
+            "secret": "Bookshelf Secret Door"
+          },
+          "rock": { "far": "Shadow Ground", "mid": "Obsidian Field", "near": "Slate Shards" },
+          "ambient": "#8c8fa8",
+          "torch": { "item": "Cave and Ruins/Blue Orb Lamp", "color": "#8fc4ff" },
+          "litter": [
+            "Magic and Alchemy/Blue Crystals",
+            "Tavern and Treasure/Book Pile",
+            "Magic and Alchemy/Scroll Pile",
+            "Cave and Ruins/Broken Pottery",
+            "Tavern and Treasure/Scattered Books",
+            "Magic and Alchemy/Candle Cluster"
+          ],
+          "rubble": [
+            "Cave and Ruins/Blue Crystal Formation",
+            "Variants/Slate Cluster",
+            "Cave and Ruins/Large Rock Formation",
+            "Cave and Ruins/Rock Formation",
+            "Cave and Ruins/Stalagmite Cluster",
+            "Variants/Rock Cluster"
+          ],
+          "finds": [
+            "Magic and Alchemy/Teleport Circle",
+            "Magic and Alchemy/Orb on Pedestal",
+            "Stone and Fountains/Statue",
+            "Tavern and Treasure/Mimic"
+          ],
+          "entrance": [{ "id": "study", "props": [{ "variant": "scholar", "windows": false }] }],
+          "common": [
+            { "id": "wizard-lab", "props": [{ "variant": "blue", "round": false }], "weight": 1.3 },
+            { "id": "library", "props": [{ "variant": "dark", "windows": false }], "weight": 1.3 },
+            { "id": "alchemy-lab", "props": [{ "variant": "blue" }] },
+            { "id": "golem-workshop", "props": [{ "variant": "arcane" }] },
+            { "id": "scriptorium", "props": [{ "variant": "royal", "windows": false }] },
+            { "id": "classroom", "props": [{ "variant": "magic", "windows": false }] },
+            { "id": "study", "props": [{ "variant": "scholar", "windows": false }] },
+            { "id": "observatory", "props": [{ "variant": "night", "roof": false }] },
+            { "id": "ritual-chamber", "props": [{ "variant": "void", "round": false }] },
+            { "id": "rune-vault", "props": [{ "variant": "blue" }, { "variant": "violet" }] },
+            { "id": "summoning-room", "props": [{ "variant": "void" }, { "variant": "spirit" }] }
+          ],
+          "treasure": [{ "id": "treasury", "props": [{ "variant": "cursed" }] }],
+          "boss": [
+            { "id": "portal-chamber", "props": [{ "variant": "blue" }, { "variant": "purple" }] }
+          ]
+        },
+        "infernal": {
+          "wall": "Obsidian Wall",
+          "floor": "Basalt Ashlar",
+          "fineFloor": "Basalt Ashlar",
+          "hallFloor": "Basalt Ashlar",
+          "stairs": "Limestone Slabs",
+          "doors": {
+            "single": ["Iron Rivet Door", "Ebony Plank Door"],
+            "double": ["Dark Portcullis", "Ebony Double Door"],
+            "arch": "Fire Magic Doorway",
+            "wideArch": "Wide Stone Arch",
+            "secret": "Dark Secret Door"
+          },
+          "rock": { "far": "Obsidian Field", "mid": "Cooled Lava", "near": "Volcanic Ash" },
+          "ambient": "#b8a0a0",
+          "torch": { "item": "Cave and Ruins/Brazier", "color": "#ff8a4a" },
+          "litter": [
+            "Dungeon/Skull Pile",
+            "Cave and Ruins/Ash Pile",
+            "Cave and Ruins/Scorch Mark",
+            "Dungeon/Blood Stain",
+            "Magic and Alchemy/Bones",
+            "Dungeon/Floor Chains"
+          ],
+          "rubble": [
+            "Variants/Basalt Boulder",
+            "Variants/Jagged Basalt",
+            "Variants/Basalt Cluster"
+          ],
+          "finds": [
+            "Magic and Alchemy/Chalk Pentagram",
+            "Dungeon/Hanging Cage",
+            "Stone and Fountains/Sacrificial Altar",
+            "Shops and Graveyard/Giant Ribcage"
+          ],
+          "entrance": [{ "id": "ossuary", "props": [{ "variant": "cursed" }] }],
+          "common": [
+            {
+              "id": "ritual-chamber",
+              "props": [{ "variant": "blood", "round": false }],
+              "weight": 1.4
+            },
+            { "id": "torture-chamber", "props": [{ "variant": "dark" }], "weight": 1.3 },
+            { "id": "ossuary", "props": [{ "variant": "cursed" }] },
+            { "id": "crypt", "props": [{ "variant": "stone" }] },
+            { "id": "alchemy-lab", "props": [{ "variant": "crimson" }] },
+            { "id": "prison", "props": [{ "variant": "dark" }] },
+            { "id": "chapel", "props": [{ "variant": "dark", "roof": false, "windows": false }] },
+            { "id": "armory", "props": [{ "variant": "red" }] },
+            { "id": "cult-quarters", "props": [{ "variant": "crimson" }] },
+            { "id": "monster-cages", "props": [{ "variant": "dark" }] }
+          ],
+          "treasure": [{ "id": "treasury", "props": [{ "variant": "cursed" }] }],
+          "boss": [
+            { "id": "necromancer-lair", "props": [{ "variant": "blood" }] },
+            { "id": "arena", "props": [{ "variant": "blood" }] },
+            { "id": "fire-temple", "props": [{ "variant": "basalt", "roof": false }] },
+            { "id": "summoning-room", "props": [{ "variant": "infernal" }] },
+            { "id": "bone-throne", "props": [{ "variant": "red" }] }
+          ]
+        },
+        "frozen": {
+          "wall": "Blue Ice Wall",
+          "floor": "Ice Floor",
+          "fineFloor": "Granite Slabs",
+          "hallFloor": "Ice Floor",
+          "stairs": "Limestone Slabs",
+          "doors": {
+            "single": ["Weathered Plank Door", "Iron Door"],
+            "double": ["Iron Double Door", "Studded Double Door"],
+            "arch": "Stone Arch",
+            "wideArch": "Wide Stone Arch",
+            "secret": "Secret Door"
+          },
+          "rock": { "far": "Snow", "mid": "Icy Snow", "near": "Frost" },
+          "trees": [
+            "Variants/Snowy Pine",
+            "Variants/Snowy Pine",
+            "Variants/Blue Spruce",
+            "Trees/Dead Tree"
+          ],
+          "ambient": "#8f9bb8",
+          "torch": { "item": "Cave and Ruins/Blue Fire Brazier Iron", "color": "#9fd0ff" },
+          "litter": [
+            "Cave and Ruins/White Crystal Formation",
+            "Dungeon/Skeleton",
+            "Cave and Ruins/Rubble Small",
+            "Magic and Alchemy/Bones",
+            "Essentials/Crate",
+            "Magic and Alchemy/Blue Crystals"
+          ],
+          "rubble": [
+            "Cave and Ruins/White Crystal Formation",
+            "Cave and Ruins/Blue Crystal Formation",
+            "Variants/Rock (Pale)"
+          ],
+          "finds": ["Dungeon/Skeleton", "Essentials/Chest", "Stone and Fountains/Statue"],
+          "entrance": [{ "id": "guard-post", "props": [{ "variant": "blue", "roof": false }] }],
+          "common": [
+            { "id": "crypt", "props": [{ "variant": "noble" }], "weight": 1.4 },
+            { "id": "dungeon-storage", "props": [{ "variant": "ruined" }, { "variant": "store" }] },
+            { "id": "barracks", "props": [{ "variant": "blue", "roof": false, "windows": false }] },
+            { "id": "armory", "props": [{ "variant": "blue" }] },
+            { "id": "chapel", "props": [{ "variant": "light", "roof": false, "windows": false }] },
+            { "id": "alchemy-lab", "props": [{ "variant": "blue" }] },
+            { "id": "prison", "props": [{ "variant": "stone" }] },
+            { "id": "banquet-hall", "props": [{ "variant": "blue", "windows": false }] },
+            { "id": "rune-vault", "props": [{ "variant": "blue" }] },
+            { "id": "statue-gallery", "props": [{ "variant": "ruined" }] },
+            { "id": "collapsed-hall", "props": [{ "variant": "stone" }] }
+          ],
+          "treasure": [{ "id": "treasury", "props": [{ "variant": "royal" }] }],
+          "boss": [
+            { "id": "throne-room", "props": [{ "variant": "blue", "windows": false }] },
+            { "id": "necromancer-lair", "props": [{ "variant": "violet" }] }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "format": 1,
+    "id": "farm",
+    "engine": "farm",
+    "order": 11,
+    "name": "farm",
+    "uses": ["base", "land"],
+    "options": [
+      {
+        "id": "theme",
+        "name": "theme",
+        "values": [
+          { "id": "mixed", "name": "mixed" },
+          { "id": "grain", "name": "grain" },
+          { "id": "ranch", "name": "ranch" },
+          { "id": "orchard", "name": "orchard" },
+          { "id": "vineyard", "name": "vineyard" }
+        ]
+      },
+      {
+        "id": "size",
+        "name": "size",
+        "values": [
+          { "id": "small", "name": "small" },
+          { "id": "medium", "name": "medium", "weight": 2 },
+          { "id": "large", "name": "large" },
+          { "id": "huge", "name": "huge", "weight": 0 }
+        ]
+      },
+      {
+        "id": "time",
+        "name": "time",
+        "values": [
+          { "id": "day", "name": "day", "weight": 2 },
+          { "id": "dusk", "name": "dusk" },
+          { "id": "night", "name": "night" }
+        ]
+      },
+      {
+        "id": "season",
+        "name": "season",
+        "values": [
+          { "id": "summer", "name": "summer", "weight": 2 },
+          { "id": "autumn", "name": "autumn" },
+          { "id": "winter", "name": "winter" }
+        ]
+      },
+      {
+        "id": "water",
+        "name": "water",
+        "values": [
+          { "id": "none", "name": "none" },
+          { "id": "pond", "name": "pond" }
+        ]
+      },
+      {
+        "id": "roofs",
+        "name": "roofs",
+        "values": [
+          { "id": "on", "name": "on" },
+          { "id": "off", "name": "off" }
+        ]
+      }
+    ],
+    "data": {
+      "sizes": {
+        "small": { "w": 34, "h": 26 },
+        "medium": { "w": 46, "h": 36 },
+        "large": { "w": 60, "h": 46 },
+        "huge": { "w": 78, "h": 58 }
+      },
+      "houses": [
+        {
+          "id": "cottage",
+          "size": [11, 8],
+          "props": [{ "variant": "timber" }, { "variant": "stone" }]
+        }
+      ],
+      "barns": [
+        {
+          "id": "barn",
+          "props": [{ "variant": "red" }, { "variant": "grey" }, { "variant": "stone" }],
+          "weight": 3
+        },
+        {
+          "id": "stable",
+          "props": [{ "variant": "timber" }, { "variant": "thatch" }],
+          "weight": 2
+        },
+        { "id": "granary" },
+        { "id": "dairy" },
+        { "id": "shearing-shed" }
+      ],
+      "sheds": [
+        { "id": "chicken-coop" },
+        { "id": "mill", "props": [{ "variant": "wood" }, { "variant": "stone" }] },
+        { "id": "hovel", "props": [{ "variant": "planks" }] },
+        { "id": "vegetable-garden" },
+        { "id": "apiary" }
+      ],
+      "fields": {
+        "mixed": [
+          {
+            "id": "crop-field",
+            "props": [
+              { "crop": "wheat" },
+              { "crop": "corn" },
+              { "crop": "cabbage" },
+              { "crop": "mixed" }
+            ],
+            "weight": 4
+          },
+          {
+            "id": "animal-pen",
+            "props": [
+              { "animals": "cows" },
+              { "animals": "sheep" },
+              { "animals": "pigs" },
+              { "animals": "horses" },
+              { "animals": "mixed" }
+            ],
+            "weight": 2
+          },
+          { "id": "orchard" },
+          { "id": "pumpkin-patch" },
+          { "id": "hay-field" }
+        ],
+        "grain": [
+          { "id": "crop-field", "props": [{ "crop": "wheat" }, { "crop": "corn" }], "weight": 5 },
+          { "id": "hay-field", "weight": 2 },
+          { "id": "animal-pen", "props": [{ "animals": "cows" }] }
+        ],
+        "ranch": [
+          {
+            "id": "animal-pen",
+            "props": [
+              { "animals": "cows" },
+              { "animals": "sheep" },
+              { "animals": "pigs" },
+              { "animals": "horses" },
+              { "animals": "mixed" }
+            ],
+            "weight": 4
+          },
+          { "id": "horse-paddock", "weight": 2 },
+          { "id": "hay-field" },
+          { "id": "crop-field", "props": [{ "crop": "corn" }] }
+        ],
+        "orchard": [
+          {
+            "id": "orchard",
+            "props": [{ "variant": "apple" }, { "variant": "blossom" }, { "variant": "olive" }],
+            "weight": 4
+          },
+          { "id": "apiary" },
+          { "id": "lavender-field" },
+          { "id": "pumpkin-patch" }
+        ],
+        "vineyard": [
+          { "id": "vineyard", "weight": 5 },
+          { "id": "orchard", "props": [{ "variant": "olive" }] },
+          { "id": "lavender-field" },
+          { "id": "crop-field", "props": [{ "crop": "wheat" }] }
+        ]
+      },
+      "bareSheds": ["chicken-coop", "mill", "hovel"],
+      "bareFields": [
+        {
+          "id": "crop-field",
+          "props": [
+            { "crop": "wheat" },
+            { "crop": "corn" },
+            { "crop": "cabbage" },
+            { "crop": "mixed" }
+          ],
+          "weight": 3
+        },
+        { "id": "animal-pen", "props": [{ "animals": "pigs" }, { "animals": "horses" }] }
+      ],
+      "yardStuff": [
+        "Town/Hay Pile",
+        "Town/Round Hay Bale",
+        "Town/Square Hay Bale",
+        "Town/Wheelbarrow",
+        "Essentials/Barrel",
+        "Farm and Harbor/Feed Trough",
+        "Farm and Harbor/Chicken",
+        "Farm and Harbor/Brown Hen",
+        "Farm and Harbor/Dog",
+        "Farm and Harbor/Milk Churn",
+        "Camp and Travel/Firewood Bundle",
+        "Farm and Harbor/Compost Heap"
+      ],
+      "things": {
+        "dirt": "Dirt",
+        "well": "Essentials/Well",
+        "cart": "Town/Cart",
+        "lamp": "Town/Street Lamp"
+      }
+    }
+  },
+  {
+    "format": 1,
+    "id": "harbor",
+    "engine": "harbor",
+    "order": 13,
+    "name": "harbor",
+    "uses": ["base", "land", "shores"],
+    "options": [
+      {
+        "id": "biome",
+        "name": "biome",
+        "values": [
+          { "id": "temperate", "name": "temperate" },
+          { "id": "tropical", "name": "tropical" },
+          { "id": "snow", "name": "snow" }
+        ]
+      },
+      {
+        "id": "size",
+        "name": "size",
+        "values": [
+          { "id": "small", "name": "small" },
+          { "id": "medium", "name": "medium", "weight": 2 },
+          { "id": "large", "name": "large" },
+          { "id": "huge", "name": "huge", "weight": 0 }
+        ]
+      },
+      {
+        "id": "time",
+        "name": "time",
+        "values": [
+          { "id": "day", "name": "day", "weight": 2 },
+          { "id": "dusk", "name": "dusk" },
+          { "id": "night", "name": "night" }
+        ]
+      },
+      {
+        "id": "ships",
+        "name": "ships",
+        "advanced": true,
+        "values": [
+          { "id": "few", "name": "few", "weight": 0 },
+          { "id": "some", "name": "some" },
+          { "id": "many", "name": "many", "weight": 0 }
+        ]
+      },
+      {
+        "id": "roofs",
+        "name": "roofs",
+        "values": [
+          { "id": "on", "name": "on" },
+          { "id": "off", "name": "off" }
+        ]
+      }
+    ],
+    "data": {
+      "sizes": {
+        "small": { "w": 32, "h": 36 },
+        "medium": { "w": 46, "h": 46 },
+        "large": { "w": 62, "h": 54 },
+        "huge": { "w": 82, "h": 62 }
+      },
+      "quayHouses": [
+        {
+          "id": "warehouse",
+          "props": [{ "variant": "wood" }, { "variant": "brick" }],
+          "weight": 4
+        },
+        { "id": "tavern", "props": [{ "variant": "harbor" }], "weight": 2 },
+        { "id": "general-store", "props": [{ "variant": "port" }], "weight": 2 },
+        { "id": "fishmonger", "weight": 2 },
+        { "id": "pirate-tavern" },
+        { "id": "carpentry", "props": [{ "variant": "open" }] }
+      ],
+      "backHouses": [
+        { "id": "cottage", "props": [{ "variant": "timber" }, { "variant": "log" }], "weight": 5 },
+        { "id": "hovel", "size": [8, 7], "props": [{ "variant": "planks" }], "weight": 2 },
+        { "id": "inn" },
+        { "id": "bakery" },
+        { "id": "smithy" },
+        { "id": "cartographer" }
+      ],
+      "rooms": [{ "id": "ship-deck" }, { "id": "ship-cabin" }],
+      "ships": [
+        "SRD Mounts and Vehicles/Sailing Ship",
+        "SRD Mounts and Vehicles/Keelboat",
+        "SRD Mounts and Vehicles/Galley",
+        "SRD Mounts and Vehicles/Longship",
+        "SRD Mounts and Vehicles/Warship"
+      ],
+      "things": {
+        "quay": "Large Flagstones",
+        "curb": "Stone Curb",
+        "lamp": "Town/Street Lamp",
+        "cart": "Town/Cart",
+        "boardwalk": "Boardwalk",
+        "buoy": "Farm and Harbor/Buoy",
+        "bridge": "Plank Bridge"
+      }
+    }
+  },
+  {
+    "format": 1,
+    "id": "islands",
+    "engine": "islands",
+    "order": 20,
+    "name": "islands",
+    "uses": ["base", "land"],
+    "options": [
+      {
+        "id": "theme",
+        "name": "theme",
+        "values": [
+          { "id": "astral", "name": "astral" },
+          { "id": "verdant", "name": "verdant" },
+          { "id": "ember", "name": "ember" },
+          { "id": "frozen", "name": "frozen" }
+        ]
+      },
+      {
+        "id": "size",
+        "name": "size",
+        "values": [
+          { "id": "small", "name": "small" },
+          { "id": "medium", "name": "medium", "weight": 2 },
+          { "id": "large", "name": "large" },
+          { "id": "huge", "name": "huge", "weight": 0 }
+        ]
+      },
+      {
+        "id": "links",
+        "name": "links",
+        "advanced": true,
+        "values": [
+          { "id": "some", "name": "some" },
+          { "id": "many", "name": "many", "weight": 0 }
+        ]
+      }
+    ],
+    "data": {
+      "themes": {
+        "astral": {
+          "biome": {
+            "from": "fey",
+            "ground": "Crystal Ground",
+            "patches": [
+              ["Blue-Green Grass", 6, 0.5, 0.85],
+              ["Amethyst Bed", 4, 0.2, 0.7]
+            ],
+            "woods": 0.3,
+            "crag": "#8d88b0"
+          },
+          "void": "Shadow Ground",
+          "haze": "Amethyst Bed",
+          "drift": ["Magic and Alchemy/Purple Crystals", "Magic and Alchemy/Blue Crystals"],
+          "glow": "#a68cff",
+          "bridge": "Rope Bridge",
+          "places": [
+            { "id": "portal-chamber", "props": [{ "variant": "purple" }, { "variant": "blue" }] },
+            { "id": "observatory" },
+            { "id": "scrying-pool" },
+            { "id": "wizard-lab", "props": [{ "variant": "violet" }] },
+            { "id": "stone-circle", "props": [{ "variant": "fey", "trees": false }] },
+            { "id": "ruins", "props": [{ "variant": "forest" }] }
+          ],
+          "ambient": "#b3aedb"
+        },
+        "verdant": {
+          "biome": { "from": "forest" },
+          "void": "Shadow Ground",
+          "haze": "Slate Shards",
+          "drift": ["Essentials/Rock", "Variants/Boulder (Small)"],
+          "glow": "#9fe0b0",
+          "bridge": "Old Rope Bridge",
+          "places": [
+            { "id": "ruins", "props": [{ "variant": "forest" }] },
+            { "id": "forest-shrine", "props": [{ "variant": "green", "trees": 0 }] },
+            { "id": "cottage", "props": [{ "variant": "log", "roof": false }] },
+            { "id": "stone-circle", "props": [{ "variant": "druid", "trees": false }] },
+            { "id": "clearing", "props": [{ "variant": "summer", "density": 25 }] },
+            { "id": "meditation-garden" }
+          ],
+          "ambient": "#f2f0ff"
+        },
+        "ember": {
+          "biome": { "from": "volcanic" },
+          "void": "Glowing Lava Crust",
+          "haze": "Lava Crust",
+          "drift": ["Cave and Ruins/Red Crystal Formation", "Essentials/Rock"],
+          "glow": "#ff7a35",
+          "bridge": "Plank Bridge",
+          "places": [
+            { "id": "ritual-chamber", "props": [{ "variant": "blood", "cultists": 4 }] },
+            { "id": "fire-temple" },
+            { "id": "ancient-forge" },
+            { "id": "ruins", "props": [{ "variant": "desert" }] },
+            { "id": "necromancer-lair", "props": [{ "variant": "blood" }] },
+            { "id": "battlefield" }
+          ],
+          "ambient": "#e6b8a0"
+        },
+        "frozen": {
+          "biome": { "from": "snow" },
+          "void": "Shadow Ground",
+          "haze": "Slate Shards",
+          "drift": ["Magic and Alchemy/Blue Crystals", "Essentials/Rock"],
+          "glow": "#9fd4ff",
+          "bridge": "Rope Bridge",
+          "places": [
+            { "id": "stone-circle", "props": [{ "variant": "snow", "trees": false }] },
+            { "id": "ruins", "props": [{ "variant": "snow" }] },
+            { "id": "snow-camp" },
+            { "id": "observatory", "props": [{ "variant": "night" }] },
+            { "id": "igloo" },
+            { "id": "forest-shrine", "props": [{ "variant": "snow", "trees": 0 }] }
+          ],
+          "ambient": "#cfdcf5"
+        }
+      },
+      "sizes": {
+        "small": { "w": 30, "h": 22 },
+        "medium": { "w": 42, "h": 30 },
+        "large": { "w": 56, "h": 40 },
+        "huge": { "w": 72, "h": 52 }
+      }
+    }
+  },
+  {
+    "format": 1,
+    "id": "land",
+    "data": {
+      "biomes": {
+        "forest": {
+          "ground": "Summer Grass",
+          "floor": "Forest Floor",
+          "patches": [
+            ["Deep Green Grass", 7, 0.45, 0.8],
+            ["Clover Field", 4, 0.16, 0.6]
+          ],
+          "trees": [
+            "Trees/Forest Tree",
+            "Trees/Oak Tree",
+            "Variants/Oak Tree (Large)",
+            "Trees/Wide Oak",
+            "Variants/Forest Tree (Large)",
+            "Variants/Oak Tree (Small)",
+            "Trees/Twin Crown Tree"
+          ],
+          "odd": ["Trees/Birch Tree", "Trees/Pine Tree", "Trees/Dead Tree"],
+          "bushes": [
+            "Essentials/Bush",
+            "Variants/Dark Bush",
+            "Variants/Bush (Large)",
+            "Variants/Light Bush"
+          ],
+          "tufts": [
+            "Nature/Grass Tuft",
+            "Variants/Grass Tuft 2",
+            "Nature/Tall Grass",
+            "Nature/Clover",
+            "Nature/White Flowers",
+            "Nature/Yellow Flowers",
+            "Nature/Blue Flowers",
+            "Nature/Fern"
+          ],
+          "rocks": [
+            "Essentials/Rock",
+            "Variants/Boulder (Small)",
+            "Variants/Rock Cluster",
+            "Stone and Fountains/Mossy Boulder",
+            "Variants/Boulder (Large)"
+          ],
+          "litter": [
+            "Nature/Twigs",
+            "Nature/Fallen Branch",
+            "Nature/Pebbles",
+            "Nature/Fallen Log",
+            "Trees/Tree Stump",
+            "Nature/Mossy Log",
+            "Nature/Brown Mushrooms",
+            "Nature/Red Mushrooms"
+          ],
+          "woods": 0.72,
+          "road": "Packed Earth",
+          "roadEdge": "Trampled Grass",
+          "shore": "Riverbank",
+          "water": { "deep": "#2b6f86", "shallow": "#69aab4" },
+          "reeds": ["Farm and Harbor/Reed Clump", "Nature/Reeds", "Variants/Reeds 2"],
+          "crag": "#a9a69c"
+        },
+        "autumn": {
+          "ground": "Autumn Grass",
+          "floor": "Leaf Litter",
+          "patches": [
+            ["Yellow Leaves", 4, 0.18, 0.7],
+            ["Red Leaves", 4, 0.16, 0.65]
+          ],
+          "trees": [
+            "Trees/Autumn Tree",
+            "Variants/Golden Autumn Tree",
+            "Variants/Orange Autumn Tree",
+            "Trees/Crimson Tree",
+            "Variants/Golden Autumn Tree"
+          ],
+          "odd": [
+            "Trees/Pine Tree",
+            "Variants/Withered Tree",
+            "Trees/Dead Tree",
+            "Variants/Crimson Tree (Small)"
+          ],
+          "bushes": ["Variants/Autumn Bush", "Variants/Olive Bush", "Variants/Red Berry Bush"],
+          "tufts": [
+            "Variants/Dry Grass Tuft",
+            "Nature/Fallen Leaves",
+            "Nature/Dry Leaves",
+            "Nature/Tall Grass",
+            "Variants/Dry Grass Tuft"
+          ],
+          "rocks": ["Essentials/Rock", "Variants/Boulder (Small)", "Variants/Rock Cluster"],
+          "litter": [
+            "Nature/Twigs",
+            "Nature/Fallen Branch",
+            "Nature/Pebbles",
+            "Nature/Fallen Log",
+            "Trees/Tree Stump",
+            "Nature/Mossy Log",
+            "Nature/Brown Mushrooms",
+            "Nature/Red Mushrooms",
+            "Nature/Autumn Leaf Pile",
+            "Nature/Dry Leaves"
+          ],
+          "woods": 0.62,
+          "road": "Dirt",
+          "roadEdge": "Dry Grass",
+          "shore": "Riverbank",
+          "water": { "deep": "#2f6672", "shallow": "#7aa39c" },
+          "reeds": ["Farm and Harbor/Reed Clump", "Nature/Reeds", "Variants/Reeds 2"],
+          "crag": "#b0a392"
+        },
+        "snow": {
+          "cold": true,
+          "ground": "Fresh Snow",
+          "floor": "Snowy Grass",
+          "patches": [
+            ["Snow", 7, 0.45, 0.8],
+            ["Icy Snow", 5, 0.22, 0.6]
+          ],
+          "trees": [
+            "Variants/Snowy Pine",
+            "Variants/Snowy Tree",
+            "Variants/Snowy Pine",
+            "Variants/Blue Spruce"
+          ],
+          "odd": ["Trees/Dead Tree", "Variants/Dead Tree 2", "Variants/Dead Pine"],
+          "bushes": ["Variants/Snowy Bush"],
+          "tufts": ["Variants/Dry Grass Tuft", "Variants/Dark Twigs", "Nature/Twigs"],
+          "rocks": ["Variants/Rock (Pale)", "Variants/Granite Boulder", "Variants/Boulder (Small)"],
+          "litter": [
+            "Nature/Fallen Branch",
+            "Nature/Pine Cone",
+            "Trees/Tree Stump",
+            "Variants/Dark Log"
+          ],
+          "woods": 0.6,
+          "road": "Dirty Snow",
+          "roadEdge": "Snow with Footprints",
+          "shore": "Slush",
+          "water": { "deep": "#3c7f9f", "shallow": "#a7d3e2" },
+          "reeds": ["Variants/Dry Grass Tuft"],
+          "crag": "#b9c3cf"
+        },
+        "plains": {
+          "ground": "Spring Grass",
+          "floor": "Long Grass",
+          "patches": [
+            ["Wildflower Meadow", 5, 0.22, 0.8],
+            ["Dry Grass", 6, 0.22, 0.6]
+          ],
+          "trees": ["Trees/Oak Tree", "Trees/Wide Oak", "Trees/Young Tree", "Variants/Spring Tree"],
+          "odd": ["Trees/Blossom Tree", "Trees/Birch Tree"],
+          "bushes": [
+            "Essentials/Bush",
+            "Variants/Light Bush",
+            "Variants/Yellow Flower Bush",
+            "Variants/White Flower Bush",
+            "Variants/Blueberry Bush"
+          ],
+          "tufts": [
+            "Nature/Grass Tuft",
+            "Variants/Grass Tuft 2",
+            "Nature/Tall Grass",
+            "Nature/Clover",
+            "Nature/White Flowers",
+            "Nature/Yellow Flowers",
+            "Nature/Blue Flowers",
+            "Nature/Fern",
+            "Nature/Red Flowers",
+            "Variants/Purple Flowers",
+            "Variants/Lavender"
+          ],
+          "rocks": [
+            "Essentials/Rock",
+            "Variants/Boulder (Small)",
+            "Variants/Rock Cluster",
+            "Variants/Flat Rock"
+          ],
+          "litter": ["Nature/Pebbles", "Nature/Twigs", "Trees/Tree Stump"],
+          "woods": 0.2,
+          "road": "Dirt",
+          "roadEdge": "Trampled Grass",
+          "shore": "Riverbank",
+          "water": { "deep": "#2b6f86", "shallow": "#69aab4" },
+          "reeds": ["Farm and Harbor/Reed Clump", "Nature/Reeds", "Variants/Reeds 2"],
+          "crag": "#b3aea2"
+        },
+        "desert": {
+          "ground": "Desert Dunes",
+          "floor": "Cracked Earth",
+          "patches": [
+            ["Sand", 7, 0.4, 0.8],
+            ["Sandstone Ground", 5, 0.17, 0.75]
+          ],
+          "trees": ["Trees/Palm Tree", "Variants/Dead Tree 2", "Trees/Dead Tree"],
+          "odd": ["Variants/Dead Tree (Small)"],
+          "bushes": ["Variants/Dry Grass Tuft", "Variants/Olive Bush"],
+          "tufts": ["Variants/Dry Grass Tuft", "Nature/Pebbles", "Variants/Pebble Patch"],
+          "rocks": [
+            "Variants/Sandstone Boulder",
+            "Variants/Sandstone Cluster",
+            "Variants/Flat Sandstone",
+            "Farm and Harbor/Red Rock"
+          ],
+          "litter": [
+            "Cave and Ruins/Cave Bones",
+            "Nature/Twigs",
+            "Shading and Foliage/Ground Cracks 2"
+          ],
+          "woods": 0.17,
+          "road": "Yellow Earth",
+          "roadEdge": "Sandy Grass",
+          "shore": "Sandy Grass",
+          "water": { "deep": "#2a8290", "shallow": "#7cc3bd" },
+          "reeds": ["Farm and Harbor/Reed Clump", "Nature/Reeds", "Variants/Reeds 2"],
+          "crag": "#d0a878"
+        },
+        "swamp": {
+          "ground": "Swamp",
+          "floor": "Bog",
+          "patches": [
+            ["Moss", 5, 0.26, 0.8],
+            ["Wet Mud", 4, 0.2, 0.8]
+          ],
+          "trees": [
+            "Variants/Withered Tree",
+            "Trees/Dead Tree",
+            "Variants/Olive Tree",
+            "Trees/Forest Tree",
+            "Variants/Dead Tree 2"
+          ],
+          "odd": ["Variants/Teal Tree"],
+          "bushes": ["Variants/Olive Bush", "Variants/Dark Bush", "Variants/Dark Fern"],
+          "tufts": [
+            "Variants/Marsh Reeds",
+            "Nature/Fern",
+            "Nature/Tall Grass",
+            "Nature/Reeds",
+            "Nature/Brown Mushrooms",
+            "Nature/Grass Tuft"
+          ],
+          "rocks": [
+            "Stone and Fountains/Mossy Boulder",
+            "Variants/Mossy Boulder 2",
+            "Variants/Mossy Rock (Small)"
+          ],
+          "litter": [
+            "Nature/Mossy Log",
+            "Variants/Mossy Dark Log",
+            "Nature/Twigs",
+            "Cave and Ruins/Root Tangle"
+          ],
+          "woods": 0.45,
+          "road": "Mud",
+          "roadEdge": "Peat",
+          "shore": "Wet Mud",
+          "water": { "deep": "#3a5a3c", "shallow": "#75875a" },
+          "reeds": [
+            "Variants/Marsh Reeds",
+            "Farm and Harbor/Reed Clump",
+            "Nature/Reeds",
+            "Variants/Reeds 2"
+          ],
+          "crag": "#8b9478"
+        },
+        "volcanic": {
+          "ground": "Volcanic Ash",
+          "floor": "Scorched Earth",
+          "patches": [
+            ["Basalt Ground", 6, 0.4, 0.85],
+            ["Cooled Lava", 4, 0.2, 0.85]
+          ],
+          "trees": ["Trees/Dead Tree", "Variants/Dead Tree 2", "Variants/Dead Pine"],
+          "odd": ["Variants/Dead Tree (Small)"],
+          "bushes": ["Variants/Basalt Cluster", "Variants/Jagged Basalt"],
+          "tufts": ["Nature/Pebbles", "Variants/Dark Twigs", "Shading and Foliage/Ground Cracks 2"],
+          "rocks": [
+            "Variants/Basalt Boulder",
+            "Variants/Basalt Cluster",
+            "Variants/Jagged Basalt",
+            "Farm and Harbor/Dark Rocks"
+          ],
+          "litter": [
+            "Cave and Ruins/Ash Pile",
+            "Cave and Ruins/Scorch Mark",
+            "Cave and Ruins/Cave Bones"
+          ],
+          "woods": 0.14,
+          "road": "Fine Gravel",
+          "roadEdge": "Ash",
+          "shore": "Cooled Lava",
+          "water": { "deep": "#e2560f", "shallow": "#ffb737" },
+          "reeds": ["Variants/Jagged Basalt"],
+          "crag": "#7d7474",
+          "hot": true
+        },
+        "fey": {
+          "ground": "Fey Grass",
+          "floor": "Thick Moss",
+          "patches": [
+            ["Blue-Green Grass", 6, 0.4, 0.8],
+            ["Bluebell Meadow", 4, 0.24, 0.85]
+          ],
+          "trees": [
+            "Variants/Fey Tree",
+            "Variants/Teal Tree",
+            "Trees/Blossom Tree",
+            "Variants/Fey Tree",
+            "Variants/Blossom Tree (Small)"
+          ],
+          "odd": ["Trees/Birch Tree"],
+          "bushes": ["Variants/Fey Bush", "Variants/Pink Flower Bush"],
+          "tufts": [
+            "Variants/Purple Flowers",
+            "Variants/Pink Flowers",
+            "Nature/Blue Flowers",
+            "Variants/Purple Mushrooms",
+            "Variants/Blue Mushrooms",
+            "Nature/Fern",
+            "Nature/Grass Tuft"
+          ],
+          "rocks": ["Stone and Fountains/Mossy Boulder", "Variants/Mossy Rock (Small)"],
+          "litter": [
+            "Magic and Alchemy/Glowing Mushrooms",
+            "Magic and Alchemy/Purple Crystals",
+            "Nature/Mossy Log"
+          ],
+          "woods": 0.6,
+          "road": "Moss",
+          "roadEdge": "Clover with Flowers",
+          "shore": "Moss",
+          "water": { "deep": "#3a5fa8", "shallow": "#8fc6e8" },
+          "reeds": ["Variants/Water Lilies", "Nature/Reeds"],
+          "crag": "#9b98b8"
+        }
+      },
+      "landSprites": {
+        "stream": ["Cave and Ruins/Stream Rocks", "Farm and Harbor/Rocks in Water"],
+        "pads": ["Farm and Harbor/Lily Pads", "Variants/Water Lilies"],
+        "crags": [
+          "Shading and Foliage/Crag",
+          "Shading and Foliage/Crag 2",
+          "Shading and Foliage/Crag 3",
+          "Shading and Foliage/Crag 4"
+        ],
+        "chips": ["Shading and Foliage/Crag (Small)"]
+      },
+      "landSizes": {
+        "small": { "w": 22, "h": 17 },
+        "medium": { "w": 30, "h": 22 },
+        "large": { "w": 42, "h": 30 },
+        "huge": { "w": 58, "h": 42 }
+      },
+      "landThings": { "lava": "Lava Flow", "bridge": "Plank Bridge", "castShadow": "Cast Shadow" }
+    }
+  },
+  {
+    "format": 1,
+    "id": "mansion",
+    "engine": "mansion",
+    "order": 17,
+    "name": "mansion",
+    "uses": ["base", "land"],
+    "options": [
+      {
+        "id": "theme",
+        "name": "theme",
+        "values": [
+          { "id": "stone", "name": "stone" },
+          { "id": "brick", "name": "brick" },
+          { "id": "timber", "name": "timber" },
+          { "id": "haunted", "name": "haunted" }
+        ]
+      },
+      {
+        "id": "size",
+        "name": "size",
+        "values": [
+          { "id": "small", "name": "small" },
+          { "id": "medium", "name": "medium", "weight": 2 },
+          { "id": "large", "name": "large" },
+          { "id": "huge", "name": "huge", "weight": 0 }
+        ]
+      },
+      {
+        "id": "time",
+        "name": "time",
+        "values": [
+          { "id": "day", "name": "day", "weight": 2 },
+          { "id": "dusk", "name": "dusk" },
+          { "id": "night", "name": "night" }
+        ]
+      },
+      {
+        "id": "shape",
+        "name": "shape",
+        "values": [
+          { "id": "bar", "name": "bar" },
+          { "id": "angled", "name": "angled" },
+          { "id": "u", "name": "u" },
+          { "id": "h", "name": "h" }
+        ]
+      },
+      {
+        "id": "cellar",
+        "name": "cellar",
+        "values": [
+          { "id": "no", "name": "no" },
+          { "id": "yes", "name": "yes" }
+        ]
+      }
+    ],
+    "data": {
+      "themes": {
+        "stone": {
+          "biome": {
+            "from": "plains",
+            "trees": [
+              "Trees/Forest Tree",
+              "Trees/Oak Tree",
+              "Variants/Oak Tree (Large)",
+              "Trees/Wide Oak",
+              "Variants/Forest Tree (Large)",
+              "Variants/Oak Tree (Small)",
+              "Trees/Twin Crown Tree"
+            ],
+            "woods": 0.4
+          },
+          "wall": "Limestone Wall",
+          "floor": "Oak Planks",
+          "drive": "Fine Gravel",
+          "door": "Oak Plank Door",
+          "gate": "Oak Double Door",
+          "window": "Four Pane Window",
+          "fence": "Wrought Iron Fence",
+          "garden": "formal",
+          "variants": { "dining-room": "noble", "living-room": "blue", "kitchen": "manor" }
+        },
+        "brick": {
+          "biome": {
+            "from": "plains",
+            "trees": [
+              "Trees/Forest Tree",
+              "Trees/Oak Tree",
+              "Variants/Oak Tree (Large)",
+              "Trees/Wide Oak",
+              "Variants/Forest Tree (Large)",
+              "Variants/Oak Tree (Small)",
+              "Trees/Twin Crown Tree"
+            ],
+            "woods": 0.4
+          },
+          "wall": "Red Brick Wall",
+          "floor": "Oak Planks",
+          "drive": "Gravel",
+          "door": "Oak Plank Door",
+          "gate": "Oak Double Door",
+          "window": "Four Pane Window",
+          "fence": "Hedge",
+          "garden": "rose",
+          "variants": { "dining-room": "noble", "living-room": "burgundy", "kitchen": "manor" }
+        },
+        "timber": {
+          "biome": { "from": "autumn", "woods": 0.5 },
+          "wall": "Half-Timber, Dark Posts",
+          "floor": "Oak Planks",
+          "drive": "Packed Earth",
+          "door": "Oak Plank Door",
+          "gate": "Oak Double Door",
+          "window": "Lattice Window",
+          "fence": "Hedge",
+          "garden": "green",
+          "variants": { "dining-room": "family", "living-room": "forest", "kitchen": "rustic" }
+        },
+        "haunted": {
+          "biome": { "from": "swamp", "woods": 0.4 },
+          "wall": "Black Brick Wall",
+          "floor": "Dark Planks",
+          "drive": "Gravel",
+          "door": "Studded Door",
+          "gate": "Studded Double Door",
+          "window": "Lattice Window",
+          "fence": "Wrought Iron Fence",
+          "garden": "green",
+          "variants": {
+            "dining-room": "dark",
+            "living-room": "burgundy",
+            "bedroom": "dark",
+            "library": "dark",
+            "kitchen": "stone",
+            "noble-bedroom": "violet"
+          },
+          "haunted": true
+        }
+      },
+      "frontRooms": [
+        { "id": "living-room" },
+        { "id": "study" },
+        { "id": "music-room" },
+        { "id": "portrait-gallery" }
+      ],
+      "foyer": [{ "id": "grand-foyer" }],
+      "backRooms": [
+        { "id": "dining-room" },
+        { "id": "kitchen" },
+        { "id": "ballroom" },
+        { "id": "library" }
+      ],
+      "wingRooms": [
+        { "id": "noble-bedroom" },
+        { "id": "bedroom" },
+        { "id": "bathroom" },
+        { "id": "kids-room" },
+        { "id": "trophy-room" },
+        { "id": "dressing-room" },
+        { "id": "library" },
+        { "id": "servants-quarters" },
+        { "id": "nursery" },
+        { "id": "painter-studio" },
+        { "id": "greenhouse" }
+      ],
+      "cellarRooms": [
+        { "id": "wine-cellar" },
+        { "id": "dungeon-storage" },
+        { "id": "ritual-chamber" },
+        { "id": "vampire-crypt" },
+        { "id": "crypt" }
+      ],
+      "gardens": [{ "id": "garden" }, { "id": "greenhouse" }, { "id": "graveyard" }],
+      "props": [
+        "Stone and Fountains/Tiered Fountain",
+        "Stone and Fountains/Dry Fountain",
+        "Stone and Fountains/Statue",
+        "Decor and Castle/Topiary Ball",
+        "Decor and Castle/Garden Bench",
+        "Dungeon/Cobweb",
+        "Essentials/Potted Plant",
+        "Town/Street Lamp",
+        "Dungeon/Trapdoor",
+        "Town/Ladder"
+      ],
+      "sizes": {
+        "small": { "side": 6, "foyer": 5, "deep": 5, "wing": 5, "rooms": 1 },
+        "medium": { "side": 8, "foyer": 6, "deep": 6, "wing": 6, "rooms": 1 },
+        "large": { "side": 9, "foyer": 7, "deep": 7, "wing": 7, "rooms": 1 },
+        "huge": { "side": 16, "foyer": 9, "deep": 7, "wing": 8, "rooms": 2 }
+      },
+      "things": {
+        "lamp": "Town/Street Lamp",
+        "topiary": "Decor and Castle/Topiary Ball",
+        "trapdoor": "Dungeon/Trapdoor",
+        "plant": "Essentials/Potted Plant",
+        "cobweb": "Dungeon/Cobweb",
+        "cellarGround": "Shadow Ground",
+        "cellarWall": "Dark Rubble Wall",
+        "cellarFloor": "Rough Stone",
+        "cellarDoor": "Studded Door",
+        "ladder": "Town/Ladder"
+      }
+    }
+  },
+  {
+    "format": 1,
+    "id": "maze",
+    "engine": "maze",
+    "order": 4,
+    "name": "maze",
+    "uses": ["base"],
+    "options": [
+      {
+        "id": "theme",
+        "name": "theme",
+        "values": [
+          { "id": "stone", "name": "stone" },
+          { "id": "hedge", "name": "hedge" },
+          { "id": "ice", "name": "ice" },
+          { "id": "crypt", "name": "crypt" }
+        ]
+      },
+      {
+        "id": "size",
+        "name": "size",
+        "values": [
+          { "id": "small", "name": "small" },
+          { "id": "medium", "name": "medium", "weight": 2 },
+          { "id": "large", "name": "large" },
+          { "id": "huge", "name": "huge", "weight": 0 }
+        ]
+      },
+      {
+        "id": "chambers",
+        "name": "chambers",
+        "advanced": true,
+        "values": [
+          { "id": "none", "name": "none", "weight": 0 },
+          { "id": "some", "name": "some" },
+          { "id": "many", "name": "many", "weight": 0 }
+        ]
+      },
+      {
+        "id": "traps",
+        "name": "traps",
+        "advanced": true,
+        "values": [
+          { "id": "none", "name": "none", "weight": 0 },
+          { "id": "some", "name": "some" },
+          { "id": "many", "name": "many", "weight": 0 }
+        ]
+      },
+      {
+        "id": "light",
+        "name": "light",
+        "advanced": true,
+        "values": [
+          { "id": "torchlit", "name": "torchlit" },
+          { "id": "bright", "name": "bright", "weight": 0 },
+          { "id": "dark", "name": "dark", "weight": 0 }
+        ]
+      }
+    ],
+    "data": {
+      "themes": {
+        "stone": {
+          "wall": "White Ashlar Wall",
+          "floor": "Rough Stone",
+          "fine": "Grey Flagstones",
+          "rock": { "far": "Shadow Ground", "near": "Granite Ground" },
+          "around": ["Variants/Rock Cluster", "Cave and Ruins/Rock Formation"],
+          "gate": "Portcullis",
+          "door": "Stone Arch",
+          "ambient": "#b9b6c2",
+          "torch": { "item": "Cave and Ruins/Wall Torch", "color": "#ffb060" },
+          "litter": [
+            "Cave and Ruins/Rubble Small",
+            "Magic and Alchemy/Bones",
+            "Dungeon/Blood Stain"
+          ],
+          "finds": [
+            "Essentials/Chest",
+            "Dungeon/Skeleton",
+            "Dungeon/Skull Pile",
+            "Essentials/Barrel",
+            "Cave and Ruins/Broken Pottery"
+          ],
+          "traps": [
+            "Dungeon/Pit Trap",
+            "Dungeon/Spike Trap",
+            "Dungeon/Pressure Plate",
+            "Dungeon/Bear Trap"
+          ],
+          "middle": [
+            { "id": "treasury", "props": [{ "variant": "royal" }] },
+            { "id": "arena", "props": [{ "variant": "beast" }] }
+          ],
+          "rooms": [
+            { "id": "puzzle-room", "props": [{ "variant": "stone" }] },
+            { "id": "crypt", "props": [{ "variant": "stone" }] },
+            { "id": "torture-chamber", "props": [{ "variant": "stone" }] },
+            { "id": "guard-post", "props": [{ "variant": "red", "roof": false }] }
+          ]
+        },
+        "hedge": {
+          "wall": "Hedge",
+          "floor": null,
+          "fine": "Limestone Slabs",
+          "rock": { "far": "Deep Green Grass", "near": "Mowed Lawn" },
+          "around": [
+            "Trees/Oak Tree",
+            "Trees/Forest Tree",
+            "Variants/Oak Tree (Large)",
+            "Essentials/Bush"
+          ],
+          "gate": "Iron Gate",
+          "door": "Wooden Arch",
+          "ambient": "#ffffff",
+          "torch": { "item": "Decor and Castle/Garden Lantern", "color": "#ffd79a" },
+          "litter": [
+            "Nature/White Flowers",
+            "Nature/Grass Tuft",
+            "Nature/Clover",
+            "Nature/Yellow Flowers",
+            "Nature/Fallen Leaves"
+          ],
+          "finds": [
+            "Stone and Fountains/Statue",
+            "Decor and Castle/Garden Bench",
+            "Decor and Castle/Topiary Ball",
+            "Stone and Fountains/Birdbath",
+            "Decor and Castle/Sundial"
+          ],
+          "traps": ["Dungeon/Pit Trap", "Dungeon/Bear Trap", "Nature/Red Mushrooms"],
+          "middle": [
+            {
+              "id": "garden",
+              "props": [
+                { "variant": "formal", "center": "fountain", "hedge": false },
+                { "variant": "rose", "center": "gazebo", "hedge": false }
+              ]
+            }
+          ],
+          "rooms": [
+            {
+              "id": "garden",
+              "props": [
+                { "variant": "green", "center": "statue", "hedge": false },
+                { "variant": "rose", "center": "statue", "hedge": false }
+              ]
+            }
+          ]
+        },
+        "ice": {
+          "wall": "Blue Ice Wall",
+          "floor": "Ice Floor",
+          "fine": "Granite Slabs",
+          "rock": { "far": "Snow", "near": "Icy Snow" },
+          "around": [
+            "Variants/Snowy Pine",
+            "Variants/Rock (Pale)",
+            "Cave and Ruins/White Crystal Formation"
+          ],
+          "gate": "Portcullis",
+          "door": "Stone Arch",
+          "ambient": "#a8b4d0",
+          "torch": { "item": "Cave and Ruins/Blue Fire Brazier Iron", "color": "#9fd0ff" },
+          "litter": [
+            "Magic and Alchemy/Blue Crystals",
+            "Cave and Ruins/Rubble Small",
+            "Shading and Foliage/Ground Cracks 2"
+          ],
+          "finds": [
+            "Dungeon/Skeleton",
+            "Essentials/Chest",
+            "Cave and Ruins/Blue Crystal Formation",
+            "Cave and Ruins/White Crystal Formation"
+          ],
+          "traps": ["Dungeon/Pit Trap", "Dungeon/Spike Trap"],
+          "middle": [
+            { "id": "throne-room", "props": [{ "variant": "blue", "windows": false }] },
+            { "id": "treasury", "props": [{ "variant": "royal" }] }
+          ],
+          "rooms": [
+            { "id": "crypt", "props": [{ "variant": "noble" }] },
+            { "id": "puzzle-room", "props": [{ "variant": "stone" }] },
+            { "id": "chapel", "props": [{ "variant": "light", "roof": false, "windows": false }] }
+          ]
+        },
+        "crypt": {
+          "wall": "White Stone Wall",
+          "floor": "Granite Slabs",
+          "fine": "Slate Slabs",
+          "rock": { "far": "Shadow Ground", "near": "Cave Dirt" },
+          "around": ["Variants/Rock Cluster", "Cave and Ruins/Rock Formation"],
+          "gate": "Dark Portcullis",
+          "door": "Pointed Stone Arch",
+          "ambient": "#b0afc2",
+          "torch": { "item": "Cave and Ruins/Green Fire Brazier", "color": "#9df0a8" },
+          "litter": [
+            "Dungeon/Skull Pile",
+            "Magic and Alchemy/Bones",
+            "Shops and Graveyard/Bone Scatter",
+            "Cave and Ruins/Melted Candles"
+          ],
+          "finds": [
+            "Stone and Fountains/Sarcophagus",
+            "Shops and Graveyard/Open Coffin",
+            "Dungeon/Skeleton",
+            "Essentials/Chest"
+          ],
+          "traps": [
+            "Dungeon/Pit Trap",
+            "Dungeon/Spike Trap",
+            "Dungeon/Pressure Plate",
+            "Dungeon/Bear Trap"
+          ],
+          "middle": [{ "id": "necromancer-lair", "props": [{ "variant": "green" }] }],
+          "rooms": [
+            { "id": "crypt", "props": [{ "variant": "stone" }, { "variant": "ruined" }] },
+            { "id": "ossuary", "props": [{ "variant": "old" }, { "variant": "cursed" }] },
+            { "id": "ritual-chamber", "props": [{ "variant": "blood", "round": false }] }
+          ]
+        }
+      },
+      "sizes": {
+        "small": { "w": 11, "h": 8 },
+        "medium": { "w": 15, "h": 11 },
+        "large": { "w": 21, "h": 15 },
+        "huge": { "w": 29, "h": 21 }
+      },
+      "things": { "gravel": "Gravel Path" }
+    }
+  },
+  {
+    "format": 1,
+    "id": "monastery",
+    "engine": "monastery",
+    "order": 16,
+    "name": "monastery",
+    "uses": ["base", "land"],
+    "options": [
+      {
+        "id": "theme",
+        "name": "theme",
+        "values": [
+          { "id": "stone", "name": "stone" },
+          { "id": "brick", "name": "brick" },
+          { "id": "sand", "name": "sand" },
+          { "id": "snow", "name": "snow" }
+        ]
+      },
+      {
+        "id": "size",
+        "name": "size",
+        "values": [
+          { "id": "small", "name": "small" },
+          { "id": "medium", "name": "medium", "weight": 2 },
+          { "id": "large", "name": "large" },
+          { "id": "huge", "name": "huge", "weight": 0 }
+        ]
+      },
+      {
+        "id": "time",
+        "name": "time",
+        "values": [
+          { "id": "day", "name": "day", "weight": 2 },
+          { "id": "dusk", "name": "dusk" },
+          { "id": "night", "name": "night" }
+        ]
+      },
+      {
+        "id": "crypt",
+        "name": "crypt",
+        "values": [
+          { "id": "no", "name": "no" },
+          { "id": "yes", "name": "yes" }
+        ]
+      }
+    ],
+    "data": {
+      "themes": {
+        "stone": {
+          "biome": {
+            "from": "plains",
+            "trees": [
+              "Trees/Forest Tree",
+              "Trees/Oak Tree",
+              "Variants/Oak Tree (Large)",
+              "Trees/Wide Oak",
+              "Variants/Forest Tree (Large)",
+              "Variants/Oak Tree (Small)",
+              "Trees/Twin Crown Tree"
+            ],
+            "woods": 0.45
+          },
+          "wall": "Abbey Stone Wall",
+          "floor": "Grey Flagstones",
+          "door": "Oak Plank Door",
+          "gate": "Oak Double Door",
+          "window": "Lattice Window",
+          "chapel": "light",
+          "cells": "stone",
+          "cloister": "stone",
+          "garth": "grass",
+          "fence": "Fieldstone Wall"
+        },
+        "brick": {
+          "biome": { "from": "autumn", "woods": 0.5 },
+          "wall": "Brown Brick Wall",
+          "floor": "Grey Flagstones",
+          "door": "Oak Plank Door",
+          "gate": "Oak Double Door",
+          "window": "Four Pane Window",
+          "chapel": "village",
+          "cells": "white",
+          "cloister": "stone",
+          "garth": "grass",
+          "fence": "Brown Brick Wall"
+        },
+        "sand": {
+          "biome": { "from": "desert" },
+          "wall": "Sandstone Ashlar Wall",
+          "floor": "Sandstone Flagstones",
+          "door": "Pine Plank Door",
+          "gate": "Pine Double Door",
+          "window": "Lattice Window",
+          "chapel": "light",
+          "cells": "white",
+          "cloister": "sand",
+          "garth": "earth",
+          "fence": "Sandstone Rubble"
+        },
+        "snow": {
+          "biome": { "from": "snow", "woods": 0.5 },
+          "wall": "Three-Course Stone Wall",
+          "floor": "Grey Flagstones",
+          "door": "Studded Door",
+          "gate": "Studded Double Door",
+          "window": "Stone Frame Window",
+          "chapel": "dark",
+          "cells": "stone",
+          "cloister": "stone",
+          "garth": "earth",
+          "fence": "Weathered Stone Wall"
+        }
+      },
+      "rooms": [
+        { "id": "chapel" },
+        { "id": "cloister" },
+        { "id": "library" },
+        { "id": "scriptorium" },
+        { "id": "monastery-cells" },
+        { "id": "kitchen" },
+        { "id": "dining-room" },
+        { "id": "infirmary" },
+        { "id": "study" },
+        { "id": "dungeon-storage" },
+        { "id": "crypt" },
+        { "id": "ossuary" }
+      ],
+      "land": [
+        {
+          "id": "graveyard",
+          "size": [11, 9],
+          "props": [{ "variant": "kept", "mausoleum": false }]
+        },
+        { "id": "vegetable-garden" },
+        { "id": "orchard", "props": [{ "variant": "apple" }] },
+        { "id": "apiary" },
+        { "id": "vineyard" },
+        { "id": "meditation-garden" },
+        {
+          "id": "crop-field",
+          "size": [11, 8],
+          "props": [{ "crop": "cabbage" }, { "crop": "mixed" }]
+        }
+      ],
+      "harshLand": [
+        {
+          "id": "graveyard",
+          "size": [11, 9],
+          "props": [{ "variant": "haunted", "mausoleum": true }],
+          "bare": true
+        },
+        { "id": "stable", "size": [10, 7], "props": [{ "variant": "stone", "roof": false }] },
+        { "id": "bell-tower" }
+      ],
+      "sizes": {
+        "small": { "church": 7, "court": [9, 8], "range": 5, "rim": [5, 5] },
+        "medium": { "church": 9, "court": [12, 11], "range": 6, "rim": [8, 7] },
+        "large": { "church": 9, "court": [14, 13], "range": 7, "rim": [14, 11] },
+        "huge": { "church": 11, "court": [18, 15], "range": 8, "rim": [18, 14] }
+      },
+      "things": {
+        "lamp": "Town/Street Lamp",
+        "trapdoor": "Dungeon/Trapdoor",
+        "cellarGround": "Shadow Ground",
+        "cellarWall": "Dark Rubble Wall",
+        "cellarFloor": "Rough Stone",
+        "arch": "Stone Arch",
+        "ladder": "Town/Ladder"
+      }
+    }
+  },
+  {
+    "format": 1,
+    "id": "road",
+    "engine": "road",
+    "order": 8,
+    "name": "road",
+    "uses": ["base", "land", "wilds"],
+    "options": [
+      {
+        "id": "biome",
+        "name": "biome",
+        "values": [
+          { "id": "forest", "name": "forest" },
+          { "id": "autumn", "name": "autumn" },
+          { "id": "snow", "name": "snow" },
+          { "id": "plains", "name": "plains" },
+          { "id": "desert", "name": "desert" },
+          { "id": "swamp", "name": "swamp" }
+        ]
+      },
+      {
+        "id": "size",
+        "name": "size",
+        "values": [
+          { "id": "small", "name": "small" },
+          { "id": "medium", "name": "medium", "weight": 2 },
+          { "id": "large", "name": "large" },
+          { "id": "huge", "name": "huge", "weight": 0 }
+        ]
+      },
+      {
+        "id": "time",
+        "name": "time",
+        "values": [
+          { "id": "day", "name": "day", "weight": 2 },
+          { "id": "dusk", "name": "dusk" },
+          { "id": "night", "name": "night" }
+        ]
+      },
+      {
+        "id": "event",
+        "name": "event",
+        "values": [
+          { "id": "ambush", "name": "ambush" },
+          { "id": "camp", "name": "camp" },
+          { "id": "crossroads", "name": "crossroads" },
+          { "id": "bridge", "name": "bridge" },
+          { "id": "shrine", "name": "shrine" },
+          { "id": "tavern", "name": "tavern" },
+          { "id": "ruins", "name": "ruins" },
+          { "id": "none", "name": "none", "weight": 0 }
+        ]
+      },
+      {
+        "id": "density",
+        "name": "density",
+        "advanced": true,
+        "values": [
+          { "id": "normal", "name": "normal" },
+          { "id": "open", "name": "open", "weight": 0 },
+          { "id": "thick", "name": "thick", "weight": 0 }
+        ]
+      }
+    ],
+    "data": {}
+  },
+  {
+    "format": 1,
+    "id": "sewer",
+    "engine": "sewer",
+    "order": 3,
+    "name": "sewer",
+    "uses": ["base"],
+    "options": [
+      {
+        "id": "theme",
+        "name": "theme",
+        "values": [
+          { "id": "clean", "name": "clean" },
+          { "id": "toxic", "name": "toxic" },
+          { "id": "flooded", "name": "flooded" }
+        ]
+      },
+      {
+        "id": "size",
+        "name": "size",
+        "values": [
+          { "id": "small", "name": "small" },
+          { "id": "medium", "name": "medium", "weight": 2 },
+          { "id": "large", "name": "large" },
+          { "id": "huge", "name": "huge", "weight": 0 }
+        ]
+      },
+      {
+        "id": "rooms",
+        "name": "rooms",
+        "advanced": true,
+        "values": [
+          { "id": "none", "name": "none", "weight": 0 },
+          { "id": "some", "name": "some" },
+          { "id": "many", "name": "many", "weight": 0 }
+        ]
+      },
+      {
+        "id": "furniture",
+        "name": "furniture",
+        "advanced": true,
+        "values": [
+          { "id": "full", "name": "full" },
+          { "id": "sparse", "name": "sparse", "weight": 0 },
+          { "id": "empty", "name": "empty", "weight": 0 }
+        ]
+      },
+      {
+        "id": "light",
+        "name": "light",
+        "advanced": true,
+        "values": [
+          { "id": "torchlit", "name": "torchlit" },
+          { "id": "bright", "name": "bright", "weight": 0 },
+          { "id": "dark", "name": "dark", "weight": 0 }
+        ]
+      }
+    ],
+    "data": {
+      "themes": {
+        "clean": {
+          "wall": "Brown Brick Wall",
+          "walk": "Grey Brick Floor",
+          "roomFloor": "Rough Stone",
+          "water": { "deep": "#2c5f66", "shallow": "#6b9c97" },
+          "rock": { "far": "Dark Soil", "mid": "Dirt", "near": "Rubble Ground" },
+          "rubble": [
+            "Variants/Rock Cluster",
+            "Cave and Ruins/Rock Formation",
+            "Cave and Ruins/Rubble Medium"
+          ],
+          "channel": 2,
+          "light": "#ffb767",
+          "lamp": "Cave and Ruins/Wall Torch",
+          "litter": [
+            "Farm and Harbor/Rat",
+            "Dungeon/Broken Barrel",
+            "Cave and Ruins/Rubble Small",
+            "Magic and Alchemy/Bones",
+            "Dungeon/Skull Pile",
+            "Cave and Ruins/Debris Puddle",
+            "Essentials/Crate",
+            "Nature/Brown Mushrooms",
+            "Cave and Ruins/Wood Debris"
+          ],
+          "drift": ["Essentials/Barrel", "Cave and Ruins/Wood Debris"],
+          "rooms": [
+            { "id": "bandit-hideout", "props": [{ "variant": "cellar" }], "weight": 1.5 },
+            {
+              "id": "dungeon-storage",
+              "props": [{ "variant": "cellar" }, { "variant": "ruined" }]
+            },
+            { "id": "alchemy-lab", "props": [{ "variant": "green" }] },
+            { "id": "ritual-chamber", "props": [{ "variant": "nature", "round": false }] },
+            { "id": "guard-post", "props": [{ "variant": "green", "roof": false }] },
+            { "id": "crypt", "props": [{ "variant": "ruined" }] },
+            { "id": "treasury", "props": [{ "variant": "cursed" }], "weight": 0.6 }
+          ]
+        },
+        "toxic": {
+          "wall": "Mossy Stone Wall",
+          "walk": "Grey Flagstones",
+          "roomFloor": "Rough Stone",
+          "water": { "deep": "#7f7d12", "shallow": "#cfd648" },
+          "rock": { "far": "Shadow Ground", "mid": "Dark Soil", "near": "Peat" },
+          "rubble": [
+            "Variants/Rock Cluster",
+            "Cave and Ruins/Rock Formation",
+            "Cave and Ruins/Rubble Medium"
+          ],
+          "channel": 2,
+          "light": "#e6d98a",
+          "lamp": "Cave and Ruins/Wall Torch",
+          "litter": [
+            "Farm and Harbor/Rat",
+            "Dungeon/Broken Barrel",
+            "Cave and Ruins/Rubble Small",
+            "Magic and Alchemy/Bones",
+            "Dungeon/Skull Pile",
+            "Cave and Ruins/Debris Puddle",
+            "Essentials/Crate",
+            "Nature/Brown Mushrooms",
+            "Cave and Ruins/Wood Debris",
+            "Dungeon/Slime Puddle",
+            "Dungeon/Slime Puddle",
+            "Cave and Ruins/Glowing Moss"
+          ],
+          "drift": ["Dungeon/Broken Barrel", "Cave and Ruins/Wood Debris"],
+          "rooms": [
+            { "id": "bandit-hideout", "props": [{ "variant": "cellar" }], "weight": 1.5 },
+            {
+              "id": "dungeon-storage",
+              "props": [{ "variant": "cellar" }, { "variant": "ruined" }]
+            },
+            { "id": "alchemy-lab", "props": [{ "variant": "green" }] },
+            { "id": "ritual-chamber", "props": [{ "variant": "nature", "round": false }] },
+            { "id": "guard-post", "props": [{ "variant": "green", "roof": false }] },
+            { "id": "crypt", "props": [{ "variant": "ruined" }] },
+            { "id": "treasury", "props": [{ "variant": "cursed" }], "weight": 0.6 }
+          ]
+        },
+        "flooded": {
+          "wall": "Dark Stone Wall",
+          "walk": "Mossy Flagstones",
+          "roomFloor": "Rough Stone",
+          "water": { "deep": "#28504d", "shallow": "#5f8a76" },
+          "rock": { "far": "Shadow Ground", "mid": "Granite Ground", "near": "Wet Mud" },
+          "rubble": [
+            "Variants/Rock Cluster",
+            "Cave and Ruins/Rock Formation",
+            "Cave and Ruins/Rubble Medium"
+          ],
+          "channel": 4,
+          "light": "#ffc27d",
+          "lamp": "Cave and Ruins/Wall Torch",
+          "litter": [
+            "Farm and Harbor/Rat",
+            "Dungeon/Broken Barrel",
+            "Cave and Ruins/Rubble Small",
+            "Magic and Alchemy/Bones",
+            "Dungeon/Skull Pile",
+            "Cave and Ruins/Debris Puddle",
+            "Essentials/Crate",
+            "Nature/Brown Mushrooms",
+            "Cave and Ruins/Wood Debris",
+            "Nature/Puddle",
+            "Variants/Marsh Reeds"
+          ],
+          "drift": [
+            "Essentials/Barrel",
+            "Essentials/Crate",
+            "Farm and Harbor/Small Boat",
+            "Nature/Fallen Log"
+          ],
+          "rooms": [
+            { "id": "bandit-hideout", "props": [{ "variant": "cellar" }], "weight": 1.5 },
+            {
+              "id": "dungeon-storage",
+              "props": [{ "variant": "cellar" }, { "variant": "ruined" }]
+            },
+            { "id": "alchemy-lab", "props": [{ "variant": "green" }] },
+            { "id": "ritual-chamber", "props": [{ "variant": "nature", "round": false }] },
+            { "id": "guard-post", "props": [{ "variant": "green", "roof": false }] },
+            { "id": "crypt", "props": [{ "variant": "ruined" }] },
+            { "id": "treasury", "props": [{ "variant": "cursed" }], "weight": 0.6 }
+          ]
+        }
+      },
+      "sizes": {
+        "small": { "w": 28, "h": 21, "across": 1, "down": 1 },
+        "medium": { "w": 38, "h": 28, "across": 1, "down": 1 },
+        "large": { "w": 52, "h": 38, "across": 2, "down": 2 },
+        "huge": { "w": 70, "h": 50, "across": 2, "down": 3 }
+      },
+      "things": {
+        "gate": "Single Iron Gate",
+        "planks": "Oak Planks",
+        "slabs": "Limestone Slabs",
+        "weatheredPlanks": "Grey Weathered Planks"
+      }
+    }
+  },
+  {
+    "format": 1,
+    "id": "ship",
+    "engine": "ship",
+    "order": 14,
+    "name": "ship",
+    "uses": ["base", "shores"],
+    "options": [
+      {
+        "id": "theme",
+        "name": "theme",
+        "values": [
+          { "id": "oak", "name": "oak" },
+          { "id": "pale", "name": "pale" },
+          { "id": "pirate", "name": "pirate" }
+        ]
+      },
+      {
+        "id": "size",
+        "name": "size",
+        "values": [
+          { "id": "small", "name": "small" },
+          { "id": "medium", "name": "medium", "weight": 2 },
+          { "id": "large", "name": "large" },
+          { "id": "huge", "name": "huge", "weight": 0 }
+        ]
+      },
+      {
+        "id": "time",
+        "name": "time",
+        "values": [
+          { "id": "day", "name": "day", "weight": 2 },
+          { "id": "dusk", "name": "dusk" },
+          { "id": "night", "name": "night" }
+        ]
+      },
+      {
+        "id": "event",
+        "name": "event",
+        "values": [
+          { "id": "open", "name": "open" },
+          { "id": "boarding", "name": "boarding" },
+          { "id": "reef", "name": "reef" },
+          { "id": "storm", "name": "storm" }
+        ]
+      },
+      {
+        "id": "hold",
+        "name": "hold",
+        "values": [
+          { "id": "no", "name": "no" },
+          { "id": "yes", "name": "yes" }
+        ]
+      }
+    ],
+    "data": {
+      "seas": {
+        "day": { "deep": "#1f5f82", "shallow": "#6fb3bd", "ambient": "#ffffff" },
+        "dusk": { "deep": "#1f5f82", "shallow": "#6fb3bd", "ambient": "#eccab6" },
+        "night": { "deep": "#1f5f82", "shallow": "#6fb3bd", "ambient": "#7983ae" }
+      },
+      "storm": { "deep": "#22424f", "shallow": "#3f6673", "ambient": "#a3b0c0" },
+      "sizes": {
+        "small": { "map": [24, 16], "ship": [16, 6] },
+        "medium": { "map": [32, 20], "ship": [22, 7] },
+        "large": { "map": [44, 28], "ship": [31, 9] },
+        "huge": { "map": [56, 36], "ship": [40, 11] }
+      },
+      "rooms": [{ "id": "ship-deck" }, { "id": "ship-cabin" }],
+      "holdRooms": [
+        { "id": "dungeon-storage" },
+        { "id": "kitchen" },
+        { "id": "barracks" },
+        { "id": "prison" },
+        { "id": "treasury" }
+      ],
+      "props": [
+        "Farm and Harbor/Rowboat",
+        "Farm and Harbor/Small Boat",
+        "SRD Mounts and Vehicles/Longship",
+        "Weapons and War/Longsword",
+        "Cave and Ruins/Blood Splatter Large",
+        "Dungeon/Trapdoor",
+        "Town/Ladder",
+        "Dungeon/Broken Barrel",
+        "Cave and Ruins/Wood Debris",
+        "Essentials/Crate"
+      ],
+      "things": {
+        "seabed": "Sand",
+        "trapdoor": "Dungeon/Trapdoor",
+        "paleHull": "Light Plank Wall",
+        "darkHull": "Dark Plank Wall",
+        "door": "Oak Plank Door",
+        "bridge": "Plank Bridge",
+        "foam": "Sea Foam",
+        "cellarGround": "Shadow Ground",
+        "paleFloor": "Pine Planks",
+        "darkFloor": "Worn Dark Planks",
+        "ladder": "Town/Ladder"
+      }
+    }
+  },
+  {
+    "format": 1,
+    "id": "shores",
+    "data": {
+      "shores": {
+        "temperate": {
+          "biome": {
+            "from": "plains",
+            "trees": [
+              "Trees/Forest Tree",
+              "Trees/Oak Tree",
+              "Variants/Oak Tree (Large)",
+              "Trees/Wide Oak",
+              "Variants/Forest Tree (Large)",
+              "Variants/Oak Tree (Small)",
+              "Trees/Twin Crown Tree"
+            ],
+            "woods": 0.45
+          },
+          "sand": "Sand",
+          "wet": "Wet Sand",
+          "sea": { "deep": "#1f5f82", "shallow": "#6fb3bd" },
+          "hut": "planks"
+        },
+        "tropical": {
+          "biome": {
+            "from": "plains",
+            "ground": "Lush Grass",
+            "floor": "Jungle Floor",
+            "patches": [["Sandy Grass", 5, 0.24, 0.7]],
+            "trees": ["Trees/Palm Tree", "Trees/Palm Tree", "Trees/Forest Tree", "Trees/Wide Oak"],
+            "odd": ["Variants/Teal Tree"],
+            "bushes": ["Essentials/Bush", "Variants/Dark Fern", "Variants/Pink Flower Bush"],
+            "woods": 0.6
+          },
+          "sand": "White Beach Sand",
+          "wet": "Shell Sand",
+          "sea": { "deep": "#137f9c", "shallow": "#7fdccf" },
+          "hut": "planks"
+        },
+        "snow": {
+          "biome": { "from": "snow" },
+          "sand": "Fine Gravel",
+          "wet": "Slush",
+          "sea": { "deep": "#28566f", "shallow": "#8fbccb" },
+          "hut": "planks"
+        }
+      },
+      "coastSprites": {
+        "rocks": [
+          "Farm and Harbor/Coast Rocks in Water",
+          "Farm and Harbor/Coast Rock in Water",
+          "Farm and Harbor/Rocks in Water"
+        ],
+        "beach": [
+          "Farm and Harbor/Seaweed",
+          "Farm and Harbor/Crab",
+          "Nature/Pebbles",
+          "Cave and Ruins/Wood Debris",
+          "Variants/Pebble Patch"
+        ],
+        "boulders": [
+          "Farm and Harbor/Coast Rock",
+          "Farm and Harbor/Coast Rocks",
+          "Farm and Harbor/Coast Rock (Long)"
+        ],
+        "boats": [
+          "Farm and Harbor/Rowboat",
+          "Farm and Harbor/Green Rowboat",
+          "Farm and Harbor/Sailboat",
+          "Farm and Harbor/Small Boat"
+        ],
+        "cargo": [
+          "Essentials/Barrel",
+          "Essentials/Crate",
+          "Farm and Harbor/Fish Barrel",
+          "Farm and Harbor/Net Pile",
+          "Farm and Harbor/Lobster Trap",
+          "Town/Rope Coil"
+        ],
+        "posts": ["Farm and Harbor/Mooring Post", "Farm and Harbor/Bollard"],
+        "fishing": [
+          "Farm and Harbor/Fishing Net",
+          "Farm and Harbor/Beached Boat",
+          "Farm and Harbor/Net Pile",
+          "Farm and Harbor/Fish Pile",
+          "Farm and Harbor/Lobster Trap",
+          "Farm and Harbor/Fish Barrel",
+          "Farm and Harbor/Oars"
+        ],
+        "wreck": [
+          "Essentials/Crate",
+          "Essentials/Barrel",
+          "Cave and Ruins/Wood Debris",
+          "Dungeon/Broken Barrel",
+          "Essentials/Chest",
+          "Cave and Ruins/Torn Cloth",
+          "Farm and Harbor/Rope Pile",
+          "Farm and Harbor/Anchor"
+        ],
+        "ship": ["SRD Mounts and Vehicles/Longship", "Farm and Harbor/Pier End"]
+      },
+      "coastThings": { "foam": "Sea Foam", "boardwalk": "Boardwalk" },
+      "hull": {
+        "paleHull": "Light Plank Wall",
+        "darkHull": "Dark Plank Wall",
+        "paleDeck": "Pale Ship Deck",
+        "darkDeck": "Ship Deck",
+        "door": "Oak Plank Door"
+      }
+    }
+  },
+  {
+    "format": 1,
+    "id": "tavern",
+    "engine": "tavern",
+    "order": 6,
+    "name": "tavern",
+    "uses": ["base", "land"],
+    "options": [
+      {
+        "id": "theme",
+        "name": "theme",
+        "values": [
+          { "id": "timber", "name": "timber" },
+          { "id": "stone", "name": "stone" },
+          { "id": "log", "name": "log" },
+          { "id": "harbor", "name": "harbor" }
+        ]
+      },
+      {
+        "id": "size",
+        "name": "size",
+        "values": [
+          { "id": "small", "name": "small" },
+          { "id": "medium", "name": "medium", "weight": 2 },
+          { "id": "large", "name": "large" },
+          { "id": "huge", "name": "huge", "weight": 0 }
+        ]
+      },
+      {
+        "id": "time",
+        "name": "time",
+        "values": [
+          { "id": "day", "name": "day", "weight": 2 },
+          { "id": "dusk", "name": "dusk" },
+          { "id": "night", "name": "night" }
+        ]
+      },
+      {
+        "id": "season",
+        "name": "season",
+        "values": [
+          { "id": "summer", "name": "summer", "weight": 2 },
+          { "id": "autumn", "name": "autumn" },
+          { "id": "winter", "name": "winter" }
+        ]
+      },
+      {
+        "id": "setting",
+        "name": "setting",
+        "values": [
+          { "id": "town", "name": "town" },
+          { "id": "country", "name": "country" }
+        ]
+      },
+      {
+        "id": "cellar",
+        "name": "cellar",
+        "values": [
+          { "id": "no", "name": "no" },
+          { "id": "yes", "name": "yes" }
+        ]
+      }
+    ],
+    "data": {
+      "themes": {
+        "timber": {
+          "wall": "Timber Frame Wall",
+          "floor": "Oak Planks",
+          "variant": "timber",
+          "bedroom": "rustic",
+          "kitchen": "rustic",
+          "door": "Oak Double Door",
+          "single": "Oak Plank Door",
+          "window": "Lattice Window"
+        },
+        "stone": {
+          "wall": "Fieldstone Wall",
+          "floor": "Oak Planks",
+          "variant": "stone",
+          "bedroom": "cozy",
+          "kitchen": "stone",
+          "door": "Studded Double Door",
+          "single": "Studded Door",
+          "window": "Stone Frame Window"
+        },
+        "log": {
+          "wall": "Log Wall",
+          "floor": "Pine Planks",
+          "variant": "timber",
+          "bedroom": "cozy",
+          "kitchen": "rustic",
+          "door": "Pine Double Door",
+          "single": "Pine Plank Door",
+          "window": "Two Pane Window"
+        },
+        "harbor": {
+          "wall": "Weathered Plank Wall",
+          "floor": "Grey Weathered Planks",
+          "variant": "harbor",
+          "bedroom": "rustic",
+          "kitchen": "rustic",
+          "door": "Pine Double Door",
+          "single": "Weathered Plank Door",
+          "window": "Four Pane Window"
+        }
+      },
+      "rooms": [
+        { "id": "tavern" },
+        { "id": "kitchen" },
+        { "id": "dungeon-storage" },
+        { "id": "bedroom" },
+        { "id": "gambling-den" },
+        { "id": "wine-cellar" },
+        { "id": "brewery" },
+        { "id": "stable" },
+        { "id": "cottage" },
+        { "id": "bakery" },
+        { "id": "general-store" },
+        { "id": "tailor" }
+      ],
+      "props": [
+        "Essentials/Barrel",
+        "Essentials/Crate",
+        "Town/Hay Pile",
+        "Town/Wheelbarrow",
+        "Camp and Travel/Firewood Bundle",
+        "Storage and Kitchen/Sack Pile",
+        "Town/Hitching Post",
+        "Town/Signpost",
+        "Town/Street Lamp",
+        "Town/Covered Wagon",
+        "Town/Cart",
+        "Essentials/Well",
+        "Farm and Harbor/Horse",
+        "Dungeon/Trapdoor",
+        "Town/Ladder",
+        "Town/Laundry Line",
+        "Essentials/Bench"
+      ],
+      "sizes": {
+        "small": { "hall": [12, 9], "wing": 6, "beds": 0, "side": 0 },
+        "medium": { "hall": [14, 10], "wing": 7, "beds": 3, "side": 0 },
+        "large": { "hall": [16, 11], "wing": 8, "beds": 4, "side": 8 },
+        "huge": { "hall": [20, 13], "wing": 9, "beds": 5, "side": 9 }
+      },
+      "things": {
+        "yard": "Packed Earth",
+        "street": "Cobblestone",
+        "trapdoor": "Dungeon/Trapdoor",
+        "bench": "Essentials/Bench",
+        "sign": "Town/Signpost",
+        "hitchingPost": "Town/Hitching Post",
+        "well": "Essentials/Well",
+        "wagon": "Town/Covered Wagon",
+        "cart": "Town/Cart",
+        "lamp": "Town/Street Lamp",
+        "cellarGround": "Shadow Ground",
+        "cellarFloor": "Rough Stone",
+        "arch": "Stone Arch",
+        "cellarWall": "Fieldstone Wall",
+        "ladder": "Town/Ladder"
+      }
+    }
+  },
+  {
+    "format": 1,
+    "id": "tower",
+    "engine": "tower",
+    "order": 18,
+    "name": "tower",
+    "uses": ["base", "land"],
+    "options": [
+      {
+        "id": "theme",
+        "name": "theme",
+        "values": [
+          { "id": "blue", "name": "blue" },
+          { "id": "violet", "name": "violet" },
+          { "id": "green", "name": "green" },
+          { "id": "gold", "name": "gold" }
+        ]
+      },
+      {
+        "id": "biome",
+        "name": "biome",
+        "values": [
+          { "id": "forest", "name": "forest" },
+          { "id": "autumn", "name": "autumn" },
+          { "id": "snow", "name": "snow" },
+          { "id": "plains", "name": "plains" },
+          { "id": "swamp", "name": "swamp" },
+          { "id": "fey", "name": "fey" },
+          { "id": "desert", "name": "desert", "weight": 0 },
+          { "id": "volcanic", "name": "volcanic", "weight": 0 }
+        ]
+      },
+      {
+        "id": "size",
+        "name": "size",
+        "values": [
+          { "id": "small", "name": "small" },
+          { "id": "medium", "name": "medium", "weight": 2 },
+          { "id": "large", "name": "large" },
+          { "id": "huge", "name": "huge", "weight": 0 }
+        ]
+      },
+      {
+        "id": "time",
+        "name": "time",
+        "values": [
+          { "id": "day", "name": "day", "weight": 2 },
+          { "id": "dusk", "name": "dusk" },
+          { "id": "night", "name": "night" }
+        ]
+      },
+      {
+        "id": "water",
+        "name": "water",
+        "values": [
+          { "id": "none", "name": "none" },
+          { "id": "lake", "name": "lake" }
+        ]
+      },
+      {
+        "id": "cellar",
+        "name": "cellar",
+        "values": [
+          { "id": "no", "name": "no" },
+          { "id": "yes", "name": "yes" }
+        ]
+      }
+    ],
+    "data": {
+      "themes": {
+        "blue": {
+          "wall": "Blue Stone Wall",
+          "floor": "Slate Slabs",
+          "door": "Studded Door",
+          "window": "Lattice Window",
+          "glow": "#7fb4ff",
+          "props": {
+            "portal-chamber": { "variant": "blue", "pillars": 8 },
+            "wizard-lab": { "variant": "blue" },
+            "alchemy-lab": { "variant": "blue" },
+            "observatory": { "variant": "night" },
+            "library": { "variant": "pale" }
+          }
+        },
+        "violet": {
+          "wall": "Dark Stone Wall",
+          "floor": "Slate Flagstones",
+          "door": "Iron Rivet Door",
+          "window": "Lattice Window",
+          "glow": "#b48cff",
+          "props": {
+            "portal-chamber": { "variant": "purple", "pillars": 8 },
+            "wizard-lab": { "variant": "violet" },
+            "alchemy-lab": { "variant": "crimson" },
+            "noble-bedroom": { "variant": "violet" },
+            "library": { "variant": "dark" }
+          }
+        },
+        "green": {
+          "wall": "Mossy Stone Wall",
+          "floor": "Grey Flagstones",
+          "door": "Oak Plank Door",
+          "window": "Lattice Window",
+          "glow": "#8fe3a0",
+          "props": {
+            "portal-chamber": { "variant": "green", "pillars": 8 },
+            "wizard-lab": { "variant": "green" },
+            "alchemy-lab": { "variant": "green" },
+            "library": { "variant": "oak" }
+          }
+        },
+        "gold": {
+          "wall": "White Stone Wall",
+          "floor": "Limestone Slabs",
+          "door": "Bronze Rivet Door",
+          "window": "Lattice Window",
+          "glow": "#ffd98a",
+          "props": {
+            "portal-chamber": { "variant": "blue", "pillars": 8 },
+            "observatory": { "variant": "gold" },
+            "noble-bedroom": { "variant": "royal" },
+            "library": { "variant": "pale" }
+          }
+        }
+      },
+      "hearts": [
+        { "id": "portal-chamber" },
+        { "id": "planetarium" },
+        { "id": "summoning-room" },
+        { "id": "ritual-chamber" }
+      ],
+      "studies": [
+        { "id": "wizard-lab" },
+        { "id": "library" },
+        { "id": "alchemy-lab" },
+        { "id": "observatory" },
+        { "id": "noble-bedroom" },
+        { "id": "treasury" },
+        { "id": "scrying-pool" },
+        { "id": "herbarium" },
+        { "id": "enchanters-forge" },
+        { "id": "menagerie" },
+        { "id": "artifact-vault" },
+        { "id": "study" }
+      ],
+      "vaults": [{ "id": "golem-workshop" }, { "id": "rune-vault" }, { "id": "alchemy-lab" }],
+      "props": [
+        "Magic and Alchemy/Blue Crystals",
+        "Magic and Alchemy/Purple Crystals",
+        "Dungeon/Trapdoor",
+        "Town/Ladder"
+      ],
+      "sizes": {
+        "small": { "hall": 4.6, "turret": 3.4, "arms": [180, 0] },
+        "medium": { "hall": 5.2, "turret": 3.9, "arms": [180, 0] },
+        "large": { "hall": 6.2, "turret": 4.3, "arms": [180, 270, 0] },
+        "huge": { "hall": 7.6, "turret": 4.8, "arms": [180, 225, 270, 315, 0] }
+      },
+      "things": {
+        "gate": "Studded Double Door",
+        "trapdoor": "Dungeon/Trapdoor",
+        "cellarGround": "Shadow Ground",
+        "cellarWall": "Dark Rubble Wall",
+        "cellarFloor": "Rough Stone",
+        "ladder": "Town/Ladder"
+      }
+    }
+  },
+  {
+    "format": 1,
+    "id": "village",
+    "engine": "village",
+    "order": 7,
+    "name": "village",
+    "uses": ["base", "land"],
+    "options": [
+      {
+        "id": "season",
+        "name": "season",
+        "values": [
+          { "id": "summer", "name": "summer", "weight": 2 },
+          { "id": "autumn", "name": "autumn" },
+          { "id": "winter", "name": "winter" },
+          { "id": "desert", "name": "desert" }
+        ]
+      },
+      {
+        "id": "size",
+        "name": "size",
+        "values": [
+          { "id": "small", "name": "small" },
+          { "id": "medium", "name": "medium", "weight": 2 },
+          { "id": "large", "name": "large" },
+          { "id": "huge", "name": "huge", "weight": 0 }
+        ]
+      },
+      {
+        "id": "time",
+        "name": "time",
+        "values": [
+          { "id": "day", "name": "day", "weight": 2 },
+          { "id": "dusk", "name": "dusk" },
+          { "id": "night", "name": "night" }
+        ]
+      },
+      {
+        "id": "water",
+        "name": "water",
+        "values": [
+          { "id": "river", "name": "river" },
+          { "id": "none", "name": "none" }
+        ]
+      },
+      {
+        "id": "farms",
+        "name": "farms",
+        "advanced": true,
+        "values": [
+          { "id": "none", "name": "none", "weight": 0 },
+          { "id": "some", "name": "some" },
+          { "id": "many", "name": "many", "weight": 0 }
+        ]
+      },
+      {
+        "id": "roofs",
+        "name": "roofs",
+        "values": [
+          { "id": "on", "name": "on" },
+          { "id": "off", "name": "off" }
+        ]
+      }
+    ],
+    "data": {
+      "sizes": {
+        "small": { "w": 36, "h": 27 },
+        "medium": { "w": 50, "h": 38 },
+        "large": { "w": 66, "h": 48 },
+        "huge": { "w": 84, "h": 62 }
+      },
+      "houses": [
+        {
+          "id": "cottage",
+          "props": [{ "variant": "timber" }, { "variant": "stone" }, { "variant": "log" }],
+          "weight": 5
+        },
+        {
+          "id": "hovel",
+          "size": [7, 6],
+          "props": [{ "variant": "mud" }, { "variant": "planks" }],
+          "weight": 2
+        },
+        { "id": "barn", "weight": 1 }
+      ],
+      "trades": [
+        { "id": "tavern", "props": [{ "variant": "timber" }, { "variant": "stone" }] },
+        { "id": "chapel", "props": [{ "variant": "village" }] },
+        { "id": "smithy", "props": [{ "variant": "stone" }, { "variant": "timber" }] },
+        { "id": "general-store", "props": [{ "variant": "village" }] },
+        { "id": "bakery", "props": [{ "variant": "warm" }, { "variant": "white" }] },
+        { "id": "stable", "props": [{ "variant": "timber" }, { "variant": "thatch" }] },
+        { "id": "carpentry", "props": [{ "variant": "barn" }] },
+        { "id": "apothecary", "props": [{ "variant": "green" }] },
+        { "id": "mill", "props": [{ "variant": "stone" }, { "variant": "wood" }] },
+        { "id": "tailor", "props": [{ "variant": "blue" }] }
+      ],
+      "fields": [
+        {
+          "id": "crop-field",
+          "weight": 3,
+          "props": [
+            { "crop": "wheat" },
+            { "crop": "mixed" },
+            { "crop": "cabbage" },
+            { "crop": "corn" }
+          ]
+        },
+        {
+          "id": "animal-pen",
+          "props": [
+            { "animals": "sheep" },
+            { "animals": "cows" },
+            { "animals": "pigs" },
+            { "animals": "mixed" }
+          ]
+        },
+        { "id": "orchard", "props": [{ "variant": "apple" }] },
+        { "id": "pumpkin-patch" },
+        { "id": "chicken-coop" }
+      ],
+      "props": [
+        "Town/Street Lamp",
+        "Essentials/Well",
+        "Town/Cart",
+        "Town/Hay Pile",
+        "Essentials/Barrel",
+        "Essentials/Crate",
+        "Town/Wheelbarrow",
+        "Camp and Travel/Firewood Bundle",
+        "Farm and Harbor/Chicken",
+        "Farm and Harbor/Dog",
+        "Town/Laundry Line",
+        "Decor and Castle/Vegetable Bed"
+      ],
+      "stalls": ["Town/Market Stall", "Town/Fruit Stall", "Town/Fish Stall", "Town/Flower Cart"],
+      "things": { "well": "Essentials/Well", "lamp": "Town/Street Lamp" }
+    }
+  },
+  {
+    "format": 1,
+    "id": "wilderness",
+    "engine": "wilderness",
+    "order": 9,
+    "name": "wilderness",
+    "uses": ["base", "land", "wilds"],
+    "options": [
+      {
+        "id": "biome",
+        "name": "biome",
+        "values": [
+          { "id": "forest", "name": "forest" },
+          { "id": "autumn", "name": "autumn" },
+          { "id": "snow", "name": "snow" },
+          { "id": "plains", "name": "plains" },
+          { "id": "desert", "name": "desert" },
+          { "id": "swamp", "name": "swamp" },
+          { "id": "volcanic", "name": "volcanic" },
+          { "id": "fey", "name": "fey" }
+        ]
+      },
+      {
+        "id": "size",
+        "name": "size",
+        "values": [
+          { "id": "small", "name": "small" },
+          { "id": "medium", "name": "medium", "weight": 2 },
+          { "id": "large", "name": "large" },
+          { "id": "huge", "name": "huge", "weight": 0 }
+        ]
+      },
+      {
+        "id": "time",
+        "name": "time",
+        "values": [
+          { "id": "day", "name": "day", "weight": 2 },
+          { "id": "dusk", "name": "dusk" },
+          { "id": "night", "name": "night" }
+        ]
+      },
+      {
+        "id": "place",
+        "name": "place",
+        "values": [
+          { "id": "clearing", "name": "clearing" },
+          { "id": "camp", "name": "camp" },
+          { "id": "ruins", "name": "ruins" },
+          { "id": "stones", "name": "stones" },
+          { "id": "shrine", "name": "shrine" },
+          { "id": "graveyard", "name": "graveyard" },
+          { "id": "battlefield", "name": "battlefield" },
+          { "id": "none", "name": "none", "weight": 0 }
+        ]
+      },
+      {
+        "id": "water",
+        "name": "water",
+        "values": [
+          { "id": "none", "name": "none" },
+          { "id": "river", "name": "river" },
+          { "id": "pond", "name": "pond" }
+        ]
+      },
+      {
+        "id": "cliffs",
+        "name": "cliffs",
+        "values": [
+          { "id": "no", "name": "no" },
+          { "id": "yes", "name": "yes" }
+        ]
+      },
+      {
+        "id": "density",
+        "name": "density",
+        "advanced": true,
+        "values": [
+          { "id": "normal", "name": "normal" },
+          { "id": "open", "name": "open", "weight": 0 },
+          { "id": "thick", "name": "thick", "weight": 0 }
+        ]
+      }
+    ],
+    "data": {}
+  },
+  {
+    "format": 1,
+    "id": "wilds",
+    "data": {
+      "places": {
+        "clearing": [
+          {
+            "id": "clearing",
+            "props": { "density": 25 },
+            "in": {
+              "forest": { "variant": "summer" },
+              "autumn": { "variant": "autumn" },
+              "snow": { "variant": "winter" },
+              "plains": { "variant": "summer" },
+              "desert": { "variant": "summer" },
+              "swamp": { "variant": "summer" },
+              "volcanic": { "variant": "summer" },
+              "fey": { "variant": "summer" }
+            },
+            "suits": ["forest", "autumn", "snow", "plains", "swamp", "fey"]
+          },
+          {
+            "id": "giant-tree",
+            "props": { "forest": 0 },
+            "in": {
+              "forest": { "variant": "green" },
+              "autumn": { "variant": "autumn" },
+              "snow": { "variant": "green" },
+              "plains": { "variant": "green" },
+              "desert": { "variant": "green" },
+              "swamp": { "variant": "green" },
+              "volcanic": { "variant": "green" },
+              "fey": { "variant": "green" }
+            },
+            "suits": ["forest", "autumn", "plains", "swamp", "fey"]
+          },
+          {
+            "id": "quarry",
+            "in": {
+              "forest": { "variant": "granite" },
+              "autumn": { "variant": "granite" },
+              "snow": { "variant": "granite" },
+              "plains": { "variant": "granite" },
+              "desert": { "variant": "sandstone" },
+              "swamp": { "variant": "granite" },
+              "volcanic": { "variant": "granite" },
+              "fey": { "variant": "granite" }
+            },
+            "suits": ["desert", "volcanic"]
+          },
+          { "id": "giant-nest", "props": { "variant": "dragon" }, "suits": ["desert", "volcanic"] }
+        ],
+        "camp": [
+          { "id": "camp", "props": { "trees": false } },
+          { "id": "war-camp", "props": { "palisade": true } }
+        ],
+        "ruins": [
+          {
+            "id": "ruins",
+            "in": {
+              "forest": { "variant": "forest" },
+              "autumn": { "variant": "forest" },
+              "snow": { "variant": "snow" },
+              "plains": { "variant": "forest" },
+              "desert": { "variant": "desert" },
+              "swamp": { "variant": "forest" },
+              "volcanic": { "variant": "desert" },
+              "fey": { "variant": "forest" }
+            }
+          }
+        ],
+        "stones": [
+          {
+            "id": "stone-circle",
+            "props": { "trees": false },
+            "in": {
+              "forest": { "variant": "druid" },
+              "autumn": { "variant": "druid" },
+              "snow": { "variant": "snow" },
+              "plains": { "variant": "druid" },
+              "desert": { "variant": "druid" },
+              "swamp": { "variant": "druid" },
+              "volcanic": { "variant": "druid" },
+              "fey": { "variant": "fey" }
+            }
+          }
+        ],
+        "shrine": [
+          {
+            "id": "forest-shrine",
+            "props": { "trees": 0 },
+            "in": {
+              "forest": { "variant": "green" },
+              "autumn": { "variant": "autumn" },
+              "snow": { "variant": "snow" },
+              "plains": { "variant": "green" },
+              "desert": { "variant": "green" },
+              "swamp": { "variant": "green" },
+              "volcanic": { "variant": "green" },
+              "fey": { "variant": "green" }
+            }
+          }
+        ],
+        "graveyard": [
+          {
+            "id": "graveyard",
+            "in": {
+              "forest": { "variant": "haunted" },
+              "autumn": { "variant": "autumn" },
+              "snow": { "variant": "haunted" },
+              "plains": { "variant": "haunted" },
+              "desert": { "variant": "haunted" },
+              "swamp": { "variant": "haunted" },
+              "volcanic": { "variant": "haunted" },
+              "fey": { "variant": "haunted" }
+            },
+            "lawn": true
+          }
+        ],
+        "battlefield": [{ "id": "battlefield" }]
+      },
+      "travelers": [
+        "Town/Covered Wagon",
+        "SRD Mounts and Vehicles/Carriage",
+        "SRD Mounts and Vehicles/Wagon"
+      ],
+      "wreckage": [
+        "Essentials/Crate",
+        "Essentials/Barrel",
+        "Weapons and War/Arrows",
+        "Cave and Ruins/Blood Splatter",
+        "Cave and Ruins/Wood Debris",
+        "Essentials/Sack",
+        "Weapons and War/Longsword",
+        "Weapons and War/Round Shield",
+        "Cave and Ruins/Broken Wheel"
+      ],
+      "rooms": [
+        { "id": "camp" },
+        { "id": "forest-shrine" },
+        { "id": "ruins" },
+        { "id": "inn" },
+        { "id": "tavern" }
+      ],
+      "things": {
+        "sign": "Town/Signpost",
+        "hitchingPost": "Town/Hitching Post",
+        "torch": "Cave and Ruins/Standing Torch",
+        "horse": "SRD Mounts and Vehicles/Draft Horse",
+        "blood": "Cave and Ruins/Blood Splatter Large",
+        "brokenCart": "Town/Broken Cart",
+        "log": "Nature/Fallen Log"
+      },
+      "roadside": [
+        "Town/Broken Cart",
+        "Nature/Fallen Log",
+        "Town/Signpost",
+        "SRD Mounts and Vehicles/Draft Horse",
+        "Weapons and War/Cheval de Frise",
+        "Cave and Ruins/Standing Torch"
+      ]
+    }
+  }
+]

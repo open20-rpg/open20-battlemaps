@@ -5,7 +5,7 @@ import { LEVEL, type MapDraft } from "./dungeon"
 import { type Resolved } from "./options"
 import {
   ambientAt,
-  BIOMES,
+  type LandData,
   bridge,
   cliff,
   crossing,
@@ -18,80 +18,39 @@ import {
   type Waters,
 } from "./outdoors"
 import { type Rng } from "./rng"
+import { dataOf, entryOf } from "./data"
+
+/** What the pack says about this kind of map. */
+export interface WildernessData {
+  places: Record<string, Place[]>
+  travelers: string[]
+  wreckage: string[]
+  roadside: string[]
+  rooms: { id: string }[]
+  things: Record<
+    "sign" | "hitchingPost" | "torch" | "horse" | "blood" | "brokenCart" | "log",
+    string
+  >
+}
 
 /** Wild places, and roads through them. */
 
 const DENSITY: Record<string, number> = { open: 0.55, normal: 1, thick: 1.35 }
 
-const season = (biome: string) =>
-  biome === "snow" ? "winter" : biome === "autumn" ? "autumn" : "summer"
-
 interface Place {
   id: string
-  props?: (biome: string) => PropValues
+  props?: PropValues
+  /** Those that change with the land it's in. */
+  in?: Record<string, PropValues>
   /** Its floor is a lawn, which only some places have. */
   lawn?: boolean
   /** The lands it suits; any, if not said. */
-  suits?: (biome: string) => boolean
+  suits?: string[]
 }
 
 /** Where nothing green grows, and what a place would bring of it. */
 const BARREN = ["desert", "volcanic"]
 const GREENERY = /bush|flower|clover|grass|fern|moss|shrub/i
-const green = (biome: string) => !BARREN.includes(biome)
-const wooded = (biome: string) => green(biome) && biome !== "snow"
-
-const ruinsFor = (biome: string) =>
-  biome === "desert" || biome === "volcanic" ? "desert" : biome === "snow" ? "snow" : "forest"
-
-/** What may be found out there: recipes with no walls around them. */
-export const PLACES: Record<string, Place[]> = {
-  clearing: [
-    { id: "clearing", props: (b) => ({ variant: season(b), density: 25 }), suits: green },
-    {
-      id: "giant-tree",
-      props: (b) => ({ variant: b === "autumn" ? "autumn" : "green", forest: 0 }),
-      suits: wooded,
-    },
-    {
-      id: "quarry",
-      props: (b) => ({ variant: b === "desert" ? "sandstone" : "granite" }),
-      suits: (b) => !green(b),
-    },
-    { id: "giant-nest", props: () => ({ variant: "dragon" }), suits: (b) => !green(b) },
-  ],
-  camp: [
-    { id: "camp", props: () => ({ trees: false }) },
-    { id: "war-camp", props: () => ({ palisade: true }) },
-  ],
-  ruins: [{ id: "ruins", props: (b) => ({ variant: ruinsFor(b) }) }],
-  stones: [
-    {
-      id: "stone-circle",
-      props: (b) => ({
-        variant: b === "snow" ? "snow" : b === "fey" ? "fey" : "druid",
-        trees: false,
-      }),
-    },
-  ],
-  shrine: [
-    {
-      id: "forest-shrine",
-      props: (b) => ({
-        variant: b === "snow" ? "snow" : b === "autumn" ? "autumn" : "green",
-        trees: 0,
-      }),
-    },
-  ],
-  graveyard: [
-    {
-      id: "graveyard",
-      props: (b) => ({ variant: b === "autumn" ? "autumn" : "haunted" }),
-      lawn: true,
-    },
-  ],
-  battlefield: [{ id: "battlefield" }],
-}
 
 /** How large a place comes: near its usual size, and never most of the map. */
 function placeSize(c: Canvas, place: Place | undefined, rng: Rng) {
@@ -130,16 +89,17 @@ export function putPlace(
   rng: Rng,
   box: { w: number; h: number } | null,
 ): (x: number, y: number) => number {
+  const nature = dataOf<LandData>(c.kit)
   if (!place || !box) return () => 1
   const put = c.building(place.id, at, box, {
     seed: rng.int(1, 99999),
-    props: place.props?.(biome),
+    props: { ...place.props, ...place.in?.[biome] },
     floor: place.lawn && (BARREN.includes(biome) || biome === "snow") ? false : undefined,
   })
   if (put && BARREN.includes(biome))
     put.children = put.children?.filter((e) => !GREENERY.test(String(e.params.asset)))
   if (put && TRODDEN.has(place.id)) {
-    const land = BIOMES[biome] ?? BIOMES.forest
+    const land = nature.biomes[biome] ?? nature.biomes.forest
     tread(c, put, at, box, land.hot ? land.floor : land.road)
   }
   c.takeRect(at.x - box.w / 2, at.y - box.h / 2, box.w, box.h)
@@ -153,14 +113,16 @@ export function putPlace(
 }
 
 export function makeWilderness(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft {
+  const nature = dataOf<LandData>(kit)
+  const data = dataOf<WildernessData>(kit)
   const { picks } = o
-  const b = BIOMES[picks.biome] ?? BIOMES.forest
-  const { w, h } = landSize(o, rng.fork("size"))
+  const b = entryOf(nature.biomes, picks.biome)
+  const { w, h } = landSize(o, kit, rng.fork("size"))
   const c = new Canvas(w, h, rng, kit, LEVEL)
   layGround(c, b)
   const dice = rng.fork("layout")
-  const places = PLACES[picks.place]?.filter(
-    (p) => c.recipeSize(p.id) && (p.suits?.(picks.biome) ?? true),
+  const places = data.places[picks.place]?.filter(
+    (p) => c.recipeSize(p.id) && (p.suits?.includes(picks.biome) ?? true),
   )
   const place = places?.length ? dice.pick(places) : undefined
   const box = placeSize(c, place, dice)
@@ -277,44 +239,12 @@ export function crossRiver(
   return best.p
 }
 
-const TRAVELERS = [
-  "Town/Covered Wagon",
-  "SRD Mounts and Vehicles/Carriage",
-  "SRD Mounts and Vehicles/Wagon",
-]
-/** What's left on the road after an ambush. */
-const WRECKAGE = [
-  "Essentials/Crate",
-  "Essentials/Barrel",
-  "Weapons and War/Arrows",
-  "Cave and Ruins/Blood Splatter",
-  "Cave and Ruins/Wood Debris",
-  "Essentials/Sack",
-  "Weapons and War/Longsword",
-  "Weapons and War/Round Shield",
-  "Cave and Ruins/Broken Wheel",
-]
-const ROADSIDE = [
-  "Town/Broken Cart",
-  "Nature/Fallen Log",
-  "Town/Signpost",
-  "SRD Mounts and Vehicles/Draft Horse",
-  "Weapons and War/Cheval de Frise",
-  "Cave and Ruins/Standing Torch",
-]
-export const ROAD_SPRITES = [TRAVELERS, WRECKAGE, ROADSIDE]
-export const ROAD_PLACES = [
-  { id: "camp" },
-  { id: "forest-shrine" },
-  { id: "ruins" },
-  { id: "inn" },
-  { id: "tavern" },
-]
-
 export function makeRoad(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft {
+  const nature = dataOf<LandData>(kit)
+  const data = dataOf<WildernessData>(kit)
   const { picks } = o
-  const b = BIOMES[picks.biome] ?? BIOMES.forest
-  const { w, h } = landSize(o, rng.fork("size"))
+  const b = entryOf(nature.biomes, picks.biome)
+  const { w, h } = landSize(o, kit, rng.fork("size"))
   const c = new Canvas(w, h, rng, kit, LEVEL)
   layGround(c, b)
   const dice = rng.fork("layout")
@@ -379,8 +309,8 @@ export function makeRoad(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft {
       props: { variant: dice.pick(["timber", "stone"]), roof: false },
     })
     c.takeRect(spot.x - size.w / 2 - 0.6, spot.y - size.h / 2 - 0.6, size.w + 1.2, size.h + 1.2)
-    c.stand("Town/Signpost", { x: door.x + 2.6, y: door.y + 1.4 })
-    c.stand("Town/Hitching Post", { x: door.x - 4.2, y: door.y + 1.2 })
+    c.stand(data.things.sign, { x: door.x + 2.6, y: door.y + 1.4 })
+    c.stand(data.things.hitchingPost, { x: door.x - 4.2, y: door.y + 1.2 })
     clear = (px, py) =>
       smooth(
         1,
@@ -391,7 +321,7 @@ export function makeRoad(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft {
         ),
       )
   } else if (beside) {
-    const place = (PLACES[event] ?? [])[0]
+    const place = (data.places[event] ?? [])[0]
     const size = placeSize(c, place, dice) ?? { w: 10, h: 9 }
     clear = putPlace(
       c,
@@ -403,13 +333,13 @@ export function makeRoad(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft {
     )
   }
   if (event === "ambush") ambush(c, way, width, dice)
-  if (event === "crossroads") c.stand("Town/Signpost", nextTo(way, w * 0.62, width / 2 + 0.9))
+  if (event === "crossroads") c.stand(data.things.sign, nextTo(way, w * 0.62, width / 2 + 0.9))
   if (event === "none" || event === "bridge" || event === "crossroads") travelers(c, way, dice, w)
   grow(c, b, { woods: DENSITY[picks.density] * 1.05, where: clear })
   if (picks.time === "night" && event !== "ambush") {
     for (const x of [w * 0.2, w * 0.8]) {
       const p = nextTo(way, x, width / 2 + 0.7)
-      c.object("Cave and Ruins/Standing Torch", p)
+      c.object(data.things.torch, p)
       c.light(p, { range: 5.5, intensity: 0.7, color: "#ffb668" })
     }
   }
@@ -435,15 +365,16 @@ const heading = (line: Vec2[], x: number) => {
 }
 
 function travelers(c: Canvas, way: Vec2[], rng: Rng, w: number): void {
+  const data = dataOf<WildernessData>(c.kit)
   const x = w * (rng.chance(0.5) ? rng.range(0.16, 0.3) : rng.range(0.7, 0.84))
-  const name = rng.pick(TRAVELERS)
+  const name = rng.pick(data.travelers)
   const rot = heading(way, x)
   const p = { x, y: at(way, x) }
   c.object(name, p, { rot, layer: LAYERS_ON_ROAD })
-  const ahead = c.size(name).w / 2 + c.size("SRD Mounts and Vehicles/Draft Horse").h / 2 + 0.05
+  const ahead = c.size(name).w / 2 + c.size(data.things.horse).h / 2 + 0.05
   const r = (rot * Math.PI) / 180
   c.object(
-    "SRD Mounts and Vehicles/Draft Horse",
+    data.things.horse,
     { x: p.x + Math.cos(r) * ahead, y: p.y + Math.sin(r) * ahead },
     {
       rot: rot + 90,
@@ -455,22 +386,27 @@ function travelers(c: Canvas, way: Vec2[], rng: Rng, w: number): void {
 const LAYERS_ON_ROAD = 200
 
 function ambush(c: Canvas, way: Vec2[], width: number, rng: Rng): void {
+  const data = dataOf<WildernessData>(c.kit)
   const x = c.width * rng.range(0.44, 0.56)
   const y = at(way, x)
   const rot = heading(way, x)
-  c.object("Cave and Ruins/Blood Splatter Large", { x: x + 2.6, y: y + 0.7 }, { shadow: false })
-  c.object("Town/Broken Cart", { x, y }, { rot: rot + rng.range(24, 40), layer: LAYERS_ON_ROAD })
+  c.object(data.things.blood, { x: x + 2.6, y: y + 0.7 }, { shadow: false })
+  c.object(
+    data.things.brokenCart,
+    { x, y },
+    { rot: rot + rng.range(24, 40), layer: LAYERS_ON_ROAD },
+  )
   c.take({ x, y, w: 0.1, h: 0.1, rot: 0 })
   const log = x + rng.range(6, 7.5)
   c.object(
-    "Nature/Fallen Log",
+    data.things.log,
     { x: log, y: at(way, log) },
     { rot: 78, scale: 1.5, layer: LAYERS_ON_ROAD },
   )
   // Still burning, so there's something to see at night.
   for (const off of [-3.4, 3.8]) {
     const p = nextTo(way, x + off, width / 2 + 0.4)
-    c.object("Cave and Ruins/Standing Torch", p)
+    c.object(data.things.torch, p)
     c.light(p, { range: 7, intensity: 0.75, color: "#ffb668" })
   }
   const used = [{ x, y, r: 1.7 }]
@@ -478,7 +414,7 @@ function ambush(c: Canvas, way: Vec2[], width: number, rng: Rng): void {
     const px = x + rng.range(-4.5, 5)
     const p = { x: px, y: at(way, px) + rng.range(-0.55, 0.55) * width, r: 0.75 }
     if (used.some((u) => Math.hypot(u.x - p.x, u.y - p.y) < u.r + 0.45)) continue
-    c.object(WRECKAGE[(used.length - 1) % WRECKAGE.length], p, { rot: rng.range(0, 360) })
+    c.object(data.wreckage[(used.length - 1) % data.wreckage.length], p, { rot: rng.range(0, 360) })
     used.push(p)
   }
 }

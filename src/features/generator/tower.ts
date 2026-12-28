@@ -7,7 +7,7 @@ import { known } from "./lots"
 import { type Resolved } from "./options"
 import {
   ambientAt,
-  BIOMES,
+  type LandData,
   crossing,
   grow,
   inOutline,
@@ -16,6 +16,21 @@ import {
   roads,
 } from "./outdoors"
 import { type Rng } from "./rng"
+import { dataOf, entryOf } from "./data"
+
+/** What the pack says about this kind of map. */
+export interface TowerData {
+  themes: Record<string, School>
+  hearts: { id: string }[]
+  studies: { id: string }[]
+  vaults: { id: string }[]
+  props: string[]
+  sizes: Record<string, { hall: number; turret: number; arms: number[] }>
+  things: Record<
+    "gate" | "trapdoor" | "cellarGround" | "cellarWall" | "cellarFloor" | "ladder",
+    string
+  >
+}
 
 /** A wizard's tower: a round hall with turrets around it, each given over to a study of its own. */
 
@@ -26,98 +41,6 @@ interface School {
   window: string
   glow: string
   props: Record<string, PropValues>
-}
-
-export const SCHOOLS: Record<string, School> = {
-  blue: {
-    wall: "Blue Stone Wall",
-    floor: "Slate Slabs",
-    door: "Studded Door",
-    window: "Lattice Window",
-    glow: "#7fb4ff",
-    props: {
-      "portal-chamber": { variant: "blue", pillars: 8 },
-      "wizard-lab": { variant: "blue" },
-      "alchemy-lab": { variant: "blue" },
-      observatory: { variant: "night" },
-      library: { variant: "pale" },
-    },
-  },
-  violet: {
-    wall: "Dark Stone Wall",
-    floor: "Slate Flagstones",
-    door: "Iron Rivet Door",
-    window: "Lattice Window",
-    glow: "#b48cff",
-    props: {
-      "portal-chamber": { variant: "purple", pillars: 8 },
-      "wizard-lab": { variant: "violet" },
-      "alchemy-lab": { variant: "crimson" },
-      "noble-bedroom": { variant: "violet" },
-      library: { variant: "dark" },
-    },
-  },
-  green: {
-    wall: "Mossy Stone Wall",
-    floor: "Grey Flagstones",
-    door: "Oak Plank Door",
-    window: "Lattice Window",
-    glow: "#8fe3a0",
-    props: {
-      "portal-chamber": { variant: "green", pillars: 8 },
-      "wizard-lab": { variant: "green" },
-      "alchemy-lab": { variant: "green" },
-      library: { variant: "oak" },
-    },
-  },
-  gold: {
-    wall: "White Stone Wall",
-    floor: "Limestone Slabs",
-    door: "Bronze Rivet Door",
-    window: "Lattice Window",
-    glow: "#ffd98a",
-    props: {
-      "portal-chamber": { variant: "blue", pillars: 8 },
-      observatory: { variant: "gold" },
-      "noble-bedroom": { variant: "royal" },
-      library: { variant: "pale" },
-    },
-  },
-}
-
-export const HEARTS = [
-  { id: "portal-chamber" },
-  { id: "planetarium" },
-  { id: "summoning-room" },
-  { id: "ritual-chamber" },
-]
-export const STUDIES = [
-  "wizard-lab",
-  "library",
-  "alchemy-lab",
-  "observatory",
-  "noble-bedroom",
-  "treasury",
-  "scrying-pool",
-  "herbarium",
-  "enchanters-forge",
-  "menagerie",
-  "artifact-vault",
-  "study",
-].map((id) => ({ id }))
-export const VAULTS = [{ id: "golem-workshop" }, { id: "rune-vault" }, { id: "alchemy-lab" }]
-export const TOWER_SPRITES = [
-  "Magic and Alchemy/Blue Crystals",
-  "Magic and Alchemy/Purple Crystals",
-  "Dungeon/Trapdoor",
-  "Town/Ladder",
-]
-
-const SIZES: Record<string, { hall: number; turret: number; arms: number[] }> = {
-  small: { hall: 4.6, turret: 3.4, arms: [180, 0] },
-  medium: { hall: 5.2, turret: 3.9, arms: [180, 0] },
-  large: { hall: 6.2, turret: 4.3, arms: [180, 270, 0] },
-  huge: { hall: 7.6, turret: 4.8, arms: [180, 225, 270, 315, 0] },
 }
 
 /** A round room whose walls have the middle of a stretch at every multiple of 360/n. */
@@ -132,12 +55,14 @@ const away = (p: Vec2, deg: number, d: number): Vec2 => ({
 })
 
 export function makeTower(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft {
+  const data = dataOf<TowerData>(kit)
+  const nature = dataOf<LandData>(kit)
   const { picks } = o
-  const t = SCHOOLS[picks.theme] ?? SCHOOLS.blue
-  const b = BIOMES[picks.biome] ?? BIOMES.forest
-  const usual = SIZES[picks.size] ?? SIZES.medium
+  const t = entryOf(data.themes, picks.theme)
+  const b = entryOf(nature.biomes, picks.biome)
+  const usual = data.sizes[picks.size] ?? data.sizes.medium
   const dice = rng.fork("layout")
-  const land = landSize({ ...o, custom: null }, dice)
+  const land = landSize({ ...o, custom: null }, kit, dice)
   // Smaller where the map asked for has no room for all of it.
   const reach = (s: typeof usual) => s.hall + 2.6 + 2 * s.turret
   // How far up it goes: only its hall, with no turret on that side.
@@ -172,7 +97,7 @@ export function makeTower(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft {
   roads(c, b, [{ line: way, width: 2.4 }])
   build(c, t, mid, s, dice, picks.cellar === "yes")
 
-  const glow = [TOWER_SPRITES[0], TOWER_SPRITES[1]]
+  const glow = [data.props[0], data.props[1]]
   for (let i = 0; i < 18; i++) {
     const p = away(mid, dice.range(0, 360), dice.range(s.hall + 1, reach(s) + 2))
     if (near(p.x, p.y) < 0.8 || near(p.x, p.y) > 2.6) continue
@@ -202,11 +127,12 @@ function build(
   rng: Rng,
   cellar: boolean,
 ): void {
+  const data = dataOf<TowerData>(c.kit)
   const side = s.hall * COS24
   const far = side + LINK + s.turret * COS16
   const entry = away(mid, 90, side)
   const openings = [
-    { at: entry, item: "Studded Double Door", width: 1.6, clear: 1.6 },
+    { at: entry, item: data.things.gate, width: 1.6, clear: 1.6 },
     ...s.arms.map((a) => ({ at: away(mid, a, side), item: t.door, width: 1, clear: 1.4 })),
   ]
   const hatch = away(mid, 45, side - 1.1)
@@ -232,9 +158,9 @@ function build(
       floor: t.floor,
       rotation: rot,
     }) || bareRoom(c, round(at, r, n), t.floor, t.wall, open)
-  const heart = rng.pick([HEARTS[0].id, ...own(HEARTS)])
+  const heart = rng.pick([data.hearts[0].id, ...own(data.hearts)])
   fit(heart, mid, s.hall, 24, openings, 0)
-  const studies = [...own(STUDIES.slice(0, 2)), ...rng.shuffle(own(STUDIES.slice(2)))]
+  const studies = [...own(data.studies.slice(0, 2)), ...rng.shuffle(own(data.studies.slice(2)))]
   rng.shuffle(s.arms).forEach((a, i) => {
     const at = away(mid, a, far)
     const inner = s.turret * COS16
@@ -249,7 +175,7 @@ function build(
     ]
     fit(studies[i % Math.max(1, studies.length)] ?? "", at, s.turret, 16, open, 0)
   })
-  if (cellar) c.object("Dungeon/Trapdoor", hatch)
+  if (cellar) c.object(data.things.trapdoor, hatch)
 }
 
 /** Still water all around, but for the way in. */
@@ -311,18 +237,20 @@ function vault(
   s: { hall: number; turret: number },
   rng: Rng,
 ): Canvas {
+  const data = dataOf<TowerData>(up.kit)
   const c = new Canvas(up.width, up.height, rng, up.kit, "level-2")
-  c.paint("Shadow Ground", 1)
+  c.paint(data.things.cellarGround, 1)
   const side = s.hall * COS24
-  const id = rng.pick(known(c, VAULTS))?.id ?? VAULTS[0].id
+  const id = rng.pick(known(c, data.vaults))?.id ?? data.vaults[0].id
   const done = c.room(id, round(mid, s.hall, 24), {
     seed: rng.int(1, 99999),
     props: t.props[id],
     openings: [{ at: away(mid, 45, side), width: 1, clear: 2 }],
-    wall: "Dark Rubble Wall",
-    floor: "Rough Stone",
+    wall: data.things.cellarWall,
+    floor: data.things.cellarFloor,
   })
-  if (!done) bareRoom(c, round(mid, s.hall, 24), "Rough Stone", "Dark Rubble Wall", [])
-  c.object("Town/Ladder", away(mid, 45, side - 1.1), { layer: LAYERS.mid })
+  if (!done)
+    bareRoom(c, round(mid, s.hall, 24), data.things.cellarFloor, data.things.cellarWall, [])
+  c.object(data.things.ladder, away(mid, 45, side - 1.1), { layer: LAYERS.mid })
   return c
 }

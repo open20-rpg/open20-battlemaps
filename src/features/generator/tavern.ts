@@ -3,8 +3,35 @@ import { Canvas, curve, LAYERS, smooth, type GeneratorKit } from "./canvas"
 import { LEVEL, type MapDraft } from "./dungeon"
 import { raise, windows, type Gap, type Unit } from "./floorplan"
 import { type Resolved } from "./options"
-import { ambientAt, BIOMES, grow, layGround, ribbon, roads } from "./outdoors"
+import { ambientAt, type Biome, type LandData, grow, layGround, ribbon, roads } from "./outdoors"
 import { type Rng } from "./rng"
+import { dataOf, entryOf } from "./data"
+
+/** What the pack says about this kind of map. */
+export interface TavernData {
+  themes: Record<string, Style>
+  rooms: { id: string }[]
+  props: string[]
+  sizes: Record<string, { hall: [number, number]; wing: number; beds: number; side: number }>
+  things: Record<
+    | "yard"
+    | "street"
+    | "trapdoor"
+    | "bench"
+    | "sign"
+    | "hitchingPost"
+    | "well"
+    | "wagon"
+    | "cart"
+    | "lamp"
+    | "cellarGround"
+    | "cellarFloor"
+    | "arch"
+    | "cellarWall"
+    | "ladder",
+    string
+  >
+}
 
 /** A tavern: its hall and kitchen, rooms to sleep in, the street or the woods around, a cellar. */
 
@@ -19,106 +46,21 @@ interface Style {
   window: string
 }
 
-export const TAVERN_STYLES: Record<string, Style> = {
-  timber: {
-    wall: "Timber Frame Wall",
-    floor: "Oak Planks",
-    variant: "timber",
-    bedroom: "rustic",
-    kitchen: "rustic",
-    door: "Oak Double Door",
-    single: "Oak Plank Door",
-    window: "Lattice Window",
-  },
-  stone: {
-    wall: "Fieldstone Wall",
-    floor: "Oak Planks",
-    variant: "stone",
-    bedroom: "cozy",
-    kitchen: "stone",
-    door: "Studded Double Door",
-    single: "Studded Door",
-    window: "Stone Frame Window",
-  },
-  log: {
-    wall: "Log Wall",
-    floor: "Pine Planks",
-    variant: "timber",
-    bedroom: "cozy",
-    kitchen: "rustic",
-    door: "Pine Double Door",
-    single: "Pine Plank Door",
-    window: "Two Pane Window",
-  },
-  harbor: {
-    wall: "Weathered Plank Wall",
-    floor: "Grey Weathered Planks",
-    variant: "harbor",
-    bedroom: "rustic",
-    kitchen: "rustic",
-    door: "Pine Double Door",
-    single: "Weathered Plank Door",
-    window: "Four Pane Window",
-  },
-}
-
-export const TAVERN_ROOMS = [
-  "tavern",
-  "kitchen",
-  "dungeon-storage",
-  "bedroom",
-  "gambling-den",
-  "wine-cellar",
-  "brewery",
-  "stable",
-  "cottage",
-  "bakery",
-  "general-store",
-  "tailor",
-].map((id) => ({ id }))
-
-export const YARD_SPRITES = [
-  "Essentials/Barrel",
-  "Essentials/Crate",
-  "Town/Hay Pile",
-  "Town/Wheelbarrow",
-  "Camp and Travel/Firewood Bundle",
-  "Storage and Kitchen/Sack Pile",
-  "Town/Hitching Post",
-  "Town/Signpost",
-  "Town/Street Lamp",
-  "Town/Covered Wagon",
-  "Town/Cart",
-  "Essentials/Well",
-  "Farm and Harbor/Horse",
-  "Dungeon/Trapdoor",
-  "Town/Ladder",
-  "Town/Laundry Line",
-  "Essentials/Bench",
-]
-
-export const seasonBiome = (season: string) =>
+export const seasonBiome = ({ biomes }: LandData, season: string): Biome =>
   season === "winter"
-    ? BIOMES.snow
+    ? biomes.snow
     : season === "autumn"
-      ? BIOMES.autumn
+      ? biomes.autumn
       : season === "desert"
-        ? BIOMES.desert
-        : { ...BIOMES.plains, woods: 0.45, trees: BIOMES.forest.trees }
-
-const SHAPES: Record<string, { hall: [number, number]; wing: number; beds: number; side: number }> =
-  {
-    small: { hall: [12, 9], wing: 6, beds: 0, side: 0 },
-    medium: { hall: [14, 10], wing: 7, beds: 3, side: 0 },
-    large: { hall: [16, 11], wing: 8, beds: 4, side: 8 },
-    huge: { hall: [20, 13], wing: 9, beds: 5, side: 9 },
-  }
+        ? biomes.desert
+        : { ...biomes.plains, woods: 0.45, trees: biomes.forest.trees }
 
 export function makeTavern(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft {
+  const data = dataOf<TavernData>(kit)
   const { picks } = o
-  const look = TAVERN_STYLES[picks.theme] ?? TAVERN_STYLES.timber
+  const look = entryOf(data.themes, picks.theme)
   const dice = rng.fork("layout")
-  const shape = SHAPES[picks.size] ?? SHAPES.medium
+  const shape = data.sizes[picks.size] ?? data.sizes.medium
   const [hw, hh] = [shape.hall[0] + dice.int(-1, 1), shape.hall[1] + dice.int(0, 1)]
   const { wing, side } = shape
   const town = picks.setting === "town"
@@ -131,7 +73,7 @@ export function makeTavern(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft {
   const x0 = Math.round((w - size.w) / 2)
   const y0 = Math.max(1, Math.round((h - size.h) * (margin.top / (margin.top + margin.bottom))))
   const c = new Canvas(w, h, rng, kit, LEVEL)
-  const b = seasonBiome(picks.season)
+  const b = seasonBiome(dataOf<LandData>(kit), picks.season)
 
   const top = y0 + strip
   const hall: Unit = {
@@ -278,10 +220,10 @@ export function makeTavern(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft {
       width: 1.8,
     },
   ]
-  roads(c, b, ways, town ? "Packed Earth" : b.road)
+  roads(c, b, ways, town ? data.things.yard : b.road)
   if (town) {
     const paved = ribbon(curve(ways[0].line, 10), () => wide)
-    c.pattern(paved, "Cobblestone", { layer: LAYERS.belowGround, outline: true })
+    c.pattern(paved, data.things.street, { layer: LAYERS.belowGround, outline: true })
   }
   raise(c, units, gaps, look, rng.fork("rooms"))
   if (town) neighbors(c, { x: x0, y: y0, ...size }, street, dice)
@@ -295,7 +237,7 @@ export function makeTavern(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft {
   })
   const below =
     picks.cellar === "yes" ? cellar(c, { hall, store, trap }, rng.fork("cellar")) : undefined
-  if (below) c.object("Dungeon/Trapdoor", trap)
+  if (below) c.object(data.things.trapdoor, trap)
   return { canvas: c, below, ambient: ambientAt(picks.time, picks.season === "winter") }
 }
 
@@ -367,14 +309,15 @@ function yard(
   dark: boolean,
   town: boolean,
 ) {
+  const data = dataOf<TavernData>(c.kit)
   const by = front.y + 0.75
-  c.stand("Essentials/Bench", { x: front.x - 3.6, y: by }, {})
-  c.stand("Essentials/Bench", { x: front.x + 3.6, y: by }, {})
-  c.stand("Town/Signpost", { x: front.x + 2, y: front.y + 2.1 }, {})
-  c.stand("Town/Hitching Post", { x: front.x - 5, y: front.y + 1.9 }, {})
-  c.stand("Essentials/Well", { x: r.x + r.w + 4.2, y: r.y + r.h * 0.35 }, {}, 0.3)
+  c.stand(data.things.bench, { x: front.x - 3.6, y: by }, {})
+  c.stand(data.things.bench, { x: front.x + 3.6, y: by }, {})
+  c.stand(data.things.sign, { x: front.x + 2, y: front.y + 2.1 }, {})
+  c.stand(data.things.hitchingPost, { x: front.x - 5, y: front.y + 1.9 }, {})
+  c.stand(data.things.well, { x: r.x + r.w + 4.2, y: r.y + r.h * 0.35 }, {}, 0.3)
   // Things piled up against the back walls.
-  const stuff = YARD_SPRITES.slice(0, 6)
+  const stuff = data.props.slice(0, 6)
   for (let i = 0; i < 40; i++) {
     const t = rng.next()
     const spots = [
@@ -385,7 +328,7 @@ function yard(
     if (rng.chance(0.4))
       c.stand(rng.pick(stuff), rng.pick(spots), { rot: rng.pick([0, 90, 180, 270]) }, 0.1)
   }
-  const wagon = rng.pick(["Town/Covered Wagon", "Town/Cart"])
+  const wagon = rng.pick([data.things.wagon, data.things.cart])
   c.object(
     wagon,
     { x: c.width * rng.pick([0.2, 0.8]), y: street + rng.range(-0.6, 0.6) },
@@ -394,15 +337,16 @@ function yard(
   if (!dark && !town) return
   for (const x of [front.x - 7, front.x + 7, front.x - 19, front.x + 19]) {
     const at = { x, y: street - wide / 2 - 0.6 }
-    if (!c.stand("Town/Street Lamp", at, {}, 0)) continue
+    if (!c.stand(data.things.lamp, at, {}, 0)) continue
     if (dark) c.light(at, { range: 6.5, intensity: 0.7, color: "#ffc37a" })
   }
 }
 
 /** Below the hall: barrels, stores and the ladder up. */
 function cellar(up: Canvas, at: { hall: Unit; store: Unit; trap: Vec2 }, rng: Rng): Canvas {
+  const data = dataOf<TavernData>(up.kit)
   const c = new Canvas(up.width, up.height, rng, up.kit, "level-2")
-  c.paint("Shadow Ground", 1)
+  c.paint(data.things.cellarGround, 1)
   const { hall, store, trap } = at
   const wine: Unit = {
     x: hall.x + 2,
@@ -411,14 +355,20 @@ function cellar(up: Canvas, at: { hall: Unit; store: Unit; trap: Vec2 }, rng: Rn
     h: store.h + 3,
     recipe: "wine-cellar",
     props: { variant: "stone" },
-    floor: "Rough Stone",
+    floor: data.things.cellarFloor,
   }
-  const stock: Unit = { ...store, props: { variant: "cellar" }, floor: "Rough Stone" }
+  const stock: Unit = { ...store, props: { variant: "cellar" }, floor: data.things.cellarFloor }
   const gaps: Gap[] = [
-    { at: { x: store.x, y: store.y + store.h / 2 }, item: "Stone Arch" },
+    { at: { x: store.x, y: store.y + store.h / 2 }, item: data.things.arch },
     { at: { x: trap.x, y: store.y + store.h }, clear: 1.6, width: 1.4 },
   ]
-  raise(c, [wine, stock], gaps, { wall: "Fieldstone Wall", floor: "Rough Stone" }, rng)
-  c.object("Town/Ladder", trap)
+  raise(
+    c,
+    [wine, stock],
+    gaps,
+    { wall: data.things.cellarWall, floor: data.things.cellarFloor },
+    rng,
+  )
+  c.object(data.things.ladder, trap)
   return c
 }

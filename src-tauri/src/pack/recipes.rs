@@ -1,7 +1,8 @@
-//! Room recipes: JSON files packs carry in `data/recipes/` (Dungeondraft
-//! ignores them) that the Rooms tool lays furnished rooms out from.
+//! JSON files packs carry (Dungeondraft ignores them): room recipes in
+//! `data/recipes/`, that the Rooms tool lays furnished rooms out from, and
+//! kinds of maps in `data/maps/`, that the generator makes maps from.
 //!
-//! The recipes themselves are read by the frontend (`features/rooms`); this
+//! The frontend reads them (`features/rooms`, `features/generator`); this
 //! only finds them, and measures the sprites they place.
 
 use std::fs;
@@ -16,7 +17,8 @@ use tauri::AppHandle;
 use super::library::{locate, split_asset_id};
 use super::registry::{pack_dir, read_registry};
 
-const RECIPES_DIR: &str = "data/recipes";
+pub(crate) const RECIPES_DIR: &str = "data/recipes";
+pub(crate) const MAPS_DIR: &str = "data/maps";
 
 /// Alpha under which a pixel doesn't count as part of what's drawn: sprites
 /// have soft edges and glows that shouldn't take up floor.
@@ -24,7 +26,7 @@ const SOLID_ALPHA: u8 = 96;
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct RecipeFile {
+pub struct DataFile {
     pack_id: String,
     /// File name without extension.
     name: String,
@@ -44,11 +46,11 @@ pub struct Measure {
     h: u32,
 }
 
-fn recipes_in(dir: &Path, pack_id: &str) -> Vec<RecipeFile> {
-    let Ok(entries) = fs::read_dir(dir.join(RECIPES_DIR)) else {
+fn files_in(dir: &Path, folder: &str, pack_id: &str) -> Vec<DataFile> {
+    let Ok(entries) = fs::read_dir(dir.join(folder)) else {
         return Vec::new();
     };
-    let mut out: Vec<RecipeFile> = entries
+    let mut out: Vec<DataFile> = entries
         .flatten()
         .map(|e| e.path())
         .filter(|p| {
@@ -57,7 +59,7 @@ fn recipes_in(dir: &Path, pack_id: &str) -> Vec<RecipeFile> {
         })
         .filter_map(|p| {
             let preview = p.with_extension("webp");
-            Some(RecipeFile {
+            Some(DataFile {
                 pack_id: pack_id.to_string(),
                 name: p.file_stem()?.to_string_lossy().into_owned(),
                 json: fs::read_to_string(&p).ok()?,
@@ -71,8 +73,8 @@ fn recipes_in(dir: &Path, pack_id: &str) -> Vec<RecipeFile> {
     out
 }
 
-/// The recipes of every enabled pack.
-pub(crate) fn list(app: &AppHandle) -> Vec<RecipeFile> {
+/// The files in `folder` of every enabled pack.
+pub(crate) fn list(app: &AppHandle, folder: &str) -> Vec<DataFile> {
     let mut ids: Vec<String> = read_registry(app)
         .into_iter()
         .filter(|(_, reg)| reg.enabled)
@@ -80,7 +82,7 @@ pub(crate) fn list(app: &AppHandle) -> Vec<RecipeFile> {
         .collect();
     ids.sort();
     ids.iter()
-        .filter_map(|id| Some(recipes_in(&pack_dir(app, id).ok()?, id)))
+        .filter_map(|id| Some(files_in(&pack_dir(app, id).ok()?, folder, id)))
         .flatten()
         .collect()
 }
@@ -175,12 +177,12 @@ mod tests {
         fs::write(recipes.join("tavern.json"), "{}").unwrap();
         fs::write(recipes.join("tavern.webp"), b"x").unwrap();
         fs::write(recipes.join("camp.json"), "{}").unwrap();
-        let found = recipes_in(&dir, "pk");
+        let found = files_in(&dir, RECIPES_DIR, "pk");
         fs::remove_dir_all(&dir).unwrap();
         let names: Vec<_> = found.iter().map(|r| r.name.as_str()).collect();
         assert_eq!(names, ["camp", "tavern"]);
         assert!(found[0].preview.is_none());
         assert!(found[1].preview.is_some());
-        assert!(recipes_in(&dir, "pk").is_empty());
+        assert!(files_in(&dir, RECIPES_DIR, "pk").is_empty());
     }
 }

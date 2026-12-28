@@ -2,7 +2,7 @@ import { pointInPolygon } from "../map/model/geometry"
 import { type Vec2 } from "../map/model/types"
 import { rectPoints, type Rect, type SideName } from "../rooms/shapes"
 import { Canvas, LAYERS, smooth, type GeneratorKit } from "./canvas"
-import { DUNGEON_THEMES, type DungeonTheme, type RoomChoice } from "./dungeonThemes"
+import { type DungeonTheme, type RoomChoice } from "./dungeonThemes"
 import { distanceField } from "./field"
 import { type Resolved } from "./options"
 import {
@@ -16,14 +16,12 @@ import {
   type RoomWish,
 } from "./plan"
 import { type Rng } from "./rng"
+import { dataOf } from "./data"
 
-/** Dungeons: a plan of rooms and corridors dug in rock, each room furnished from a recipe. */
-
-const SIZES: Record<string, { rooms: [number, number]; w: number; h: number }> = {
-  small: { rooms: [3, 4], w: 26, h: 20 },
-  medium: { rooms: [4, 6], w: 36, h: 27 },
-  large: { rooms: [8, 10], w: 52, h: 38 },
-  huge: { rooms: [13, 16], w: 68, h: 50 },
+/** What the pack says about this kind of map. */
+export interface DungeonData {
+  themes: Record<string, DungeonTheme>
+  sizes: Record<string, { rooms: [number, number]; w: number; h: number }>
 }
 
 export const LEVEL = "level-1"
@@ -120,8 +118,9 @@ const areaOf = (points: Vec2[]): number =>
   )
 
 export function makeDungeon(o: Resolved, kit: GeneratorKit, rng: Rng, within?: Vec2[]): MapDraft {
-  const theme = DUNGEON_THEMES[o.picks.theme] ?? DUNGEON_THEMES.classic
-  const size = SIZES[o.picks.size] ?? SIZES.medium
+  const data = dataOf<DungeonData>(kit)
+  const theme = data.themes[o.picks.theme] ?? data.themes.classic
+  const size = data.sizes[o.picks.size] ?? data.sizes.medium
   const { custom } = o
   const whole = custom && { w: custom.width, h: custom.height }
   const flip = !custom && !within && rng.chance(0.25)

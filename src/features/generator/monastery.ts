@@ -5,13 +5,30 @@ import { LEVEL, type MapDraft } from "./dungeon"
 import { raise, windows, type BuildingLook, type Gap, type Unit } from "./floorplan"
 import { awayFrom, known, settle, type Lot, type Plot } from "./lots"
 import { type Resolved, sizeWithin } from "./options"
-import { ambientAt, BIOMES, grow, layGround, roads, type Biome } from "./outdoors"
+import { ambientAt, grow, layGround, roads, type Biome, landOf, type LandLook } from "./outdoors"
 import { type Rng } from "./rng"
+import { dataOf, entryOf } from "./data"
+
+/** What the pack says about this kind of map. */
+export interface MonasteryData {
+  themes: Record<string, Order>
+  rooms: { id: string }[]
+  land: Plot[]
+  harshLand: Plot[]
+  sizes: Record<
+    string,
+    { church: number; court: [number, number]; range: number; rim: [number, number] }
+  >
+  things: Record<
+    "lamp" | "trapdoor" | "cellarGround" | "cellarWall" | "cellarFloor" | "arch" | "ladder",
+    string
+  >
+}
 
 /** Monasteries: a church and ranges of rooms around a cloister, and the monks' land about it. */
 
 interface Order extends BuildingLook {
-  biome: Biome
+  biome: LandLook
   door: string
   gate: string
   window: string
@@ -23,115 +40,13 @@ interface Order extends BuildingLook {
   fence: string
 }
 
-export const ORDERS: Record<string, Order> = {
-  stone: {
-    biome: { ...BIOMES.plains, woods: 0.45, trees: BIOMES.forest.trees },
-    wall: "Abbey Stone Wall",
-    floor: "Grey Flagstones",
-    door: "Oak Plank Door",
-    gate: "Oak Double Door",
-    window: "Lattice Window",
-    chapel: "light",
-    cells: "stone",
-    cloister: "stone",
-    garth: "grass",
-    fence: "Fieldstone Wall",
-  },
-  brick: {
-    biome: { ...BIOMES.autumn, woods: 0.5 },
-    wall: "Brown Brick Wall",
-    floor: "Grey Flagstones",
-    door: "Oak Plank Door",
-    gate: "Oak Double Door",
-    window: "Four Pane Window",
-    chapel: "village",
-    cells: "white",
-    cloister: "stone",
-    garth: "grass",
-    fence: "Brown Brick Wall",
-  },
-  sand: {
-    biome: BIOMES.desert,
-    wall: "Sandstone Ashlar Wall",
-    floor: "Sandstone Flagstones",
-    door: "Pine Plank Door",
-    gate: "Pine Double Door",
-    window: "Lattice Window",
-    chapel: "light",
-    cells: "white",
-    cloister: "sand",
-    garth: "earth",
-    fence: "Sandstone Rubble",
-  },
-  snow: {
-    biome: { ...BIOMES.snow, woods: 0.5 },
-    wall: "Three-Course Stone Wall",
-    floor: "Grey Flagstones",
-    door: "Studded Door",
-    gate: "Studded Double Door",
-    window: "Stone Frame Window",
-    chapel: "dark",
-    cells: "stone",
-    cloister: "stone",
-    garth: "earth",
-    fence: "Weathered Stone Wall",
-  },
-}
-
-export const ABBEY_ROOMS = [
-  "chapel",
-  "cloister",
-  "library",
-  "scriptorium",
-  "monastery-cells",
-  "kitchen",
-  "dining-room",
-  "infirmary",
-  "study",
-  "dungeon-storage",
-  "crypt",
-  "ossuary",
-].map((id) => ({ id }))
-
-/** What the monks live on, around the walls. */
-export const ABBEY_LAND: Plot[] = [
-  { id: "graveyard", size: [11, 9], props: [{ variant: "kept", mausoleum: false }] },
-  { id: "vegetable-garden" },
-  { id: "orchard", props: [{ variant: "apple" }] },
-  { id: "apiary" },
-  { id: "vineyard" },
-  { id: "meditation-garden" },
-  { id: "crop-field", size: [11, 8], props: [{ crop: "cabbage" }, { crop: "mixed" }] },
-]
-/** Of those, what does without a green season. */
-export const HARSH_LAND: Plot[] = [
-  {
-    id: "graveyard",
-    size: [11, 9],
-    props: [{ variant: "haunted", mausoleum: true }],
-    bare: true,
-  },
-  { id: "stable", size: [10, 7], props: [{ variant: "stone", roof: false }] },
-  { id: "bell-tower" },
-]
-export const ABBEY_SPRITES = ["Dungeon/Trapdoor", "Town/Ladder", "Town/Street Lamp"]
-
-const SIZES: Record<
-  string,
-  { church: number; court: [number, number]; range: number; rim: [number, number] }
-> = {
-  small: { church: 7, court: [9, 8], range: 5, rim: [5, 5] },
-  medium: { church: 9, court: [12, 11], range: 6, rim: [8, 7] },
-  large: { church: 9, court: [14, 13], range: 7, rim: [14, 11] },
-  huge: { church: 11, court: [18, 15], range: 8, rim: [18, 14] },
-}
-
 export function makeMonastery(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft {
+  const data = dataOf<MonasteryData>(kit)
   const { picks } = o
-  const t = ORDERS[picks.theme] ?? ORDERS.stone
-  const b = t.biome
+  const t = entryOf(data.themes, picks.theme)
+  const b = landOf(kit, t.biome)
   const s = sizeWithin(
-    SIZES,
+    data.sizes,
     o,
     (size, at) =>
       size.church + size.court[0] + size.range + 5 <= at.width &&
@@ -188,7 +103,7 @@ export function makeMonastery(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraf
     { x: gate.x + 2.4, y: gate.y + 1.6 },
     { x: door.x + 2.2, y: door.y + 1.4 },
   ]) {
-    if (c.stand("Town/Street Lamp", at, {}, 0) && dark)
+    if (c.stand(data.things.lamp, at, {}, 0) && dark)
       c.light(at, { range: 6.5, intensity: 0.65, color: "#ffc37a" })
   }
   grow(c, b, {
@@ -198,7 +113,7 @@ export function makeMonastery(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraf
   })
   let below: Canvas | undefined
   if (trap) {
-    c.object("Dungeon/Trapdoor", trap)
+    c.object(data.things.trapdoor, trap)
     below = vaults(c, church, trap, rng.fork("vaults"))
   }
   return { canvas: c, below, ambient: ambientAt(picks.time, picks.theme === "snow") }
@@ -367,8 +282,9 @@ export function outside(units: readonly Unit[]): [Vec2, Vec2][] {
 
 /** Gardens, graves and fields on what's left of the map, inside a low wall. */
 function land(c: Canvas, b: Biome, t: Order, r: Rect, way: Vec2[], lots: Lot[], rng: Rng): void {
-  const harsh = b.cold || b === BIOMES.desert
-  const plots = known(c, harsh ? HARSH_LAND : ABBEY_LAND)
+  const data = dataOf<MonasteryData>(c.kit)
+  const harsh = b.cold || t.biome.from === "desert"
+  const plots = known(c, harsh ? data.harshLand : data.land)
   const [first, ...rest] = plots
   const order = first ? [first, ...rng.shuffle(rest)] : []
   const [left, right] = [r.x, c.width - r.x - r.w]
@@ -420,10 +336,11 @@ function land(c: Canvas, b: Biome, t: Order, r: Rect, way: Vec2[], lots: Lot[], 
 
 /** Under the church: the tombs of those who came before. */
 function vaults(up: Canvas, church: Unit, trap: Vec2, rng: Rng): Canvas {
+  const data = dataOf<MonasteryData>(up.kit)
   const c = new Canvas(up.width, up.height, rng, up.kit, "level-2")
-  c.paint("Shadow Ground", 1)
+  c.paint(data.things.cellarGround, 1)
   const cut = Math.round(church.h * 0.52)
-  const look = { wall: "Dark Rubble Wall", floor: "Rough Stone" }
+  const look = { wall: data.things.cellarWall, floor: data.things.cellarFloor }
   const side = Math.min(10, church.w + 1)
   const units: Unit[] = [
     { ...church, h: cut, recipe: "crypt", props: { variant: "noble" }, floor: look.floor },
@@ -447,11 +364,11 @@ function vaults(up: Canvas, church: Unit, trap: Vec2, rng: Rng): Canvas {
     },
   ]
   const gaps: Gap[] = [
-    { at: { x: church.x + church.w / 2, y: church.y + cut }, item: "Stone Arch", clear: 1.4 },
-    { at: { x: church.x + church.w, y: church.y + cut + 2 }, item: "Stone Arch", clear: 1.4 },
+    { at: { x: church.x + church.w / 2, y: church.y + cut }, item: data.things.arch, clear: 1.4 },
+    { at: { x: church.x + church.w, y: church.y + cut + 2 }, item: data.things.arch, clear: 1.4 },
     { at: { x: church.x + church.w, y: trap.y }, clear: 1.6, width: 1.4 },
   ]
   raise(c, units, gaps, look, rng)
-  c.object("Town/Ladder", trap)
+  c.object(data.things.ladder, trap)
   return c
 }

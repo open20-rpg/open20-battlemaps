@@ -7,13 +7,34 @@ import { LEVEL, type MapDraft } from "./dungeon"
 import { distanceField } from "./field"
 import { raise, windows, type Gap, type Unit } from "./floorplan"
 import { type Resolved } from "./options"
-import { ambientAt, BIOMES, bridge, grow, layGround, roads, type Biome } from "./outdoors"
+import {
+  ambientAt,
+  bridge,
+  grow,
+  layGround,
+  roads,
+  type Biome,
+  landOf,
+  type LandLook,
+} from "./outdoors"
 import { type Rng } from "./rng"
+import { dataOf, entryOf } from "./data"
+
+/** What the pack says about this kind of map. */
+export interface CastleData {
+  themes: Record<string, CastleTheme>
+  yard: Yard[]
+  openYard: Yard[]
+  rooms: { id: string }[]
+  props: string[]
+  sizes: Record<string, { yard: [number, number]; keep: [number, number]; wings: 1 | 2 }>
+  things: Record<"brazier" | "ballista" | "arrows" | "barrel" | "crate" | "well", string>
+}
 
 /** Castles: a curtain wall with towers and a gatehouse, a keep, and a yard that's lived in. */
 
 interface CastleTheme {
-  biome: Biome
+  biome: LandLook
   wall: string
   battlements: string
   walk: string
@@ -26,121 +47,21 @@ interface CastleTheme {
   slit: string
 }
 
-export const CASTLE_THEMES: Record<string, CastleTheme> = {
-  grey: {
-    biome: { ...BIOMES.plains, woods: 0.45, trees: BIOMES.forest.trees },
-    wall: "Castle Ashlar Wall",
-    battlements: "Grey Battlements",
-    walk: "Large Flagstones",
-    yard: "Trampled Grass",
-    paving: "Cobble Rubble",
-    keep: "Grey Flagstones",
-    variant: "grey",
-    door: "Studded Door",
-    gate: "Studded Double Door",
-    slit: "Cross Arrow Slit",
-  },
-  dark: {
-    biome: { ...BIOMES.forest, woods: 0.55 },
-    wall: "Dark Ashlar Wall",
-    battlements: "Dark Battlements",
-    walk: "Granite Slabs",
-    yard: "Packed Earth",
-    paving: "Gravel",
-    keep: "Granite Slabs",
-    variant: "dark",
-    door: "Iron Rivet Door",
-    gate: "Iron Double Door",
-    slit: "Dark Arrow Slit",
-  },
-  sand: {
-    biome: BIOMES.desert,
-    wall: "Sandstone Ashlar Wall",
-    battlements: "Sandstone Battlements",
-    walk: "Sandstone Flagstones",
-    yard: "Yellow Earth",
-    paving: "Sandstone Ground",
-    keep: "Sandstone Blocks",
-    variant: "sand",
-    door: "Bronze Rivet Door",
-    gate: "Bronze Double Door",
-    slit: "Arrow Slit",
-  },
-  snow: {
-    biome: BIOMES.snow,
-    wall: "Castle Ashlar Wall",
-    battlements: "Grey Battlements",
-    walk: "Large Flagstones",
-    yard: "Dirty Snow",
-    paving: "Gravel",
-    keep: "Grey Flagstones",
-    variant: "grey",
-    door: "Studded Door",
-    gate: "Studded Double Door",
-    slit: "Cross Arrow Slit",
-  },
-}
-
 interface Yard {
   id: string
   size?: [number, number]
   props?: PropValues[]
-}
-
-/** Buildings that lean on the curtain wall, by how much they're needed. */
-export const YARD: Yard[] = [
-  { id: "stable", size: [11, 7], props: [{ variant: "timber" }, { variant: "stone" }] },
-  { id: "smithy", size: [9, 7], props: [{ variant: "stone" }] },
-  { id: "barracks", size: [10, 7], props: [{ variant: "red", windows: false }] },
-  { id: "chapel", size: [8, 11], props: [{ variant: "light" }] },
-  { id: "warehouse", size: [9, 7], props: [{ variant: "stone" }] },
-  { id: "carpentry", size: [9, 7], props: [{ variant: "stone" }] },
-  { id: "brewery", size: [9, 7], props: [{ variant: "brick" }] },
-]
-export const OPEN_YARD: Yard[] = [
-  { id: "training-yard", size: [10, 8] },
-  { id: "garden", size: [9, 8], props: [{ variant: "formal", center: "fountain" }] },
-  { id: "animal-pen", size: [7, 6], props: [{ animals: "horses" }, { animals: "mixed" }] },
-]
-export const KEEP_ROOMS = [
-  "throne-room",
-  "castle-kitchen",
-  "noble-bedroom",
-  "war-room",
-  "library",
-  "armory",
-  "treasury",
-  "banquet-hall",
-  "watchtower",
-  "gatehouse",
-].map((id) => ({ id }))
-export const CASTLE_SPRITES = [
-  "Essentials/Well",
-  "Weapons and War/Ballista",
-  "Weapons and War/Arrows",
-  "Essentials/Barrel",
-  "Essentials/Crate",
-  "Town/Hay Pile",
-  "Town/Cart",
-  "Weapons and War/Weapon Rack",
-  "Cave and Ruins/Brazier",
-]
-
-const SIZES: Record<string, { yard: [number, number]; keep: [number, number]; wings: 1 | 2 }> = {
-  small: { yard: [23, 25], keep: [9, 9], wings: 1 },
-  medium: { yard: [29, 33], keep: [10, 11], wings: 1 },
-  large: { yard: [36, 40], keep: [11, 12], wings: 2 },
-  huge: { yard: [48, 46], keep: [13, 14], wings: 2 },
 }
 const WALK = 2.4
 const WING = 8
 const TOWER = 8
 
 export function makeCastle(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft {
+  const data = dataOf<CastleData>(kit)
   const { picks } = o
-  const t = CASTLE_THEMES[picks.theme] ?? CASTLE_THEMES.grey
-  const b = t.biome
-  const s = SIZES[picks.size] ?? SIZES.medium
+  const t = entryOf(data.themes, picks.theme)
+  const b = landOf(kit, t.biome)
+  const s = data.sizes[picks.size] ?? data.sizes.medium
   const dice = rng.fork("layout")
   const moat = picks.moat === "yes"
   const rim = moat ? 11 : 7
@@ -200,10 +121,10 @@ export function makeCastle(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft {
   // Nothing green in the snow or the sand: no garden, and a pen of trodden earth.
   const open =
     picks.theme === "snow" || picks.theme === "sand"
-      ? OPEN_YARD.filter((y) => y.id !== "garden").map((y) =>
-          y.id === "animal-pen" ? { ...y, props: [{ animals: "horses" }] } : y,
-        )
-      : OPEN_YARD
+      ? data.openYard
+          .filter((y) => y.id !== "garden")
+          .map((y) => (y.id === "animal-pen" ? { ...y, props: [{ animals: "horses" }] } : y))
+      : data.openYard
   const fronts = furnishYard(c, yard, keepAt.y + keepBox.h, open, dice)
   // Paved from door to door, where people go, and worn earth along the walls.
   const rough = c.noise("paving", 1.4)
@@ -223,7 +144,7 @@ export function makeCastle(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft {
   })
 
   const dark = picks.time !== "day"
-  const stuff = CASTLE_SPRITES.slice(3, 8)
+  const stuff = data.props.slice(3, 8)
   for (let i = 0; i < yard.w * yard.h * 0.12; i++) {
     const at = {
       x: dice.range(yard.x + 0.7, yard.x + yard.w - 0.7),
@@ -234,7 +155,7 @@ export function makeCastle(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft {
   for (const sx of [-1, 1]) {
     for (const y of [door.y + 1.5, gate.y - 6]) {
       const at = { x: (y < h / 2 ? door.x : gate.x) + sx * 2.4, y }
-      if (!c.stand("Cave and Ruins/Brazier", at)) continue
+      if (!c.stand(data.things.brazier, at)) continue
       if (dark) c.light(at, { range: 7, intensity: 0.7, color: "#ffb668" })
     }
   }
@@ -360,6 +281,7 @@ const GATE = { w: 12, h: 8 }
 const LONG = 44
 
 function curtain(c: Canvas, t: CastleTheme, walls: Vec2[], gate: Vec2, rng: Rng): void {
+  const data = dataOf<CastleData>(c.kit)
   const r = TOWER / 2
   const half = WALK / 2
   const isFront = (s: Side) => s.out.y > 0.9
@@ -378,10 +300,10 @@ function curtain(c: Canvas, t: CastleTheme, walls: Vec2[], gate: Vec2, rng: Rng)
     for (let d = 3.5; d < len - 3; d += rng.range(5, 8)) {
       const rot = (Math.atan2(out.x, -out.y) * 180) / Math.PI
       const name = rng.pick([
-        "Weapons and War/Ballista",
-        "Weapons and War/Arrows",
-        "Essentials/Barrel",
-        "Essentials/Crate",
+        data.things.ballista,
+        data.things.arrows,
+        data.things.barrel,
+        data.things.crate,
       ])
       const scale = Math.min(1, 1.5 / Math.max(c.size(name).w, c.size(name).h))
       c.object(name, move(a, along, d), { rot, scale })
@@ -490,6 +412,7 @@ function keep(
 
 /** Workshops against the walls, their fronts to the yard, and the rest where there's room. */
 function furnishYard(c: Canvas, yard: Rect, below: number, open: Yard[], rng: Rng): Vec2[] {
+  const data = dataOf<CastleData>(c.kit)
   const fronts: Vec2[] = []
   const put = (y: Yard, at: Vec2, rotation: number, pad: number, roof: boolean) => {
     const [w, h] = y.size ?? [9, 7]
@@ -504,7 +427,7 @@ function furnishYard(c: Canvas, yard: Rect, below: number, open: Yard[], rng: Rn
     fronts.push({ x: at.x + side * (h / 2 + 0.2), y: at.y + (side === 0 ? h / 2 + 0.2 : 0) })
     return true
   }
-  for (const y of rng.shuffle(YARD)) {
+  for (const y of rng.shuffle(data.yard)) {
     const [w, h] = y.size ?? [9, 7]
     const spots: { at: Vec2; rot: number }[] = []
     for (let v = yard.y + 0.8 + w / 2; v < yard.y + yard.h - 0.8 - w / 2; v += 0.5) {
@@ -529,7 +452,7 @@ function furnishYard(c: Canvas, yard: Rect, below: number, open: Yard[], rng: Rn
       x: rng.range(yard.x + 2, yard.x + yard.w - 2),
       y: rng.range(below + 1, yard.y + yard.h - 2),
     }
-    if (c.stand("Essentials/Well", at, {}, 0.5)) break
+    if (c.stand(data.things.well, at, {}, 0.5)) break
   }
   return fronts
 }

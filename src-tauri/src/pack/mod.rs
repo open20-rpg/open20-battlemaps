@@ -9,7 +9,7 @@
 //! - [`registry`]: persistent registry of installed packs & on-disk layout.
 //! - [`install`]: streaming extraction with progress events.
 //! - [`library`]: asset-browser search over installed packs.
-//! - [`recipes`]: furnished rooms' recipes, and measuring their sprites.
+//! - [`recipes`]: furnished rooms' recipes, kinds of maps, and measuring their sprites.
 //! - [`recolor`]: `recolor://` protocol and colorable-asset support.
 //! - [`tags`]: pack tag groups (Library "Tags" tab).
 //! - [`userpack`]: packs created in the app (import, edit, export).

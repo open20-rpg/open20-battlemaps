@@ -6,13 +6,29 @@ import { raise, windows, type Gap, type Unit } from "./floorplan"
 import { awayFrom, known, settle, strew, type Lot, type Plot } from "./lots"
 import { outside } from "./monastery"
 import { type Resolved } from "./options"
-import { ambientAt, BIOMES, grow, layGround, ribbon, roads, type Biome } from "./outdoors"
+import { ambientAt, grow, layGround, ribbon, roads, landOf, type LandLook } from "./outdoors"
 import { type Rng } from "./rng"
+import { dataOf, entryOf } from "./data"
+
+/** What the pack says about this kind of map. */
+export interface ArenaData {
+  rings: Record<string, Ring>
+  rooms: { id: string }[]
+  land: Plot[]
+  props: string[]
+  cover: string[]
+  traps: string[]
+  stains: string[]
+  fallen: string[]
+  racks: string[]
+  sizes: Record<string, { sand: [number, number]; rows: number; rim: number }>
+  things: Record<"brazier" | "cushion" | "barredWindow", string>
+}
 
 /** Arenas: the sand, the stands around it, and the rooms where those who fight wait. */
 
 interface Ring {
-  biome: Biome
+  biome: LandLook
   wall: string
   /** Steps, from the sand up. */
   steps: string
@@ -27,132 +43,16 @@ interface Ring {
   gate: string
   tint: [string, string]
 }
-
-export const RINGS: Record<string, Ring> = {
-  sand: {
-    biome: BIOMES.desert,
-    wall: "Sandstone Ashlar Wall",
-    steps: "Sandstone Flagstones",
-    floor: "Sandstone Flagstones",
-    curb: "Stone Curb",
-    plaza: "Sandstone Cobbles",
-    sand: "Sand Floor",
-    center: "Stone and Fountains/Obelisk",
-    bench: "Stone and Fountains/Stone Bench",
-    door: "Bronze Rivet Door",
-    gate: "Spear Gate",
-    tint: ["#e9d9b8", "#ffffff"],
-  },
-  marble: {
-    biome: { ...BIOMES.plains, woods: 0.35 },
-    wall: "White Ashlar Wall",
-    steps: "Limestone Slabs",
-    floor: "Limestone Slabs",
-    curb: "Stone Curb",
-    plaza: "Large Flagstones",
-    sand: "Sand Floor",
-    center: "Stone and Fountains/Statue",
-    bench: "Stone and Fountains/Stone Bench",
-    door: "Bronze Rivet Door",
-    gate: "Gilded Spear Gate",
-    tint: ["#e4e0d8", "#ffffff"],
-  },
-  blood: {
-    biome: BIOMES.volcanic,
-    wall: "Dark Ashlar Wall",
-    steps: "Granite Slabs",
-    floor: "Granite Slabs",
-    curb: "Stone Curb",
-    plaza: "Granite Slabs",
-    sand: "Packed Earth",
-    center: "Dungeon/Execution Block",
-    bench: "Stone and Fountains/Stone Bench",
-    door: "Iron Rivet Door",
-    gate: "Portcullis",
-    tint: ["#b9aeb0", "#e6dcdc"],
-  },
-  wood: {
-    biome: BIOMES.forest,
-    wall: "Three-Log Wall",
-    steps: "Oak Planks",
-    floor: "Oak Planks",
-    curb: "Log Edging",
-    plaza: "Packed Earth",
-    sand: "Dark Earth",
-    center: "Cave and Ruins/Deep Pit",
-    bench: "Essentials/Bench",
-    door: "Oak Plank Door",
-    gate: "Wooden Portcullis",
-    tint: ["#d8c4a4", "#ffffff"],
-  },
-}
-
-export const PIT_ROOMS = [
-  "barracks",
-  "armory",
-  "infirmary",
-  "prison",
-  "monster-cages",
-  "training-yard",
-].map((id) => ({ id }))
-export const ARENA_LAND: Plot[] = [
-  { id: "market", props: [{ variant: "town" }] },
-  { id: "tavern", props: [{ variant: "timber", roof: true }] },
-  { id: "stable", props: [{ variant: "timber", roof: true }] },
-  { id: "camp", props: [{ trees: false }] },
-]
-export const ARENA_SPRITES = [
-  "Cave and Ruins/Brazier",
-  "Town/Market Stall",
-  "Town/Fruit Stall",
-  "Essentials/Barrel",
-  "Essentials/Crate",
-  "Decor and Castle/Floor Cushion",
-  "Town/Cart",
-  "Essentials/Bench",
-  "Stone and Fountains/Stone Bench",
-]
-
-const COVER = [
-  "Stone and Fountains/Broken Pillar",
-  "Stone and Fountains/Square Pillar",
-  "Cave and Ruins/Column Drums",
-  "Weapons and War/Cheval de Frise",
-  "Stone and Fountains/Boulder",
-]
-const TRAPS = ["Dungeon/Spike Trap", "Dungeon/Pit Trap"]
-const STAINS = [
-  "Cave and Ruins/Blood Splatter",
-  "Cave and Ruins/Blood Splatter Small",
-  "Shops and Graveyard/Bone Scatter",
-]
-const FALLEN = [
-  "Weapons and War/Longsword",
-  "Weapons and War/Round Shield (Flat)",
-  "Weapons and War/Helmet",
-  "Weapons and War/Spear",
-  "Weapons and War/Mace",
-  "Nature/Pebbles",
-  "Dungeon/Skeleton",
-]
-const RACKS = ["Weapons and War/Weapon Rack", "Weapons and War/Spear Stand"]
-export const SAND_SPRITES = [COVER, TRAPS, STAINS, FALLEN, RACKS]
-
-const SIZES: Record<string, { sand: [number, number]; rows: number; rim: number }> = {
-  small: { sand: [13, 11], rows: 1, rim: 4 },
-  medium: { sand: [16, 13], rows: 2, rim: 6 },
-  large: { sand: [22, 17], rows: 3, rim: 8 },
-  huge: { sand: [28, 21], rows: 4, rim: 11 },
-}
 const ROW = 1.6
 const AISLE = 1.7
 const DEEP = 8
 
 export function makeArena(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft {
+  const data = dataOf<ArenaData>(kit)
   const { picks } = o
-  const t = RINGS[picks.theme] ?? RINGS.sand
-  const b = t.biome
-  const s = SIZES[picks.size] ?? SIZES.medium
+  const t = entryOf(data.rings, picks.theme)
+  const b = landOf(kit, t.biome)
+  const s = data.sizes[picks.size] ?? data.sizes.medium
   const dice = rng.fork("layout")
   const annex = picks.rooms === "yes"
   const stands = s.rows * ROW + AISLE
@@ -201,7 +101,7 @@ export function makeArena(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft {
   for (let i = 0; i < 8; i++) {
     const a = ((i + 0.5) / 8) * 2 * Math.PI
     const at = { x: mid.x + Math.cos(a) * (rx - 0.85), y: mid.y + Math.sin(a) * (ry - 0.85) }
-    c.object("Cave and Ruins/Brazier", at, { scale: 0.8 })
+    c.object(data.things.brazier, at, { scale: 0.8 })
     if (dark) c.light(at, { range: 7, intensity: 0.6, color: "#ffb668" })
   }
   c.takePolygon(ellipsePoints(outer, 40), 0.8)
@@ -228,6 +128,7 @@ function sand(
   traps: string,
   rng: Rng,
 ): void {
+  const data = dataOf<ArenaData>(c.kit)
   bareRoom(c, outline, t.sand, t.wall, gates)
   // Over the stands, which are drawn as one piece under it.
   c.pattern(outline, t.sand, { layer: 20, outline: true })
@@ -239,12 +140,12 @@ function sand(
   for (const g of gates) c.take({ ...g.at, w: 3, h: 6, rot: 0 })
   c.stand(t.center, mid, { scale: scale * 1.1 }, 0.5)
   const n = Math.min(a, b) > 8 ? 8 : 6
-  const cover = rng.pick(COVER)
+  const cover = rng.pick(data.cover)
   for (let i = 0; i < n; i++) {
     const q = ((i + 0.5) / n) * 2 * Math.PI
     const at = { x: mid.x + Math.cos(q) * a * 0.55, y: mid.y + Math.sin(q) * b * 0.55 }
     const look = { scale: 1.1, rot: rng.range(-12, 12), layer: LAYERS.mid }
-    c.stand(i % 3 === 0 ? rng.pick(COVER) : cover, at, look, 0.3)
+    c.stand(i % 3 === 0 ? rng.pick(data.cover) : cover, at, look, 0.3)
   }
   const spot = (reach: number) => {
     const q = rng.range(0, 2 * Math.PI)
@@ -253,18 +154,22 @@ function sand(
   }
   const some = { none: 0, some: 3, many: 7 }[traps] ?? 3
   for (let i = 0, left = some; i < 60 && left > 0; i++)
-    if (c.stand(rng.pick(TRAPS), spot(0.8), {}, 0.6)) left--
+    if (c.stand(rng.pick(data.traps), spot(0.8), {}, 0.6)) left--
   const area = a * b * Math.PI
   for (let i = 0; i < area / 26; i++)
-    c.object(rng.pick(STAINS), spot(0.88), { rot: rng.range(0, 360), layer: 60, shadow: false })
+    c.object(rng.pick(data.stains), spot(0.88), {
+      rot: rng.range(0, 360),
+      layer: 60,
+      shadow: false,
+    })
   for (let i = 0; i < area / 20; i++)
-    c.stand(rng.pick(FALLEN), spot(0.92), { rot: rng.range(0, 360) }, 0.2)
+    c.stand(rng.pick(data.fallen), spot(0.92), { rot: rng.range(0, 360) }, 0.2)
   // Racks against the wall, each turned to the sand.
   for (let i = 0; i < 12; i++) {
     const q = ((i + 0.5) / 12) * 2 * Math.PI
     const at = { x: mid.x + Math.cos(q) * (a - 0.75), y: mid.y + Math.sin(q) * (b - 0.75) }
     const rot = facing({ x: -Math.cos(q) / a, y: -Math.sin(q) / b })
-    if (rng.chance(0.6)) c.stand(rng.pick(RACKS), at, { rot }, 0.1)
+    if (rng.chance(0.6)) c.stand(rng.pick(data.racks), at, { rot }, 0.1)
   }
 }
 
@@ -277,6 +182,7 @@ function seats(
   crowd: string,
   rng: Rng,
 ): void {
+  const data = dataOf<ArenaData>(c.kit)
   const all = oval(rows * ROW + AISLE)
   c.floor(ellipsePoints(all, 56), t.steps)
   const n = rows
@@ -308,7 +214,7 @@ function seats(
       c.object(t.bench, at, { rot: lean + (bench.h > bench.w ? 90 : 0) })
       if (crowd === "full" && rng.chance(0.4))
         c.object(
-          "Decor and Castle/Floor Cushion",
+          data.things.cushion,
           { x: at.x + rng.range(-0.4, 0.4), y: at.y + rng.range(-0.15, 0.15) },
           { scale: 0.6, rot: rng.range(0, 360), layer: LAYERS.mid },
         )
@@ -368,6 +274,7 @@ function shell(c: Canvas, t: Ring, r: { x: number; y: number; w: number; h: numb
 
 /** South of it: where fighters sleep, arm themselves and are patched up. */
 function quarters(c: Canvas, t: Ring, at: Vec2, rx: number, rng: Rng): Lot {
+  const data = dataOf<ArenaData>(c.kit)
   const y = at.y + 0.6
   const wide = Math.min(2 * rx, c.width - 3)
   const pass = 3
@@ -397,7 +304,8 @@ function quarters(c: Canvas, t: Ring, at: Vec2, rx: number, rng: Rng): Lot {
       item: t.door,
     })),
   ]
-  for (const [a, z] of outside(units)) gaps.push(...windows(a, z, "Barred Window", 4, gaps))
+  for (const [a, z] of outside(units))
+    gaps.push(...windows(a, z, data.things.barredWindow, 4, gaps))
   raise(c, units, gaps, { wall: t.wall, floor: t.floor }, rng)
   return { at: { x: at.x, y: y + DEEP / 2 }, w: wide, h: DEEP, rot: 0 }
 }
@@ -410,7 +318,8 @@ function around(
   lots: Lot[],
   rng: Rng,
 ): void {
-  const plots = rng.shuffle(known(c, ARENA_LAND))
+  const data = dataOf<ArenaData>(c.kit)
+  const plots = rng.shuffle(known(c, data.land))
   const corners = [-1, 1].flatMap((s) =>
     [-1, 1].map((v) => ({
       x: mid.x + s * (rx * 0.82 + (c.width / 2 - rx * 0.82) * 0.5),
@@ -427,10 +336,10 @@ function around(
   for (const s of [-1, 1]) {
     for (const v of [-1, 1]) {
       const at = { x: mid.x + s * (rx + 3.4), y: mid.y + v * 3.4 }
-      c.stand(rng.pick(ARENA_SPRITES.slice(1, 3)), at, { rot: v < 0 ? 0 : 180 }, 0.3)
+      c.stand(rng.pick(data.props.slice(1, 3)), at, { rot: v < 0 ? 0 : 180 }, 0.3)
     }
     const box = { x: s < 0 ? 0.5 : mid.x + rx + 1, y: mid.y - 6, w: c.width / 2 - rx - 1.5, h: 12 }
-    strew(c, ARENA_SPRITES.slice(3, 5), box, 10, rng, 0.3)
+    strew(c, data.props.slice(3, 5), box, 10, rng, 0.3)
   }
 }
 

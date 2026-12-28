@@ -5,13 +5,20 @@ import { LEVEL, type MapDraft } from "./dungeon"
 import { distanceField } from "./field"
 import { awayFrom, known, settle, type Lot, type Plot } from "./lots"
 import { type Resolved } from "./options"
-import { BIOMES, cliff, grow, inOutline, layGround, type Biome } from "./outdoors"
+import { cliff, grow, inOutline, layGround, type Biome, landOf, type LandLook } from "./outdoors"
 import { type Rng } from "./rng"
+import { dataOf, entryOf } from "./data"
+
+/** What the pack says about this kind of map. */
+export interface IslandsData {
+  themes: Record<string, Realm>
+  sizes: Record<string, { w: number; h: number }>
+}
 
 /** Islands adrift over nothing, with bridges from one to the next. */
 
 interface Realm {
-  biome: Biome
+  biome: LandLook
   void: string
   haze: string
   /** What goes by in the dark. */
@@ -23,95 +30,6 @@ interface Realm {
   ambient: string
 }
 
-const STARRY = "Shadow Ground"
-export const REALMS: Record<string, Realm> = {
-  astral: {
-    biome: {
-      ...BIOMES.fey,
-      ground: "Crystal Ground",
-      patches: [
-        ["Blue-Green Grass", 6, 0.5, 0.85],
-        ["Amethyst Bed", 4, 0.2, 0.7],
-      ],
-      woods: 0.3,
-      crag: "#8d88b0",
-    },
-    void: STARRY,
-    haze: "Amethyst Bed",
-    drift: ["Magic and Alchemy/Purple Crystals", "Magic and Alchemy/Blue Crystals"],
-    glow: "#a68cff",
-    bridge: "Rope Bridge",
-    places: [
-      { id: "portal-chamber", props: [{ variant: "purple" }, { variant: "blue" }] },
-      { id: "observatory" },
-      { id: "scrying-pool" },
-      { id: "wizard-lab", props: [{ variant: "violet" }] },
-      { id: "stone-circle", props: [{ variant: "fey", trees: false }] },
-      { id: "ruins", props: [{ variant: "forest" }] },
-    ],
-    ambient: "#b3aedb",
-  },
-  verdant: {
-    biome: BIOMES.forest,
-    void: STARRY,
-    haze: "Slate Shards",
-    drift: ["Essentials/Rock", "Variants/Boulder (Small)"],
-    glow: "#9fe0b0",
-    bridge: "Old Rope Bridge",
-    places: [
-      { id: "ruins", props: [{ variant: "forest" }] },
-      { id: "forest-shrine", props: [{ variant: "green", trees: 0 }] },
-      { id: "cottage", props: [{ variant: "log", roof: false }] },
-      { id: "stone-circle", props: [{ variant: "druid", trees: false }] },
-      { id: "clearing", props: [{ variant: "summer", density: 25 }] },
-      { id: "meditation-garden" },
-    ],
-    ambient: "#f2f0ff",
-  },
-  ember: {
-    biome: BIOMES.volcanic,
-    void: "Glowing Lava Crust",
-    haze: "Lava Crust",
-    drift: ["Cave and Ruins/Red Crystal Formation", "Essentials/Rock"],
-    glow: "#ff7a35",
-    bridge: "Plank Bridge",
-    places: [
-      { id: "ritual-chamber", props: [{ variant: "blood", cultists: 4 }] },
-      { id: "fire-temple" },
-      { id: "ancient-forge" },
-      { id: "ruins", props: [{ variant: "desert" }] },
-      { id: "necromancer-lair", props: [{ variant: "blood" }] },
-      { id: "battlefield" },
-    ],
-    ambient: "#e6b8a0",
-  },
-  frozen: {
-    biome: BIOMES.snow,
-    void: STARRY,
-    haze: "Slate Shards",
-    drift: ["Magic and Alchemy/Blue Crystals", "Essentials/Rock"],
-    glow: "#9fd4ff",
-    bridge: "Rope Bridge",
-    places: [
-      { id: "stone-circle", props: [{ variant: "snow", trees: false }] },
-      { id: "ruins", props: [{ variant: "snow" }] },
-      { id: "snow-camp" },
-      { id: "observatory", props: [{ variant: "night" }] },
-      { id: "igloo" },
-      { id: "forest-shrine", props: [{ variant: "snow", trees: 0 }] },
-    ],
-    ambient: "#cfdcf5",
-  },
-}
-
-/** Larger than land: a good part of it is nothing. */
-const SIZES: Record<string, { w: number; h: number }> = {
-  small: { w: 30, h: 22 },
-  medium: { w: 42, h: 30 },
-  large: { w: 56, h: 40 },
-  huge: { w: 72, h: 52 },
-}
-
 interface Island {
   at: Vec2
   r: number
@@ -119,10 +37,11 @@ interface Island {
 }
 
 export function makeIslands(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft {
+  const data = dataOf<IslandsData>(kit)
   const { picks } = o
-  const t = REALMS[picks.theme] ?? REALMS.astral
-  const b = t.biome
-  const usual = SIZES[picks.size] ?? SIZES.medium
+  const t = entryOf(data.themes, picks.theme)
+  const b = landOf(kit, t.biome)
+  const usual = data.sizes[picks.size] ?? data.sizes.medium
   const { w, h } = o.custom ? { w: o.custom.width, h: o.custom.height } : usual
   const c = new Canvas(w, h, rng, kit, LEVEL)
   const dice = rng.fork("layout")

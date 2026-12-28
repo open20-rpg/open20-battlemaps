@@ -175,6 +175,13 @@ init` en cada build y sube el `.ipa` de la build de tienda a la misma app.
   a ser entidades normales al desagrupar. El mismo mapa tiene que dar siempre
   el mismo resultado, así que nada de `Math.random` ahí. Las recetas son JSON
   de los packs (`data/recipes/`), con su schema en open20-essentials.
+- **Generador de mapas** (`features/generator/`): los tipos de mapa son JSON de
+  los packs (`data/maps/`, los lista `pack/recipes.rs`; schema en
+  open20-essentials) con sus temas, tamaños, opciones, assets y miniatura. La
+  app solo trae los motores que los reparten (`ENGINES` en `generate.ts`): nada
+  de nombres de assets ni de recetas en ellos, salen de `dataOf(kit)`. El mismo
+  tipo, opciones y semilla dan siempre el mismo mapa. Los tests usan una copia
+  de los de Essentials (`testKinds.json`).
 - **Traducciones de los packs** (`pack/translations.rs`): un pack puede traer
   `data/translations/<idioma>.json` con los nombres de sus assets y etiquetas.
   La Biblioteca los muestra, ordena y busca en el idioma de la interfaz (sin

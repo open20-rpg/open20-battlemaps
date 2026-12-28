@@ -12,6 +12,12 @@ import {
 import { boxesOverlap, rectOf, rectPoints, turn, type Box } from "../rooms/shapes"
 import { type SpriteBox } from "../rooms/sprites"
 import { noise2d, type Rng } from "./rng"
+import { dataOf } from "./data"
+
+/** What the pack says about this kind of map. */
+export interface BaseData {
+  baseThings: Record<"softShadow" | "chimney", string>
+}
 
 /**
  * The sheet a map is generated on: tiles, x to the right and y down as seen
@@ -40,6 +46,8 @@ const WHITE = "#ffffff"
 /** What a map is generated with: the pack, its recipes and its sprites' sizes. */
 export interface GeneratorKit {
   packId: string
+  /** What its file says about this kind of map: see {@link dataOf}. */
+  data: unknown
   /** By the recipe's id; undefined when it isn't there (or isn't measured). */
   recipe: (id: string) => RoomKit | undefined
   /** By name ("Trees/Oak Tree"). */
@@ -417,6 +425,7 @@ export class Canvas {
    * belong to the building, so they move with it.
    */
   private raiseRoof(room: MapEntity, outline: Vec2[], hearth: Vec2 | null): void {
+    const base = dataOf<BaseData>(this.kit)
     const roofs = room.children?.filter((e) => e.toolId === "roof")
     if (!room.children || !roofs?.length) return
     const extras = (draw: () => void) => {
@@ -426,7 +435,7 @@ export class Canvas {
     }
     const cast = (points: Vec2[], by: number, width: number, layer: number) => {
       const line = points.map((p) => ({ x: p.x + by, y: p.y + by * 1.2 }))
-      this.path([...line, line[0]], "Soft Shadow", width, { layer, smooth: 0 })
+      this.path([...line, line[0]], base.baseThings.softShadow, width, { layer, smooth: 0 })
     }
     const added = extras(() => {
       cast(outline, 0.2, 1.9, LAYERS.ground + 10)
@@ -434,7 +443,10 @@ export class Canvas {
       const square = (r: number) =>
         rectPoints({ x: hearth.x - r, y: hearth.y - r, w: 2 * r, h: 2 * r })
       cast(square(0.3), 0.24, 0.7, LAYERS.roof + 10)
-      this.pattern(square(0.42), "Grey Brick Floor", { layer: LAYERS.roof + 20, outline: true })
+      this.pattern(square(0.42), base.baseThings.chimney, {
+        layer: LAYERS.roof + 20,
+        outline: true,
+      })
       this.pattern(square(0.22), null, { color: "#1d1a19", layer: LAYERS.roof + 30, outline: true })
     })
     room.children = [...room.children, ...added]
