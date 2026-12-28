@@ -10,7 +10,6 @@ import {
 } from "./lineGeometry"
 import { type MapEntity, type Vec2 } from "../model/types"
 import { type TextureRequest, TEXTURE_PX_PER_TILE } from "./assets"
-import { lightFalloffTexture } from "./generated"
 import { quickboxRoof, roofFaceShade, roofGeometry, slopeUv, type RoofType } from "./roofGeometry"
 import { wearOverlay, wornMesh } from "./buildingWear"
 import { blockingSegments, lightPolygon, type Segment } from "../model/lightBlock"
@@ -45,8 +44,6 @@ export interface RenderEnv {
   castShadow: (shadow: Container, kind: ShadowKind) => void
   /** Text tool's "Visible" toggle. */
   textVisible: boolean
-  /** Lighting view toggle (light glows hide with it). */
-  lighting: boolean
   /** Terrain Brush Smooth Blending, applied to every terrain stroke. */
   terrainSmooth: boolean
   /** Portals on the level (walls leave openings where they sit). */
@@ -641,16 +638,6 @@ function labelImage(
   return sprite
 }
 
-/** Renderers by tool id. Painted tools (cave, water, terrain, material) and lights are composited separately. */
-/**
- * A light's glow: its falloff texture (the Style, or a soft default) tinted
- * with its color and added on top of the map. Godot lights multiply the base
- * by (ambient + lights), which can exceed 1 and so brightens a fully lit map;
- * the lighting composite (lighting.ts) is clamped at 1, so this glow stands in
- * for that overbright part. The scene fades it with the ambient brightness
- * ({@link glowStrength}): on a dark map the lights show through the light map
- * alone instead of a colored haze.
- */
 /** The blocking segments of the level's blockers, kept while they're the same entities. */
 let segmentsMemo: { blockers: readonly MapEntity[]; segments: Segment[] } | null = null
 function blockersSegments(env: RenderEnv): Segment[] {
@@ -695,47 +682,8 @@ export function lightReach(e: MapEntity, env: RenderEnv): Graphics | null {
   return new Graphics().poly(poly.flatMap((p) => [-p.x, p.y])).fill({ color: 0xffffff })
 }
 
-const lightRenderer: EntityRenderer = (e, env) => {
-  const root = new Container()
-  root.visible = env.lighting
-  const { id } = selectionAsset(e.params.style)
-  const glow = new Sprite(env.tex(id) ?? lightFalloffTexture())
-  glow.anchor.set(0.5)
-  glow.position.copyFrom(toContent(e.position))
-  glow.rotation = rad(e.rotation)
-  const range = num(e.params.range, 5)
-  glow.width = glow.height = range * 2
-  glow.tint = hexToPixiColor(str(e.params.color, "#eccd8b")).color
-  glow.alpha = Math.min(1, LIGHT_GLOW * num(e.params.intensity, 1))
-  glow.blendMode = "add"
-  root.addChild(glow)
-  const reach = lightReach(e, env)
-  if (reach) {
-    root.addChild(reach)
-    glow.mask = reach
-  }
-  return root
-}
-
-/** Glow strength at intensity 1 (keeps a white-ambient map from washing out). */
-export const LIGHT_GLOW = 0.45
-
-/**
- * How much of the light glow shows under an ambient color (0..1): full under
- * white, gone as the ambient darkens. Cubed luminance so a dim map (where the
- * light map already shows the lights) gets almost none.
- */
-export function glowStrength(ambient: string): number {
-  const c = hexToPixiColor(ambient).color
-  const r = ((c >> 16) & 255) / 255
-  const g = ((c >> 8) & 255) / 255
-  const b = (c & 255) / 255
-  const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b
-  return lum ** 3
-}
-
+/** Renderers by tool id. Painted tools (cave, water, terrain, material) and lights (lighting.ts) are composited separately. */
 export const ENTITY_RENDERERS: Record<string, EntityRenderer> = {
-  light: lightRenderer,
   object: objectRenderer,
   scatter: objectRenderer,
   portal: portalRenderer,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { glowStrength, roofShade, shadeColor } from "./entities"
+import { roofShade, shadeColor } from "./entities"
 import { EXPORT_BAND_BYTES, exportBands, exportPxPerTile } from "./exportMap"
 import {
   chaikinLoop,
@@ -76,12 +76,6 @@ describe("export", () => {
 })
 
 describe("renderers", () => {
-  it("fades the light glow out as the ambient darkens", () => {
-    expect(glowStrength("#ffffff")).toBeCloseTo(1)
-    expect(glowStrength("#000000")).toBe(0)
-    expect(glowStrength("#808080")).toBeLessThan(0.15)
-  })
-
   it("shades roof faces by their angle to the sun", () => {
     expect(roofShade(45, 45, 0.4)).toBeCloseTo(1)
     expect(roofShade(225, 45, 0.4)).toBeCloseTo(0.6)

@@ -8,13 +8,7 @@ import { type DraftShape } from "../../../stores/editorStore"
 import { type ShadowStyle } from "../../../stores/settingsStore"
 import { type BuildingWear, type MapDocument, type MapEntity, type Vec2 } from "../model/types"
 import { type AssetCache } from "./assets"
-import {
-  ENTITY_RENDERERS,
-  SHADOW_KINDS,
-  glowStrength,
-  type RenderEnv,
-  type ShadowKind,
-} from "./entities"
+import { ENTITY_RENDERERS, SHADOW_KINDS, type RenderEnv, type ShadowKind } from "./entities"
 import { ShadowTintFilter } from "./shadowFilter"
 import { PostProcessFilter } from "./postProcessFilter"
 import { liveTerrainVersion } from "../terrainLive"
@@ -22,7 +16,7 @@ import { DEFAULT_POST_PROCESS, isNeutral, type PostProcess } from "../../../lib/
 import { lightingComposite } from "./lighting"
 import { BUILDING_WEAR_URLS } from "./buildingWear"
 import { drawOverlay } from "./overlay"
-import { drawLayer, zFor } from "../model/drawOrder"
+import { drawLayer, zFor, SHADOW_LAYER } from "../model/drawOrder"
 import { PAINTED_COMPOSITES, paintedGroups, paintedLayer, type Composite } from "./painted"
 import { tileSizeForZoom } from "./viewport"
 import { lightBlockers } from "../model/lightBlock"
@@ -82,7 +76,6 @@ interface EntityView {
   deps: readonly unknown[]
   /** Render inputs that, if changed, require a redraw. */
   textVisible: boolean
-  lighting: boolean
   /** The map's building wear it was drawn with (walls and floors use it). */
   wear: BuildingWear
   /** The text quality it was drawn with (labels' images). */
@@ -136,12 +129,6 @@ function destroyView(entry: EntityView): void {
   entry.view.destroy({ children: true })
   for (const shadow of entry.shadows) shadow.destroy({ children: true })
 }
-
-/**
- * Where the shared shadow layer sits: above floors/caves/terrain (−200 and
- * below), under everything that casts a shadow.
- */
-const SHADOW_LAYER = -150
 
 /**
  * The imperative map renderer: owns the Pixi display tree for the document
@@ -324,7 +311,6 @@ export class MapScene {
       },
       perf: state.performance,
       textVisible: state.textVisible,
-      lighting: state.lighting,
       terrainSmooth: state.terrainSmooth,
       showCaveBlast: state.showCaveBlast,
       portals,
@@ -561,33 +547,21 @@ export class MapScene {
   private syncEntities(state: SceneState, onLevel: MapEntity[], assetsChanged: boolean): void {
     const seen = new Set<string>()
     const portals = onLevel.filter((e) => e.toolId === "portal")
-    // Lights are cut by what blocks light: they redraw when any of it changes.
-    const blockers = lightBlockers(onLevel)
-    // A view-level alpha, so changing the ambient doesn't rebuild every light.
-    const glow = glowStrength(state.map.environment.ambientLight)
     onLevel.forEach((entity, index) => {
       const render = ENTITY_RENDERERS[entity.toolId]
       if (!render) return
       seen.add(entity.id)
-      const deps = entity.toolId === "wall" ? portals : entity.toolId === "light" ? blockers : []
+      const deps = entity.toolId === "wall" ? portals : []
       const current = this.entities.get(entity.id)
       const inputsSame =
         !!current &&
         sameInputs(current.deps, deps) &&
         current.textVisible === state.textVisible &&
-        current.lighting === state.lighting &&
         current.wear === state.map.buildingWear &&
         current.textQuality === state.performance.textQuality &&
         !this.redraws(current, assetsChanged)
-      // Only moved (dragging an object, a label, a light): shift what's drawn.
-      if (
-        current &&
-        inputsSame &&
-        current.entity !== entity &&
-        // A light's shadows depend on where it is: it's redrawn.
-        entity.toolId !== "light" &&
-        onlyMoved(current.entity, entity)
-      ) {
+      // Only moved (dragging an object, a label): shift what's drawn.
+      if (current && inputsSame && current.entity !== entity && onlyMoved(current.entity, entity)) {
         shiftView(
           current,
           entity.position.x - current.entity.position.x,
@@ -600,13 +574,12 @@ export class MapScene {
         if (current) destroyView(current)
         const track = { complete: true }
         const shadows: Container[] = []
-        const view = render(entity, this.env(state, track, portals, shadows, blockers))
+        const view = render(entity, this.env(state, track, portals, shadows))
         this.content.addChild(view)
         this.entities.set(entity.id, {
           entity,
           deps,
           textVisible: state.textVisible,
-          lighting: state.lighting,
           wear: state.map.buildingWear,
           textQuality: state.performance.textQuality,
           view,
@@ -617,7 +590,6 @@ export class MapScene {
       const entry = this.entities.get(entity.id)
       if (!entry) return
       entry.view.zIndex = zFor(drawLayer(entity), index)
-      if (entity.toolId === "light") entry.view.alpha = glow
       if (entity.toolId === "text") {
         entry.view.visible = state.textVisible && entity.id !== state.editingText
       }
