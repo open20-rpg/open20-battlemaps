@@ -2,7 +2,7 @@ import { pointInPolygon } from "../map/model/geometry"
 import { type Vec2 } from "../map/model/types"
 import { type PropValues } from "../rooms/recipe"
 import { type Rect } from "../rooms/shapes"
-import { Canvas, smooth, type GeneratorKit } from "./canvas"
+import { Canvas, distanceTo, smooth, type GeneratorKit } from "./canvas"
 import { LEVEL, type MapDraft } from "./dungeon"
 import { distanceField } from "./field"
 import { raise, windows, type Gap, type Unit } from "./floorplan"
@@ -165,7 +165,6 @@ export function makeCastle(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft {
   const gate = { x: w / 2, y: ring.y + ring.h }
   const inYard = (x: number, y: number) => pointInPolygon({ x, y }, walls)
   layGround(c, b)
-  const patchy = c.noise("yard", 3)
   c.paint(t.yard, (x, y) => (inYard(x, y) ? 1 : 0))
   const keepAt = {
     x: Math.round(w / 2 - keepBox.w / 2),
@@ -178,7 +177,6 @@ export function makeCastle(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft {
     { x: door.x, y: door.y + 0.4 },
   ]
   if (moat) dig(c, b, walls, gate, dice)
-  c.paint(t.paving, (x, y) => (inYard(x, y) ? smooth(0.5, 0.66, patchy(x, y)) * 0.8 : 0))
   roads(c, { ...b, roadEdge: t.yard }, [{ line: way, width: 3 }], t.paving)
   curtain(c, t, walls, gate, dice)
   if (cut > 0) {
@@ -201,7 +199,23 @@ export function makeCastle(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft {
   c.takeRect(keepAt.x - 0.8, keepAt.y - 1.8, keepBox.w + 1.6, keepBox.h + 2.8)
   // A garden in bloom has no place in the snow.
   const open = picks.theme === "snow" ? OPEN_YARD.filter((y) => y.id !== "garden") : OPEN_YARD
-  furnishYard(c, yard, keepAt.y + keepBox.h, open, dice)
+  const fronts = furnishYard(c, yard, keepAt.y + keepBox.h, open, dice)
+  // Paved from door to door, where people go, and worn earth along the walls.
+  const rough = c.noise("paving", 1.4)
+  const trails = fronts.map((p) => [
+    p,
+    { x: gate.x, y: Math.min(gate.y - 6, Math.max(door.y + 2, p.y)) },
+  ])
+  const apron = { x: door.x, y: door.y + 2.4 }
+  c.paint(t.paving, (x, y) => {
+    if (!inYard(x, y)) return 0
+    const near = Math.min(
+      ...trails.map((line) => distanceTo({ x, y }, line) - 0.75),
+      Math.hypot((x - apron.x) * 0.55, y - apron.y) - 2.6,
+      Math.hypot((x - gate.x) * 0.7, y - gate.y + 6) - 2.6,
+    )
+    return 1 - smooth(-0.3, 0.45, near + (rough(x, y) - 0.5) * 1.1)
+  })
 
   const dark = picks.time !== "day"
   const stuff = CASTLE_SPRITES.slice(3, 8)
@@ -470,7 +484,8 @@ function keep(
 }
 
 /** Workshops against the walls, their fronts to the yard, and the rest where there's room. */
-function furnishYard(c: Canvas, yard: Rect, below: number, open: Yard[], rng: Rng): void {
+function furnishYard(c: Canvas, yard: Rect, below: number, open: Yard[], rng: Rng): Vec2[] {
+  const fronts: Vec2[] = []
   const put = (y: Yard, at: Vec2, rotation: number, pad: number, roof: boolean) => {
     const [w, h] = y.size ?? [9, 7]
     const box = rotation % 180 === 0 ? { w, h } : { w: h, h: w }
@@ -480,6 +495,8 @@ function furnishYard(c: Canvas, yard: Rect, below: number, open: Yard[], rng: Rn
     const props = { ...(y.props ? rng.pick(y.props) : {}), ...(roof ? { roof: false } : {}) }
     c.building(y.id, at, { w, h }, { seed: rng.int(1, 99999), props, rotation })
     c.takeRect(at.x - box.w / 2 - 0.6, at.y - box.h / 2 - 0.6, box.w + 1.2, box.h + 1.2)
+    const side = rotation === 270 ? 1 : rotation === 90 ? -1 : 0
+    fronts.push({ x: at.x + side * (h / 2 + 0.2), y: at.y + (side === 0 ? h / 2 + 0.2 : 0) })
     return true
   }
   for (const y of rng.shuffle(YARD)) {
@@ -509,4 +526,5 @@ function furnishYard(c: Canvas, yard: Rect, below: number, open: Yard[], rng: Rn
     }
     if (c.stand("Essentials/Well", at, {}, 0.5)) break
   }
+  return fronts
 }

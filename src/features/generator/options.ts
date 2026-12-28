@@ -17,6 +17,16 @@ export const MAP_KINDS = [
   "road",
   "wilderness",
   "coast",
+  "farm",
+  "city",
+  "harbor",
+  "ship",
+  "arena",
+  "monastery",
+  "mansion",
+  "tower",
+  "camp",
+  "islands",
 ] as const
 export type MapKind = (typeof MAP_KINDS)[number]
 
@@ -71,6 +81,8 @@ const LOOPS: OptionSpec = {
   only: ["none", "many"],
   advanced: true,
 }
+const ROOFS: OptionSpec = { id: "roofs", values: ["on", "off"] }
+const SEASON: OptionSpec = { id: "season", values: ["summer", "summer", "autumn", "winter"] }
 const GROUND_ONLY = { id: "density", values: ["normal"], only: ["open", "thick"], advanced: true }
 
 export const KIND_OPTIONS: Record<MapKind, readonly OptionSpec[]> = {
@@ -103,6 +115,7 @@ export const KIND_OPTIONS: Record<MapKind, readonly OptionSpec[]> = {
       values: ["natural", "mine", "crystal", "fungal", "lava", "ice", "spiders", "goblins"],
     },
     SIZE,
+    { id: "entrances", values: ["one", "one", "two", "three"], only: ["none", "four", "six"] },
     { id: "water", values: ["some", "none"], only: ["lots"] },
     LOOPS,
     FURNITURE,
@@ -133,7 +146,7 @@ export const KIND_OPTIONS: Record<MapKind, readonly OptionSpec[]> = {
     { id: "theme", values: ["timber", "stone", "log", "harbor"] },
     SIZE,
     TIME,
-    { id: "season", values: ["summer", "summer", "autumn", "winter"] },
+    SEASON,
     { id: "setting", values: ["town", "country"] },
     { id: "cellar", values: ["no", "yes"] },
   ],
@@ -143,7 +156,7 @@ export const KIND_OPTIONS: Record<MapKind, readonly OptionSpec[]> = {
     TIME,
     { id: "water", values: ["river", "none"] },
     { id: "farms", values: ["some"], only: ["none", "many"], advanced: true },
-    { id: "roofs", values: ["on", "off"] },
+    ROOFS,
   ],
   road: [
     { id: "biome", values: ["forest", "autumn", "snow", "plains", "desert", "swamp"] },
@@ -180,6 +193,86 @@ export const KIND_OPTIONS: Record<MapKind, readonly OptionSpec[]> = {
     { id: "shape", values: ["beach", "bay", "island"] },
     GROUND_ONLY,
   ],
+  farm: [
+    { id: "theme", values: ["mixed", "grain", "ranch", "orchard", "vineyard"] },
+    SIZE,
+    TIME,
+    SEASON,
+    { id: "water", values: ["none", "pond"] },
+    ROOFS,
+  ],
+  city: [
+    { id: "theme", values: ["market", "noble", "poor", "sacred"] },
+    SIZE,
+    TIME,
+    SEASON,
+    { id: "water", values: ["none", "river"] },
+    ROOFS,
+  ],
+  harbor: [
+    { id: "biome", values: ["temperate", "tropical", "snow"] },
+    SIZE,
+    TIME,
+    { id: "ships", values: ["some"], only: ["few", "many"], advanced: true },
+    ROOFS,
+  ],
+  ship: [
+    { id: "theme", values: ["oak", "pale", "pirate"] },
+    SIZE,
+    TIME,
+    { id: "event", values: ["open", "boarding", "reef", "storm"] },
+    { id: "hold", values: ["no", "yes"] },
+  ],
+  arena: [
+    { id: "theme", values: ["sand", "marble", "blood", "wood"] },
+    SIZE,
+    TIME,
+    { id: "rooms", values: ["yes", "none"] },
+    { id: "traps", values: ["some"], only: ["none", "many"], advanced: true },
+    { id: "crowd", values: ["full"], only: ["empty"], advanced: true },
+  ],
+  monastery: [
+    { id: "theme", values: ["stone", "brick", "sand", "snow"] },
+    SIZE,
+    TIME,
+    { id: "crypt", values: ["no", "yes"] },
+  ],
+  mansion: [
+    { id: "theme", values: ["stone", "brick", "timber", "haunted"] },
+    SIZE,
+    TIME,
+    { id: "shape", values: ["bar", "angled", "u", "h"] },
+    { id: "cellar", values: ["no", "yes"] },
+  ],
+  tower: [
+    { id: "theme", values: ["blue", "violet", "green", "gold"] },
+    {
+      id: "biome",
+      values: ["forest", "autumn", "snow", "plains", "swamp", "fey"],
+      only: ["desert", "volcanic"],
+    },
+    SIZE,
+    TIME,
+    { id: "water", values: ["none", "lake"] },
+    { id: "cellar", values: ["no", "yes"] },
+  ],
+  camp: [
+    { id: "theme", values: ["military", "bandits", "nomads", "hunters"] },
+    {
+      id: "biome",
+      values: ["forest", "autumn", "snow", "plains", "desert"],
+      only: ["swamp", "volcanic"],
+    },
+    SIZE,
+    TIME,
+    { id: "fence", values: ["yes", "yes", "no"] },
+    GROUND_ONLY,
+  ],
+  islands: [
+    { id: "theme", values: ["astral", "verdant", "ember", "frozen"] },
+    SIZE,
+    { id: "links", values: ["some"], only: ["many"], advanced: true },
+  ],
 }
 
 export interface GeneratorOptions {
@@ -203,6 +296,19 @@ export interface Resolved {
 export const valuesOf = (spec: OptionSpec): string[] => [
   ...new Set([...spec.values, ...(spec.only ?? [])]),
 ]
+
+/** The largest of `sizes` from the one picked down that fits in the tiles asked for, or the least. */
+export function sizeWithin<T>(
+  sizes: Record<string, T>,
+  o: Pick<Resolved, "picks" | "custom">,
+  fits: (size: T, custom: { width: number; height: number }) => boolean,
+): T {
+  const all = ["huge", "large", "medium", "small"].map((id) => sizes[id])
+  const from = Math.max(0, all.indexOf(sizes[o.picks.size] ?? sizes.medium))
+  const { custom } = o
+  if (!custom) return all[from]
+  return all.slice(from).find((size) => fits(size, custom)) ?? sizes.small
+}
 
 export const randomSeed = (): number => 1 + Math.floor(Math.random() * 999999)
 

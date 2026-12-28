@@ -229,13 +229,24 @@
       "village": "Aldea",
       "road": "Camino",
       "wilderness": "Naturaleza",
-      "coast": "Costa"
+      "coast": "Costa",
+      "farm": "Granja",
+      "city": "Ciudad",
+      "harbor": "Puerto",
+      "ship": "Barco",
+      "arena": "Arena",
+      "monastery": "Monasterio",
+      "mansion": "Mansión",
+      "tower": "Torre de mago",
+      "camp": "Campamento",
+      "islands": "Islas flotantes"
     },
     "options": {
       "theme": "Tema",
       "size": "Tamaño",
       "layout": "Distribución",
       "stairs": "Escaleras",
+      "entrances": "Entradas y salidas",
       "loops": "Caminos alternativos",
       "shapes": "Forma de las salas",
       "furniture": "Mobiliario",
@@ -256,7 +267,13 @@
       "place": "Lugar",
       "cliffs": "Acantilados",
       "density": "Vegetación",
-      "shape": "Forma"
+      "shape": "Forma",
+      "ships": "Barcos",
+      "hold": "Bodega",
+      "crypt": "Cripta",
+      "fence": "Empalizada",
+      "links": "Puentes",
+      "crowd": "Gradas"
     },
     "values": {
       "theme": {
@@ -289,7 +306,35 @@
         "snow": "Nieve",
         "timber": "Entramado de madera",
         "log": "Troncos",
-        "harbor": "Portuaria"
+        "harbor": "Portuaria",
+        "mixed": "Mixta",
+        "grain": "Cereales",
+        "ranch": "Ganado",
+        "orchard": "Frutales",
+        "vineyard": "Viñedo",
+        "market": "Comercial",
+        "noble": "Noble",
+        "poor": "Barrio bajo",
+        "sacred": "Religioso",
+        "oak": "Madera oscura",
+        "pale": "Madera clara",
+        "pirate": "Pirata",
+        "marble": "Mármol",
+        "blood": "Piedra negra",
+        "wood": "Madera",
+        "brick": "Ladrillo",
+        "haunted": "Embrujada",
+        "blue": "Azul",
+        "violet": "Violeta",
+        "green": "Verde",
+        "gold": "Dorada",
+        "military": "Militar",
+        "bandits": "Bandidos",
+        "nomads": "Nómadas",
+        "hunters": "Cazadores",
+        "astral": "Astral",
+        "verdant": "Bosque",
+        "ember": "Fuego"
       },
       "size": {
         "small": "Pequeño",
@@ -311,6 +356,14 @@
         "one": "Una",
         "none": "Ninguna",
         "many": "Varias"
+      },
+      "entrances": {
+        "none": "Ninguna",
+        "one": "Una",
+        "two": "Dos",
+        "three": "Tres",
+        "four": "Cuatro",
+        "six": "Seis"
       },
       "loops": {
         "some": "Algunos",
@@ -337,12 +390,14 @@
         "none": "Sin agua",
         "lots": "Mucha",
         "river": "Río",
-        "pond": "Estanque"
+        "pond": "Estanque",
+        "lake": "Lago"
       },
       "rooms": {
         "some": "Algunas",
         "none": "Ninguna",
-        "many": "Muchas"
+        "many": "Muchas",
+        "yes": "Sí"
       },
       "chambers": {
         "some": "Algunas",
@@ -406,7 +461,11 @@
         "bridge": "Puente",
         "shrine": "Santuario",
         "tavern": "Posada",
-        "ruins": "Ruinas"
+        "ruins": "Ruinas",
+        "open": "Mar abierto",
+        "boarding": "Abordaje",
+        "reef": "Arrecife",
+        "storm": "Tormenta"
       },
       "place": {
         "none": "Nada",
@@ -435,7 +494,35 @@
         "angled": "En ángulo",
         "beach": "Playa",
         "bay": "Bahía",
-        "island": "Isla"
+        "island": "Isla",
+        "bar": "Rectangular",
+        "u": "En U",
+        "h": "En H"
+      },
+      "ships": {
+        "few": "Pocos",
+        "some": "Algunos",
+        "many": "Muchos"
+      },
+      "hold": {
+        "yes": "Sí",
+        "no": "No"
+      },
+      "crypt": {
+        "yes": "Sí",
+        "no": "No"
+      },
+      "fence": {
+        "yes": "Sí",
+        "no": "No"
+      },
+      "links": {
+        "some": "Los justos",
+        "many": "Muchos"
+      },
+      "crowd": {
+        "full": "Con almohadones",
+        "empty": "Vacías"
       }
     }
   },

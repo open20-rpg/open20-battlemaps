@@ -229,13 +229,24 @@
       "village": "Village",
       "road": "Road",
       "wilderness": "Wilderness",
-      "coast": "Coast"
+      "coast": "Coast",
+      "farm": "Farm",
+      "city": "City",
+      "harbor": "Harbor",
+      "ship": "Ship",
+      "arena": "Arena",
+      "monastery": "Monastery",
+      "mansion": "Mansion",
+      "tower": "Wizard's tower",
+      "camp": "Camp",
+      "islands": "Floating islands"
     },
     "options": {
       "theme": "Theme",
       "size": "Size",
       "layout": "Layout",
       "stairs": "Stairs",
+      "entrances": "Ways in and out",
       "loops": "Loops",
       "shapes": "Room shapes",
       "furniture": "Furniture",
@@ -256,7 +267,13 @@
       "place": "Place",
       "cliffs": "Cliffs",
       "density": "Vegetation",
-      "shape": "Shape"
+      "shape": "Shape",
+      "ships": "Ships",
+      "hold": "Hold",
+      "crypt": "Crypt",
+      "fence": "Palisade",
+      "links": "Bridges",
+      "crowd": "Stands"
     },
     "values": {
       "theme": {
@@ -289,7 +306,35 @@
         "snow": "Snow",
         "timber": "Timber frame",
         "log": "Logs",
-        "harbor": "Harbor"
+        "harbor": "Harbor",
+        "mixed": "Mixed",
+        "grain": "Grain",
+        "ranch": "Livestock",
+        "orchard": "Orchards",
+        "vineyard": "Vineyard",
+        "market": "Merchant",
+        "noble": "Noble",
+        "poor": "Slums",
+        "sacred": "Religious",
+        "oak": "Dark wood",
+        "pale": "Light wood",
+        "pirate": "Pirate",
+        "marble": "Marble",
+        "blood": "Black stone",
+        "wood": "Wood",
+        "brick": "Brick",
+        "haunted": "Haunted",
+        "blue": "Blue",
+        "violet": "Violet",
+        "green": "Green",
+        "gold": "Gold",
+        "military": "Military",
+        "bandits": "Bandits",
+        "nomads": "Nomads",
+        "hunters": "Hunters",
+        "astral": "Astral",
+        "verdant": "Forest",
+        "ember": "Fire"
       },
       "size": {
         "small": "Small",
@@ -311,6 +356,14 @@
         "one": "One",
         "none": "None",
         "many": "Several"
+      },
+      "entrances": {
+        "none": "None",
+        "one": "One",
+        "two": "Two",
+        "three": "Three",
+        "four": "Four",
+        "six": "Six"
       },
       "loops": {
         "some": "Some",
@@ -337,12 +390,14 @@
         "none": "No water",
         "lots": "A lot",
         "river": "River",
-        "pond": "Pond"
+        "pond": "Pond",
+        "lake": "Lake"
       },
       "rooms": {
         "some": "Some",
         "none": "None",
-        "many": "Many"
+        "many": "Many",
+        "yes": "Yes"
       },
       "chambers": {
         "some": "Some",
@@ -406,7 +461,11 @@
         "bridge": "Bridge",
         "shrine": "Shrine",
         "tavern": "Inn",
-        "ruins": "Ruins"
+        "ruins": "Ruins",
+        "open": "Open sea",
+        "boarding": "Boarding",
+        "reef": "Reef",
+        "storm": "Storm"
       },
       "place": {
         "none": "Nothing",
@@ -435,7 +494,35 @@
         "angled": "Angled",
         "beach": "Beach",
         "bay": "Bay",
-        "island": "Island"
+        "island": "Island",
+        "bar": "Rectangular",
+        "u": "U-shaped",
+        "h": "H-shaped"
+      },
+      "ships": {
+        "few": "Few",
+        "some": "Some",
+        "many": "Many"
+      },
+      "hold": {
+        "yes": "Yes",
+        "no": "No"
+      },
+      "crypt": {
+        "yes": "Yes",
+        "no": "No"
+      },
+      "fence": {
+        "yes": "Yes",
+        "no": "No"
+      },
+      "links": {
+        "some": "Just enough",
+        "many": "Many"
+      },
+      "crowd": {
+        "full": "With cushions",
+        "empty": "Empty"
       }
     }
   },

@@ -16,6 +16,7 @@ import {
   type Biome,
 } from "./outdoors"
 import { type Rng } from "./rng"
+import { tread } from "./wilderness"
 
 /** Beaches, bays and islands: land on one side, the sea on the other. */
 
@@ -30,13 +31,11 @@ interface Shore {
 const PALMS: Biome = {
   ...BIOMES.plains,
   ground: "Lush Grass",
-  patches: [
-    ["Jungle Floor", 6, 0.36, 0.8],
-    ["Sandy Grass", 5, 0.24, 0.7],
-  ],
+  patches: [["Sandy Grass", 5, 0.24, 0.7]],
   trees: ["Trees/Palm Tree", "Trees/Palm Tree", "Trees/Forest Tree", "Trees/Wide Oak"],
   odd: ["Variants/Teal Tree"],
   bushes: ["Essentials/Bush", "Variants/Dark Fern", "Variants/Pink Flower Bush"],
+  floor: "Jungle Floor",
   woods: 0.6,
 }
 
@@ -90,7 +89,6 @@ export const COAST_SPRITES = {
     "Farm and Harbor/Small Boat",
   ],
   cargo: [
-    "Farm and Harbor/Dock Crates",
     "Essentials/Barrel",
     "Essentials/Crate",
     "Farm and Harbor/Fish Barrel",
@@ -137,19 +135,19 @@ export function makeCoast(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft {
   const coast = island
     ? null
     : crossing(
-        { x: -BEYOND, y: h * (bay ? dice.range(0.66, 0.76) : dice.range(0.6, 0.69)) },
-        { x: w + BEYOND, y: h * (bay ? dice.range(0.66, 0.76) : dice.range(0.6, 0.69)) },
+        { x: -BEYOND, y: h * (bay ? dice.range(0.7, 0.8) : dice.range(0.64, 0.73)) },
+        { x: w + BEYOND, y: h * (bay ? dice.range(0.7, 0.8) : dice.range(0.64, 0.73)) },
         1.8,
         dice,
         bay
           ? [
-              { x: w * 0.2, y: h * 0.64 },
-              { x: w * 0.31, y: h * 0.47 },
-              { x: w * 0.5, y: h * dice.range(0.36, 0.41) },
-              { x: w * 0.69, y: h * 0.47 },
-              { x: w * 0.8, y: h * 0.64 },
+              { x: w * 0.2, y: h * 0.7 },
+              { x: w * 0.31, y: h * 0.56 },
+              { x: w * 0.5, y: h * dice.range(0.46, 0.51) },
+              { x: w * 0.69, y: h * 0.56 },
+              { x: w * 0.8, y: h * 0.7 },
             ]
-          : [{ x: w * 0.5, y: h * dice.range(0.6, 0.67) }],
+          : [{ x: w * 0.5, y: h * dice.range(0.64, 0.7) }],
       )
   const own = dice.fork("island")
   const land = island
@@ -173,15 +171,19 @@ export function makeCoast(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft {
   const edge = coast ?? [...land, land[0]]
   c.path(edge, "Sea Foam", 1.1, { layer: LAYERS.water + 10 })
   c.takeLine(edge, 0.5)
+  waves(c, edge, isLand, dice)
 
   const spot = shoreSpot(edge, w, h, dice, island)
   let clear: (x: number, y: number) => number = () => 1
   if (picks.place === "dock") clear = dock(c, spot, dice)
-  else if (picks.place === "shipwreck") wreck(c, spot, dice)
+  else if (picks.place === "shipwreck") wreck(c, spot, dice, toSea)
   else if (picks.place === "fishing") clear = fishing(c, spot, dice, shore, toSea)
-  else if (picks.place === "camp") clear = camp(c, spot, dice)
+  else if (picks.place === "camp") clear = camp(c, spot, dice, b.road)
   if (coast && picks.place !== "none") {
-    const from = { x: spot.x, y: Math.max(1, spot.y - (picks.place === "dock" ? 0.5 : 4)) }
+    const from = {
+      x: spot.x,
+      y: Math.max(1, spot.y - ({ dock: 0.5, camp: 9.4 }[picks.place] ?? 4)),
+    }
     const line = crossing(from, { x: spot.x + dice.range(-7, 7), y: -2 }, 1.2, dice)
     roads(c, b, [{ line, width: 2 }], b.road)
   }
@@ -191,8 +193,15 @@ export function makeCoast(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft {
     const sea = toLand(at.x, at.y)
     const ashore = toSea(at.x, at.y)
     const look = { rot: dice.range(0, 360), scale: dice.range(0.7, 1.1) }
-    if (sea > 0.8 && dice.chance(0.07)) c.stand(dice.pick(COAST_SPRITES.rocks), at, look, 0.3)
-    else if (ashore > 0.3 && ashore < beach && dice.chance(0.42)) {
+    if (sea > 1.4 && dice.chance(0.022)) {
+      // Rocks come in reefs, never one here and one there.
+      for (let k = dice.int(3, 8); k > 0; k--) {
+        const p = { x: at.x + dice.range(-2, 2), y: at.y + dice.range(-1.3, 1.3) }
+        const scale = dice.range(0.6, 1.5)
+        if (toLand(p.x, p.y) > 0.8)
+          c.stand(dice.pick(COAST_SPRITES.rocks), p, { rot: dice.range(0, 360), scale }, -0.05)
+      }
+    } else if (ashore > 0.3 && ashore < beach && dice.chance(0.42)) {
       c.stand(
         dice.pick(dice.chance(0.3) ? COAST_SPRITES.boulders : COAST_SPRITES.beach),
         at,
@@ -209,6 +218,36 @@ export function makeCoast(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft {
     where: (x, y) => Math.min(clear(x, y), smooth(beach - 0.6, beach + 1.6, toSea(x, y))),
   })
   return { canvas: c, ambient: ambientAt(picks.time, picks.biome === "snow") }
+}
+
+/** Waves on their way in: broken lines of foam that follow the shore. */
+function waves(c: Canvas, edge: Vec2[], isLand: (x: number, y: number) => boolean, rng: Rng): void {
+  for (const [off, width] of [
+    [1.5, 0.7],
+    [3.1, 0.55],
+  ]) {
+    let run: Vec2[] = []
+    let left = rng.int(5, 11)
+    const flush = () => {
+      if (run.length > 3)
+        c.path(run, "Sea Foam", width, { layer: LAYERS.water + 5, start: "fade", ends: "fade" })
+      run = []
+    }
+    edge.forEach((p, i) => {
+      const q = edge[Math.min(edge.length - 1, i + 1)]
+      const o = edge[Math.max(0, i - 1)]
+      const len = Math.hypot(q.x - o.x, q.y - o.y) || 1
+      const n = { x: -(q.y - o.y) / len, y: (q.x - o.x) / len }
+      const side = isLand(p.x + n.x * 0.4, p.y + n.y * 0.4) ? -1 : 1
+      const at = { x: p.x + n.x * off * side, y: p.y + n.y * off * side }
+      if (--left > 0 && !isLand(at.x, at.y)) run.push(at)
+      else {
+        flush()
+        if (left < -rng.int(2, 6)) left = rng.int(5, 12)
+      }
+    })
+    flush()
+  }
 }
 
 /** The sea, as outlines with no holes: around an island, two halves that overlap. */
@@ -300,7 +339,7 @@ function dock(c: Canvas, spot: Vec2, rng: Rng) {
   return around({ x: spot.x, y: top }, 12, 3)
 }
 
-function wreck(c: Canvas, spot: Vec2, rng: Rng): void {
+function wreck(c: Canvas, spot: Vec2, rng: Rng, toSea: (x: number, y: number) => number): void {
   const ship = COAST_SPRITES.ship[0]
   const { w, h } = c.size(ship)
   const scale = 9.5 / Math.max(w, h)
@@ -310,13 +349,19 @@ function wreck(c: Canvas, spot: Vec2, rng: Rng): void {
   c.take(c.boxAt(ship, at, look))
   for (let i = 0; i < 26; i++) {
     const p = { x: at.x + rng.range(-9, 9), y: at.y - rng.range(-1, 4) }
+    if (toSea(p.x, p.y) < 0.9) continue
     c.stand(rng.pick(COAST_SPRITES.wreck), p, { rot: rng.range(0, 360) }, 0.2)
   }
 }
 
-function camp(c: Canvas, spot: Vec2, rng: Rng) {
+function camp(c: Canvas, spot: Vec2, rng: Rng, ground: string) {
   const at = { x: spot.x, y: spot.y - 6.2 }
-  c.building("camp", at, { w: 9, h: 8 }, { seed: rng.int(1, 99999), props: { trees: false } })
+  const box = { w: 9, h: 8 }
+  const put = c.building("camp", at, box, {
+    seed: rng.int(1, 99999),
+    props: { trees: false },
+  })
+  if (put) tread(c, put, at, box, ground)
   c.takeRect(at.x - 4.5, at.y - 4, 9, 8)
   return around(at, 9, 8)
 }

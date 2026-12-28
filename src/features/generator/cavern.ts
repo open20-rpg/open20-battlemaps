@@ -31,7 +31,7 @@ interface CavernTheme {
   lair: ChamberChoice[]
 }
 
-const STONES = [
+export const STONES = [
   "Cave and Ruins/Stalagmite Cluster",
   "Cave and Ruins/Stalagmite",
   "Cave and Ruins/Small Stalagmites",
@@ -52,13 +52,18 @@ export const SHADES = [
   "Shading and Foliage/Shade Wash 2",
   "Shading and Foliage/Shade Wash 3",
 ]
+export const SLABS = [
+  "Shading and Foliage/Loose Slabs",
+  "Shading and Foliage/Loose Slabs 2",
+  "Shading and Foliage/Loose Slabs 3",
+]
 const BLUE_POOL = { deep: "#1f5a68", shallow: "#4d94a0" }
 
 const variant = (...ids: string[]): PropValues[] => ids.map((id) => ({ variant: id }))
 
 export const CAVERN_THEMES: Record<string, CavernTheme> = {
   natural: {
-    style: "Rocky Cave",
+    style: "Smooth Bedrock Cave",
     ground: "#8d8b7d",
     wall: "#7d7a6e",
     rock: { far: "Shadow Ground", near: "Cave Dirt" },
@@ -74,10 +79,14 @@ export const CAVERN_THEMES: Record<string, CavernTheme> = {
       { id: "mushroom-cave", props: variant("grey") },
       { id: "bandit-hideout", props: variant("cave") },
       { id: "crystal-cave", props: variant("grey") },
+      { id: "hermit-cave", props: variant("sage", "herbalist") },
+      { id: "bat-cave", props: variant("grey") },
+      { id: "bear-den", props: variant("grey") },
     ],
     lair: [
       { id: "dragon-lair", props: variant("grey") },
       { id: "spider-nest", props: variant("grey") },
+      { id: "troll-den", props: variant("grey") },
     ],
   },
   mine: {
@@ -114,11 +123,12 @@ export const CAVERN_THEMES: Record<string, CavernTheme> = {
       },
       { id: "mine", props: [{ variant: "sandy", ore: "copper" }] },
       { id: "bandit-hideout", props: variant("cave") },
+      { id: "bat-cave", props: variant("grey") },
     ],
     lair: [{ id: "spider-nest", props: variant("sandy") }],
   },
   crystal: {
-    style: "Crystal Cave",
+    style: "Smooth Stone Cave",
     ground: "#8f93ad",
     wall: "#7c80a0",
     rock: { far: "Shadow Ground", near: "Slate Shards" },
@@ -141,6 +151,7 @@ export const CAVERN_THEMES: Record<string, CavernTheme> = {
       { id: "crystal-cave", props: [{ variant: "grey", color: "blue" }] },
       { id: "crystal-cave", props: [{ variant: "grey", color: "purple" }] },
       { id: "mushroom-cave", props: variant("grey") },
+      { id: "bat-cave", props: variant("grey") },
     ],
     lair: [{ id: "dragon-lair", props: variant("grey") }],
   },
@@ -175,8 +186,13 @@ export const CAVERN_THEMES: Record<string, CavernTheme> = {
       { id: "mushroom-cave", props: variant("mossy") },
       { id: "mushroom-cave", props: variant("mossy") },
       { id: "goblin-den", props: variant("mossy") },
+      { id: "troll-den", props: variant("mossy") },
+      { id: "bat-cave", props: variant("mossy") },
     ],
-    lair: [{ id: "spider-nest", props: variant("mossy") }],
+    lair: [
+      { id: "spider-nest", props: variant("mossy") },
+      { id: "insect-hive", props: variant("acid") },
+    ],
   },
   lava: {
     style: "Volcanic Cave",
@@ -203,6 +219,7 @@ export const CAVERN_THEMES: Record<string, CavernTheme> = {
     chambers: [
       { id: "goblin-den", props: variant("grey") },
       { id: "crystal-cave", props: [{ variant: "grey", color: "amber" }] },
+      { id: "troll-den", props: variant("grey") },
     ],
     lair: [{ id: "dragon-lair", props: variant("grey") }],
   },
@@ -225,6 +242,7 @@ export const CAVERN_THEMES: Record<string, CavernTheme> = {
       { id: "crystal-cave", props: [{ variant: "ice", color: "blue" }] },
       { id: "mushroom-cave", props: variant("ice") },
       { id: "bandit-hideout", props: variant("cave") },
+      { id: "troll-den", props: variant("ice") },
     ],
     lair: [{ id: "dragon-lair", props: variant("ice") }],
   },
@@ -247,6 +265,7 @@ export const CAVERN_THEMES: Record<string, CavernTheme> = {
       { id: "spider-nest", props: variant("grey") },
       { id: "spider-nest", props: variant("grey") },
       { id: "mushroom-cave", props: variant("grey") },
+      { id: "bat-cave", props: variant("dark") },
     ],
     lair: [{ id: "spider-nest", props: variant("grey") }],
   },
@@ -276,6 +295,7 @@ export const CAVERN_THEMES: Record<string, CavernTheme> = {
       { id: "goblin-den", props: variant("sandy") },
       { id: "bandit-hideout", props: variant("cave") },
       { id: "mine", props: [{ variant: "sandy", ore: "iron" }] },
+      { id: "kobold-warren", props: variant("sandy") },
     ],
     lair: [
       { id: "goblin-den", props: variant("sandy") },
@@ -437,6 +457,43 @@ function gateOf(outline: readonly Vec2[], line: readonly Vec2[]): Vec2 | null {
   return null
 }
 
+const ENTRANCES: Record<string, number> = { none: 0, one: 1, two: 2, three: 3, four: 4, six: 6 }
+
+interface Exit {
+  ch: Chamber
+  to: Vec2
+}
+
+/** Ways out of the map: by the shortest tunnels, far from each other and through no other chamber. */
+function exits(chambers: Chamber[], size: { w: number; h: number }, count: number): Exit[] {
+  const every = chambers.flatMap((ch, i) => {
+    const m = middle(ch.box)
+    const { x, y, w, h } = ch.box
+    return [
+      { d: x, to: { x: -3, y: m.y } },
+      { d: size.w - x - w, to: { x: size.w + 3, y: m.y } },
+      { d: y, to: { x: m.x, y: -3 } },
+      { d: size.h - y - h, to: { x: m.x, y: size.h + 3 } },
+    ].map((e) => {
+      const crossed = chambers.some((o) => o !== ch && distanceTo(middle(o.box), [m, e.to]) < 4)
+      // The lair is the last place to come in by.
+      return { ch, to: e.to, cost: e.d + (crossed ? 40 : 0) + (i === 0 ? 25 : 0) }
+    })
+  })
+  const out: Exit[] = []
+  while (out.length < count) {
+    const cost = (e: (typeof every)[number]) => {
+      const near = Math.min(...out.map((p) => Math.hypot(p.to.x - e.to.x, p.to.y - e.to.y)), 1e3)
+      return e.cost + (near < 5 ? 1e3 : 0) - Math.min(near, size.w * 0.6) * 0.8
+    }
+    const best = every.reduce((a, b) => (cost(b) < cost(a) ? b : a))
+    // No edge left with room for another.
+    if (cost(best) > 500) break
+    out.push(best)
+  }
+  return out
+}
+
 export function makeCavern(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft {
   const theme = CAVERN_THEMES[o.picks.theme] ?? CAVERN_THEMES.natural
   const usual = SIZES[o.picks.size] ?? SIZES.medium
@@ -477,21 +534,8 @@ export function makeCavern(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft {
       dice.range(0.95, 1.4),
     )
   }
-  // The way in: from the chamber nearest to an edge, out of the map.
-  const edges = chambers.flatMap((ch) => {
-    const m = middle(ch.box)
-    return [
-      { ch, d: ch.box.x, to: { x: -3, y: m.y } },
-      { ch, d: size.w - ch.box.x - ch.box.w, to: { x: size.w + 3, y: m.y } },
-      { ch, d: ch.box.y, to: { x: m.x, y: -3 } },
-      { ch, d: size.h - ch.box.y - ch.box.h, to: { x: m.x, y: size.h + 3 } },
-    ]
-  })
-  // Not into the lair itself.
-  const way = edges
-    .filter((e) => e.ch !== chambers[0] || chambers.length < 2)
-    .sort((p, q) => p.d - q.d)[0]
-  if (way) dig(middle(way.ch.box), way.to, [way.ch], 1.35)
+  for (const way of exits(chambers, size, ENTRANCES[o.picks.entrances] ?? 1))
+    dig(middle(way.ch.box), way.to, [way.ch], dice.range(1.2, 1.5))
   // Tunnels are never as wide twice, and their walls bulge.
   for (const t of tunnels) {
     strokes.push({ points: t.line, radius: t.radius * 0.8 })
@@ -537,6 +581,7 @@ export function makeCavern(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft {
         openings: ch.gates.map((g) => ({ ...g, clear: 1.6 })),
         wall: false,
         floor: false,
+        dim: GLARING.test(ch.choice.id) ? 0.55 : 0.8,
       })
       c.takePolygon(ch.outline)
     } else if (fill.chance(water)) pool(c, ch, theme, fill)
@@ -546,6 +591,9 @@ export function makeCavern(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft {
   const ambient = light === "bright" ? "#ffffff" : light === "dark" ? "#62606e" : theme.ambient
   return { canvas: c, ambient }
 }
+
+/** Chambers full of small lights. */
+const GLARING = /crystal|mushroom|dragon/
 
 const FINE = 4
 const cellAt = (size: { w: number; h: number }, x: number, y: number) =>
@@ -622,9 +670,17 @@ function pool(c: Canvas, ch: Chamber, theme: CavernTheme, rng: Rng): void {
     x: at.x + (p.x - at.x) * k + rng.range(-0.12, 0.12),
     y: at.y + (p.y - at.y) * k + rng.range(-0.12, 0.12),
   }))
-  c.water(outline, { ...theme.pool, blend: 1.3 })
-  c.takePolygon(outline, 0.2)
+  const shore = curve([...outline, outline[0]], 5)
   const center = middle(rectOf(outline))
+  // Damp rock around it.
+  c.path(shore, "Soft Shadow", 1.7, { layer: LAYERS.ground - 20, smooth: 0 })
+  c.water(shore, { ...theme.pool, blend: 1.6 })
+  c.takePolygon(outline, 0.1)
+  for (const p of shore) {
+    if (!rng.chance(0.26)) continue
+    const look = { rot: rng.range(0, 360), scale: rng.range(0.4, 1), layer: LAYERS.mid }
+    c.object(rng.pick(STONES.slice(3)), p, look)
+  }
   const lava = theme.pool.deep.startsWith("#d")
   c.light(center, {
     range: Math.max(box.w, box.h) * (lava ? 0.75 : 0.5),
@@ -641,13 +697,14 @@ function dress(
   tunnels: { line: Vec2[]; radius: number }[],
   rng: Rng,
 ): void {
-  // Uneven ground: darker here, paler there.
-  for (let i = 0; i < c.width * c.height * 0.03; i++) {
-    const at = { x: rng.range(1, c.width - 1), y: rng.range(1, c.height - 1) }
-    if (walls(at.x, at.y) < 1.4) continue
+  // Darker the closer to the rock, so the middle of each chamber stands out.
+  for (let i = 0; i < c.width * c.height * 0.22; i++) {
+    const at = { x: rng.range(0, c.width), y: rng.range(0, c.height) }
+    const off = walls(at.x, at.y)
+    if (off < 0.05 || off > 0.9) continue
     c.object(rng.pick(SHADES), at, {
       rot: rng.range(0, 360),
-      scale: rng.range(0.6, 1),
+      scale: rng.range(0.35, 0.6),
       layer: LAYERS.ground,
       shadow: false,
     })
@@ -667,6 +724,19 @@ function dress(
       c.light(at, { range: 4.2, intensity: 0.6, color: theme.glow.color })
       lit.push(at)
     }
+  }
+  // Slabs that came off the rock, of its own color.
+  for (let i = 0; i < c.width * c.height * 0.04; i++) {
+    const at = { x: rng.range(1, c.width - 1), y: rng.range(1, c.height - 1) }
+    if (walls(at.x, at.y) < 1.3) continue
+    const look = {
+      rot: rng.range(0, 360),
+      scale: rng.range(0.4, 0.75),
+      color: theme.wall,
+      layer: LAYERS.ground + 5,
+      shadow: false,
+    }
+    c.stand(rng.pick(SLABS), at, look, -0.2)
   }
   for (let i = 0; i < tries * 0.4; i++) {
     const at = { x: rng.range(0.5, c.width - 0.5), y: rng.range(0.5, c.height - 0.5) }

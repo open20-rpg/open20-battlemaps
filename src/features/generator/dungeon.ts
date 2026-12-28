@@ -188,7 +188,7 @@ export function digRock(
       const at = { x: rng.range(0, plan.width), y: rng.range(0, plan.height) }
       if (far(at.x, at.y) < 2.1) continue
       const look = { rot: rng.range(0, 360), scale: rng.range(0.85, 1.2), layer: LAYERS.high }
-      c.stand(rng.pick(theme.trees), at, look, -0.28)
+      c.stand(rng.pick(theme.trees), at, look, -0.36)
     }
   }
   const tries = Math.round(plan.width * plan.height * 0.2)

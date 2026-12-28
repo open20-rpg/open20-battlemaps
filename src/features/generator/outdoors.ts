@@ -8,6 +8,8 @@ import { type Rng } from "./rng"
 
 export interface Biome {
   ground: string
+  /** What the ground is under the trees. */
+  floor: string
   /** Patches of other ground: texture, how large, how much of it and how strong. */
   patches: [string, number, number, number][]
   trees: string[]
@@ -58,9 +60,9 @@ const REEDS = ["Farm and Harbor/Reed Clump", "Nature/Reeds", "Variants/Reeds 2"]
 export const BIOMES: Record<string, Biome> = {
   forest: {
     ground: "Summer Grass",
+    floor: "Forest Floor",
     patches: [
       ["Deep Green Grass", 7, 0.45, 0.8],
-      ["Forest Floor", 5, 0.3, 0.75],
       ["Clover Field", 4, 0.16, 0.6],
     ],
     trees: [
@@ -92,8 +94,8 @@ export const BIOMES: Record<string, Biome> = {
   },
   autumn: {
     ground: "Autumn Grass",
+    floor: "Leaf Litter",
     patches: [
-      ["Leaf Litter", 5, 0.42, 0.85],
       ["Yellow Leaves", 4, 0.18, 0.7],
       ["Red Leaves", 4, 0.16, 0.65],
     ],
@@ -131,10 +133,10 @@ export const BIOMES: Record<string, Biome> = {
   snow: {
     cold: true,
     ground: "Fresh Snow",
+    floor: "Snowy Grass",
     patches: [
       ["Snow", 7, 0.45, 0.8],
       ["Icy Snow", 5, 0.22, 0.6],
-      ["Snowy Grass", 5, 0.2, 0.7],
     ],
     trees: [
       "Variants/Snowy Pine",
@@ -157,8 +159,8 @@ export const BIOMES: Record<string, Biome> = {
   },
   plains: {
     ground: "Spring Grass",
+    floor: "Long Grass",
     patches: [
-      ["Long Grass", 7, 0.4, 0.8],
       ["Wildflower Meadow", 5, 0.22, 0.8],
       ["Dry Grass", 6, 0.22, 0.6],
     ],
@@ -184,9 +186,9 @@ export const BIOMES: Record<string, Biome> = {
   },
   desert: {
     ground: "Desert Dunes",
+    floor: "Cracked Earth",
     patches: [
       ["Sand", 7, 0.4, 0.8],
-      ["Cracked Earth", 5, 0.2, 0.7],
       ["Sandstone Ground", 5, 0.17, 0.75],
     ],
     trees: ["Trees/Palm Tree", "Variants/Dead Tree 2", "Trees/Dead Tree"],
@@ -200,7 +202,7 @@ export const BIOMES: Record<string, Biome> = {
       "Farm and Harbor/Red Rock",
     ],
     litter: ["Cave and Ruins/Cave Bones", "Nature/Twigs", "Shading and Foliage/Ground Cracks 2"],
-    woods: 0.1,
+    woods: 0.17,
     road: "Yellow Earth",
     roadEdge: "Sandy Grass",
     shore: "Sandy Grass",
@@ -210,8 +212,8 @@ export const BIOMES: Record<string, Biome> = {
   },
   swamp: {
     ground: "Swamp",
+    floor: "Bog",
     patches: [
-      ["Bog", 6, 0.4, 0.8],
       ["Moss", 5, 0.26, 0.8],
       ["Wet Mud", 4, 0.2, 0.8],
     ],
@@ -253,9 +255,9 @@ export const BIOMES: Record<string, Biome> = {
   },
   volcanic: {
     ground: "Volcanic Ash",
+    floor: "Scorched Earth",
     patches: [
       ["Basalt Ground", 6, 0.4, 0.85],
-      ["Scorched Earth", 5, 0.26, 0.8],
       ["Cooled Lava", 4, 0.2, 0.85],
     ],
     trees: ["Trees/Dead Tree", "Variants/Dead Tree 2", "Variants/Dead Pine"],
@@ -280,10 +282,10 @@ export const BIOMES: Record<string, Biome> = {
   },
   fey: {
     ground: "Fey Grass",
+    floor: "Thick Moss",
     patches: [
       ["Blue-Green Grass", 6, 0.4, 0.8],
       ["Bluebell Meadow", 4, 0.24, 0.85],
-      ["Thick Moss", 5, 0.2, 0.8],
     ],
     trees: [
       "Variants/Fey Tree",
@@ -334,8 +336,11 @@ export const LAND_SPRITES = {
 
 const AMBIENT: Record<string, string> = { day: "#ffffff", dusk: "#eccab6", night: "#6f79a6" }
 /** Over snow a dusk as warm as elsewhere would turn everything pink. */
+/** On snow, which glares. */
+const SNOWY: Record<string, string> = { day: "#dfe5f0", dusk: "#ccc6d6" }
+
 export const ambientAt = (time: string, snow = false): string =>
-  snow && time === "dusk" ? "#ccc6d6" : (AMBIENT[time] ?? AMBIENT.day)
+  (snow ? SNOWY[time] : undefined) ?? AMBIENT[time] ?? AMBIENT.day
 
 export const LAND_SIZES: Record<string, { w: number; h: number }> = {
   small: { w: 30, h: 22 },
@@ -396,6 +401,27 @@ export function roads(c: Canvas, b: Biome, ways: readonly Way[], texture = b.roa
   c.paint(b.roadEdge, (x, y) => (1 - smooth(0, 1.1, past(x, y))) * 0.85)
   c.paint(texture, (x, y) => 1 - smooth(-0.45, 0.25, past(x, y)))
   for (const w of ways) c.takeLine(w.line, w.width - 0.3)
+}
+
+/** The ruts carts leave on a road, broken here and there and where `stream` goes by. */
+export function ruts(
+  c: Canvas,
+  line: readonly Vec2[],
+  tone: string,
+  stream: readonly Vec2[] | null,
+): void {
+  const worn = c.noise("ruts", 5)
+  let run: Vec2[] = []
+  const flush = () => {
+    if (run.length > 4) c.path(run, tone, 1.5, { start: "fade", ends: "fade", layer: -390 })
+    run = []
+  }
+  for (const p of line) {
+    const dry = !stream || distanceTo(p, stream) > 4.4
+    if (dry && worn(p.x, p.y) > 0.36) run.push(p)
+    else flush()
+  }
+  flush()
 }
 
 /** Both sides of a line `width` wide, as a closed outline. */
@@ -489,7 +515,8 @@ function glow(c: Canvas, b: Biome, line: readonly Vec2[]): void {
 }
 
 export function pond(c: Canvas, b: Biome, box: Rect, rng: Rng): Waters {
-  const outline = blobPoints(box, 0.2, (...keys) => rng.fork(keys.join("/")).next())
+  const blob = blobPoints(box, 0.2, (...keys) => rng.fork(keys.join("/")).next())
+  const outline = curve([...blob, blob[0]], 4).slice(0, -1)
   const field = distanceField(c.width, c.height, (x, y) => {
     if (x < box.x - 1 || y < box.y - 1 || x > box.x + box.w + 1 || y > box.y + box.h + 1)
       return false
@@ -598,47 +625,137 @@ export interface Growth {
   woods?: number
   /** From 0 (nothing tall) to 1, by spot. */
   where?: (x: number, y: number) => number
-  /** How far from the edges trees still go. */
-  edge?: number
 }
 
-/** Trees in groves, bushes around them, and grass, flowers and stones all over. */
+/**
+ * Trees in groves whose crowns run into each other, with leaves on the ground
+ * beneath and bushes around, then grass, flowers and stones in the open.
+ */
+/** With fewer trees than this, rock is what gives the land its shape. */
+const BARE = 0.2
+
+/** Ridges of broken rock: large in the middle, smaller toward the ends, on ground of their own. */
+function outcrops(c: Canvas, b: Biome, where: (x: number, y: number) => number, rng: Rng): void {
+  const ridges: Vec2[][] = []
+  const wanted = Math.round((c.width * c.height) / 150)
+  for (let i = 0; i < wanted * 6 && ridges.length < wanted; i++) {
+    const at = { x: rng.range(0, c.width), y: rng.range(0, c.height) }
+    if (where(at.x, at.y) < 0.8 || !c.isFree({ ...at, w: 4, h: 4, rot: 0 })) continue
+    if (ridges.some((r) => distanceTo(at, r) < 7)) continue
+    const long = rng.range(2.5, 6)
+    let turn = rng.range(0, 2 * Math.PI)
+    const line = [at]
+    for (let d = 0; d < long; d += 0.8) {
+      const p = line[line.length - 1]
+      turn += rng.range(-0.5, 0.5)
+      line.push({ x: p.x + Math.cos(turn) * 0.8, y: p.y + Math.sin(turn) * 0.8 })
+    }
+    ridges.push(line)
+  }
+  const rough = c.noise("outcrops", 1.6)
+  c.paint(b.floor, (x, y) => {
+    const d = Math.min(...ridges.map((r) => distanceTo({ x, y }, r)), 9)
+    const free = c.isFree({ x, y, w: 0.4, h: 0.4, rot: 0 }) ? 0.75 : 0
+    return free * (1 - smooth(0.9, 2.3, d + (rough(x, y) - 0.5) * 1.6))
+  })
+  for (const line of ridges) {
+    line.forEach((p, i) => {
+      const middle = 1 - Math.abs((2 * i) / (line.length - 1) - 1)
+      const look = {
+        rot: rng.range(0, 360),
+        scale: rng.range(0.9, 1.2) + middle * rng.range(0.4, 1),
+        layer: LAYERS.mid,
+      }
+      c.stand(rng.pick(b.rocks), p, look, -0.45)
+      for (let k = 0; k < 3; k++) {
+        const near = { x: p.x + rng.range(-1.8, 1.8), y: p.y + rng.range(-1.8, 1.8) }
+        c.stand(
+          rng.pick(b.rocks),
+          near,
+          { rot: rng.range(0, 360), scale: rng.range(0.35, 0.75), layer: LAYERS.mid },
+          -0.12,
+        )
+      }
+    })
+  }
+}
+
 export function grow(c: Canvas, b: Biome, o: Growth = {}): void {
   const rng = c.rng.fork("growth")
-  const groves = c.noise("groves", 8)
+  const groves = c.noise("groves", 9)
+  const ragged = c.noise("grove edges", 2.2)
+  const kinds = c.noise("grove kinds", 6)
   const where = o.where ?? (() => 1)
   const area = c.width * c.height
-  const woods = Math.min(1, b.woods * (o.woods ?? 1))
+  const woods = Math.min(0.9, b.woods * (o.woods ?? 1) * 0.92)
+  // Woods close in toward the edges of the map, and what matters is left in the open.
+  const rim = (x: number, y: number) =>
+    1 - smooth(0, Math.min(c.width, c.height) * 0.24, Math.min(x, y, c.width - x, c.height - y))
+  const glades = c.noise("glades", 5)
   const thick = (x: number, y: number) =>
-    smooth(1 - woods - 0.18, 1 - woods + 0.2, groves(x, y)) * where(x, y)
+    smooth(0.24, 0.36, glades(x, y)) *
+    smooth(
+      1 - woods - 0.08,
+      1 - woods + 0.12,
+      groves(x, y) * 0.86 + ragged(x, y) * 0.14 + rim(x, y) * 0.16 * woods,
+    ) *
+    where(x, y)
   const spot = (out: number) => ({
     x: rng.range(-out, c.width + out),
     y: rng.range(-out, c.height + out),
   })
-  for (let i = 0; i < area * 1.1; i++) {
-    const at = spot(0.8)
-    if (!rng.chance(thick(at.x, at.y) * 0.95 + 0.012 * where(at.x, at.y))) continue
-    const name = rng.chance(0.08) ? rng.pick(b.odd) : rng.pick(b.trees)
-    const look = { rot: rng.range(0, 360), scale: rng.range(0.8, 1.25), layer: LAYERS.high }
-    c.stand(name, at, look, -0.22)
+  // Roads, water and floors keep their edges.
+  const built = distanceField(
+    c.width,
+    c.height,
+    (x, y) => !c.isFree({ x, y, w: 0.2, h: 0.2, rot: 0 }),
+  )
+  c.paint(b.floor, (x, y) => {
+    const open = smooth(0.1, 1.4, built(x, y))
+    return open === 0 ? 0 : smooth(0.2, 0.75, thick(x, y)) * 0.85 * open
+  })
+  if (b.woods < BARE) outcrops(c, b, where, rng.fork("outcrops"))
+  // Trees of a kind grow together, but never all the same.
+  const kind = (list: string[], at: Vec2) =>
+    list[Math.min(list.length - 1, Math.floor(kinds(at.x, at.y) * list.length * 0.98))]
+  for (const [scale, tries, pad] of [
+    [1.3, 0.3, -0.42],
+    [1, 0.7, -0.3],
+    [0.7, 0.7, -0.16],
+  ]) {
+    for (let i = 0; i < area * tries; i++) {
+      const at = spot(1.4)
+      if (!rng.chance(thick(at.x, at.y) ** 1.5 + 0.008 * where(at.x, at.y))) continue
+      const tree = rng.chance(0.06)
+        ? rng.pick(b.odd)
+        : rng.chance(0.55)
+          ? kind(b.trees, at)
+          : rng.pick(b.trees)
+      const look = {
+        rot: rng.range(0, 360),
+        scale: scale * rng.range(0.86, 1.14),
+        layer: LAYERS.high,
+      }
+      c.stand(tree, at, look, pad)
+    }
   }
-  for (let i = 0; i < area * 0.32; i++) {
+  for (let i = 0; i < area * 0.75; i++) {
     const at = spot(0)
-    const near = 0.12 + 0.7 * thick(at.x, at.y)
-    if (!rng.chance(near * (0.35 + 0.65 * where(at.x, at.y)))) continue
-    c.stand(
-      rng.pick(b.bushes),
-      at,
-      { rot: rng.range(0, 360), scale: rng.range(0.7, 1.15), layer: 300 },
-      0.02,
-    )
+    const t = thick(at.x, at.y)
+    // Most of them where a grove ends.
+    const near = t > 0.04 && t < 0.8 ? 0.62 : 0.05
+    if (!rng.chance(near * (0.3 + 0.7 * where(at.x, at.y)))) continue
+    const look = { rot: rng.range(0, 360), scale: rng.range(0.6, 1.1), layer: 300 }
+    c.stand(rng.pick(b.bushes), at, look, -0.04)
   }
-  for (let i = 0; i < area * 0.05; i++) {
-    c.stand(rng.pick(b.rocks), spot(0), {
-      rot: rng.range(0, 360),
-      scale: rng.range(0.65, 1.2),
-      layer: LAYERS.mid,
-    })
+  // Stones lie in heaps: a large one, and what broke off it.
+  for (let i = 0; i < area * 0.018; i++) {
+    const at = spot(0)
+    for (let k = rng.int(1, 5); k > 0; k--) {
+      const p = { x: at.x + rng.range(-1.5, 1.5), y: at.y + rng.range(-1.5, 1.5) }
+      const scale = k === 1 ? rng.range(0.4, 0.7) : rng.range(0.6, 1.25)
+      c.stand(rng.pick(b.rocks), p, { rot: rng.range(0, 360), scale, layer: LAYERS.mid }, -0.04)
+    }
   }
   for (let i = 0; i < area * 0.05; i++) {
     c.stand(
@@ -649,12 +766,12 @@ export function grow(c: Canvas, b: Biome, o: Growth = {}): void {
     )
   }
   // Grass comes in clumps, never one tuft every so often.
-  for (let i = 0; i < area * 0.055; i++) {
+  for (let i = 0; i < area * 0.07; i++) {
     const at = spot(0)
     const name = rng.pick(b.tufts)
-    for (let k = rng.int(2, 5); k > 0; k--) {
-      const p = { x: at.x + rng.range(-1.1, 1.1), y: at.y + rng.range(-1.1, 1.1) }
-      c.stand(name, p, { rot: rng.range(0, 360), scale: rng.range(0.6, 0.95), shadow: false }, 0.02)
+    for (let k = rng.int(3, 8); k > 0; k--) {
+      const p = { x: at.x + rng.range(-1.4, 1.4), y: at.y + rng.range(-1.4, 1.4) }
+      c.stand(name, p, { rot: rng.range(0, 360), scale: rng.range(0.5, 0.95), shadow: false }, 0)
     }
   }
 }

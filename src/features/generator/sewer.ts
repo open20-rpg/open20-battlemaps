@@ -1,5 +1,5 @@
 import { type Vec2 } from "../map/model/types"
-import { rectPoints, type Rect, type SideName } from "../rooms/shapes"
+import { rectOf, rectPoints, type Rect, type SideName } from "../rooms/shapes"
 import { Canvas, LAYERS, type GeneratorKit } from "./canvas"
 import { bareRoom, digRock, LEVEL, type MapDraft } from "./dungeon"
 import { type RoomChoice } from "./dungeonThemes"
@@ -72,11 +72,11 @@ export const SEWER_THEMES: Record<string, SewerTheme> = {
     wall: "Mossy Stone Wall",
     walk: "Grey Flagstones",
     roomFloor: "Rough Stone",
-    water: { deep: "#4d7a12", shallow: "#b4d63a" },
+    water: { deep: "#40611f", shallow: "#8aa648" },
     rock: { far: "Shadow Ground", mid: "Dark Soil", near: "Peat" },
     rubble: RUBBLE,
     channel: 2,
-    light: "#b8f05a",
+    light: "#cfe08a",
     lamp: "Cave and Ruins/Wall Torch",
     litter: [
       ...LITTER,
@@ -84,7 +84,7 @@ export const SEWER_THEMES: Record<string, SewerTheme> = {
       "Dungeon/Slime Puddle",
       "Cave and Ruins/Glowing Moss",
     ],
-    drift: ["Dungeon/Broken Barrel", "Magic and Alchemy/Bones"],
+    drift: ["Dungeon/Broken Barrel", "Cave and Ruins/Wood Debris"],
     rooms: ROOMS,
   },
   flooded: {
@@ -140,29 +140,43 @@ export function makeSewer(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft {
   cols.forEach((x, i) => {
     const up = nAcross === 1 ? i % 2 === 0 : dice.chance(0.4)
     const down = nAcross === 1 ? !up || dice.chance(0.4) : dice.chance(0.4)
-    const top = up ? 0 : rows[0]
-    const end = down ? h : rows[rows.length - 1] + wide
-    tunnels.push({ rect: { x, y: top, w: wide, h: end - top }, across: false, open: [up, down] })
+    // Each stretch a bit to one side of the last, so it doesn't end up a grid.
+    const stops = [...(up ? [0] : []), ...rows, ...(down ? [h - wide] : [])]
+    let last = 0
+    stops.slice(1).forEach((y, k) => {
+      const top = stops[k]
+      const jog = k === 0 ? 0 : dice.pick([-1, 1]) * dice.int(wide + 1, wide + 4)
+      last = Math.abs(last + jog) > 9 ? last - jog : last + jog
+      const at = Math.min(Math.max(x + last, i === 0 ? cols[0] : 3), w - wide - 3)
+      tunnels.push({
+        rect: { x: at, y: top, w: wide, h: y + wide - top },
+        across: false,
+        open: [up && k === 0, down && k === stops.length - 2],
+      })
+    })
   })
+  const basins = cisterns(tunnels, wide, w, h, dice)
   const plan: Plan = {
     width: w,
     height: h,
     rooms: [],
     doors: [],
-    halls: [{ rects: tunnels.map((x) => x.rect) }],
+    halls: [{ rects: [...tunnels.map((x) => x.rect), ...basins] }],
   }
   const wants =
     { none: 0, some: Math.round((w * h) / 330), many: Math.round((w * h) / 170) }[picks.rooms] ?? 0
-  const chosen = placeRooms(plan, tunnels, t, kit, wants, dice)
+  const chosen = placeRooms(plan, tunnels, basins, t, kit, wants, dice)
   // Past the edges the tunnels go on: no wall there.
   const c = new Canvas(w, h, rng, kit, LEVEL)
   digRock(c, plan, t)
   const walls = hallWalls(plan).flatMap((line) => cutAtEdges(line, w, h))
   for (const { rect } of tunnels) c.floor(rectPoints(rect), t.walk)
+  for (const r of basins) c.floor(rectPoints(r), t.walk)
   for (const line of walls) c.wall(line, t.wall, false)
 
   const beds = tunnels.map(({ rect, across, open }) => bed(rect, across, open, t.channel))
   for (const r of beds) c.water(rectPoints(r), { ...t.water, blend: t.channel * 0.35 })
+  for (const r of basins) c.water(pool(r), { ...t.water, blend: t.channel * 0.5 })
 
   const furnish = rng.fork("rooms")
   plan.rooms.forEach((room, i) => {
@@ -181,9 +195,47 @@ export function makeSewer(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft {
       floor: t.roomFloor,
     })
   })
-  dress(c, t, plan, tunnels, beds, picks.furniture !== "empty")
+  dress(c, t, plan, tunnels, basins, beds, picks.furniture !== "empty")
   const ambient = { bright: "#ffffff", dark: "#5a5a6a" }[picks.light] ?? "#96949c"
   return { canvas: c, ambient }
+}
+
+/** A wider chamber with a pool where some of the channels meet. */
+function cisterns(
+  tunnels: { rect: Rect; across: boolean }[],
+  wide: number,
+  w: number,
+  h: number,
+  rng: Rng,
+): Rect[] {
+  const out: Rect[] = []
+  const meets = tunnels
+    .filter((a) => a.across)
+    .flatMap(({ rect: a }) =>
+      tunnels
+        .filter(({ rect: b, across }) => !across && b.y < a.y + a.h && b.y + b.h > a.y)
+        .map(({ rect: b }) => ({ x: b.x + wide / 2, y: a.y + wide / 2 })),
+    )
+  const size = wide + 6
+  for (const p of rng.shuffle(meets)) {
+    const r = { x: p.x - size / 2, y: p.y - size / 2, w: size, h: size }
+    if (r.x < 2 || r.y < 2 || r.x + size > w - 2 || r.y + size > h - 2) continue
+    if (out.some((o) => Math.abs(o.x - r.x) < size + 6 && Math.abs(o.y - r.y) < size + 6)) continue
+    out.push(r)
+    if (out.length >= Math.max(1, Math.round((w * h) / 1900))) break
+  }
+  return out
+}
+
+/** The water in a cistern: an octagon with a walkway around it. */
+function pool(r: Rect): Vec2[] {
+  const reach = r.w / 2 - 1.5
+  const at = { x: r.x + r.w / 2, y: r.y + r.h / 2 }
+  return Array.from({ length: 8 }, (_, i) => {
+    const a = ((i + 0.5) * Math.PI) / 4
+    const long = reach / Math.cos(Math.PI / 8)
+    return { x: at.x + Math.cos(a) * long, y: at.y + Math.sin(a) * long }
+  })
 }
 
 /** The middle of a tunnel: from edge to edge, short of the wall where it ends. */
@@ -215,6 +267,7 @@ function cutAtEdges(line: Vec2[], w: number, h: number): Vec2[][] {
 function placeRooms(
   plan: Plan,
   tunnels: { rect: Rect; across: boolean }[],
+  basins: Rect[],
   t: SewerTheme,
   kit: GeneratorKit,
   wants: number,
@@ -226,6 +279,7 @@ function placeRooms(
   const clash = (r: Rect, pad: number) =>
     [
       ...tunnels.map((x) => ({ r: x.rect, pad: 0 })),
+      ...basins.map((r) => ({ r, pad: 0 })),
       ...plan.rooms.map((x) => ({ r: x as Rect, pad })),
     ].some(
       (o) =>
@@ -294,16 +348,20 @@ function dress(
   t: SewerTheme,
   plan: Plan,
   tunnels: { rect: Rect; across: boolean; open: [boolean, boolean] }[],
-  beds: Rect[],
+  basins: Rect[],
+  channels: Rect[],
   litter: boolean,
 ): void {
+  const beds = [...channels, ...basins.map((r) => rectOf(pool(r)))]
   // A sheet of its own: on the map's the tunnels are taken, by the rock.
   const s = new Canvas(c.width, c.height, c.rng.fork("dress"), c.kit, c.level)
   const { rng } = s
   const inBed = (x: number, y: number, pad = 0) =>
     beds.some((r) => x > r.x - pad && y > r.y - pad && x < r.x + r.w + pad && y < r.y + r.h + pad)
   const inTunnel = (x: number, y: number) =>
-    tunnels.some(({ rect: r }) => x > r.x && y > r.y && x < r.x + r.w && y < r.y + r.h)
+    [...tunnels.map((n) => n.rect), ...basins].some(
+      (r) => x > r.x && y > r.y && x < r.x + r.w && y < r.y + r.h,
+    )
   // Planks over the water: by every door, and every so often.
   const spans: Rect[] = []
   const plank = rng.pick(["Oak Planks", "Limestone Slabs", "Grey Weathered Planks"])

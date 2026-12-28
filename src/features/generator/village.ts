@@ -3,7 +3,7 @@ import { type PropValues } from "../rooms/recipe"
 import { Canvas, distanceTo, LAYERS, smooth, type GeneratorKit } from "./canvas"
 import { LEVEL, type MapDraft } from "./dungeon"
 import { type Resolved } from "./options"
-import { ambientAt, crossing, grow, layGround, river, roads, type Way } from "./outdoors"
+import { ambientAt, crossing, grow, layGround, river, roads, ruts, type Way } from "./outdoors"
 import { type Rng } from "./rng"
 import { seasonBiome } from "./tavern"
 import { crossRiver } from "./wilderness"
@@ -112,7 +112,7 @@ export function makeVillage(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft 
       2,
       dice,
     )
-    river(c, b, stream, 4, [main])
+    river(c, b, stream, STREAM, [main])
   }
   // The square is a bulge of road where they all meet.
   const plaza = { w: 12, h: 9 }
@@ -186,6 +186,8 @@ export function makeVillage(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft 
       )
   }
   roads(c, b, [...ways, square, ...paths])
+  const track = picks.season === "desert" ? "Sandy Cart Track" : "Cart Track"
+  if (!b.cold) for (const v of ways) ruts(c, v.line, track, stream)
   if (stream) crossRiver(c, main, stream, 6.6, 3.4)
 
   // Fields where there's room left.
@@ -210,7 +212,7 @@ export function makeVillage(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft 
   }
   const dark = picks.time !== "day"
   center(c, hub, dice)
-  street(c, ways, lots, dice, dark)
+  street(c, ways, stream, lots, dice, dark)
   grow(c, b, {
     woods: picks.season === "desert" ? 1 : 1.25,
     where: (x, y) =>
@@ -223,6 +225,9 @@ export function makeVillage(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft 
   })
   return { canvas: c, ambient: ambientAt(picks.time, picks.season === "winter") }
 }
+
+/** How wide the river through a village is. */
+const STREAM = 4
 
 function center(c: Canvas, hub: Vec2, rng: Rng): void {
   c.object("Essentials/Well", hub, { scale: 1.2 })
@@ -243,6 +248,7 @@ export const MARKET_STALLS = [
 function street(
   c: Canvas,
   ways: Way[],
+  stream: Vec2[] | null,
   lots: { at: Vec2; w: number; h: number; rot: number }[],
   rng: Rng,
   dark: boolean,
@@ -258,6 +264,7 @@ function street(
       const at = { x: p.x - ((q.y - p.y) / len) * off, y: p.y + ((q.x - p.x) / len) * off }
       if (at.x < 0.5 || at.y < 0.5 || at.x > c.width - 0.5 || at.y > c.height - 0.5) return
       if (ways.some((v) => distanceTo(at, v.line) < v.width / 2 + 0.5)) return
+      if (stream && distanceTo(at, stream) < STREAM / 2 + 1.2) return
       c.object("Town/Street Lamp", at)
       c.take({ ...at, w: 0.8, h: 0.8, rot: 0 })
       if (dark) c.light(at, { range: 6.5, intensity: 0.65, color: "#ffc37a" })

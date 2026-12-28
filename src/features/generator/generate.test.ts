@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import { recipeWith, boxOf } from "../rooms/testRecipe"
 import { type GeneratorKit } from "./canvas"
 import { generateMap, needsOf } from "./generate"
+import { inOutline } from "./outdoors"
 import { MAP_KINDS, type MapKind } from "./options"
 
 /** A pack where every recipe is the same small room and every sprite a tile. */
@@ -36,7 +37,7 @@ describe("generateMap", () => {
 
   it.each(MAP_KINDS)("%s: takes the size it's asked for", (kind) => {
     const custom = { width: 34, height: 28 }
-    const map = generateMap({ kind, seed: 3, picks: {}, custom }, kit)
+    const map = generateMap({ kind, seed: 3, picks: { size: "huge" }, custom }, kit)
     // But for a castle: there's a least one takes.
     if (kind === "castle") expect(map.width * map.height).toBeGreaterThan(34 * 28)
     else expect([map.width, map.height]).toEqual([34, 28])
@@ -44,6 +45,37 @@ describe("generateMap", () => {
 
   it.each(MAP_KINDS)("%s: does without what the pack lacks", (kind) => {
     expect(() => generateMap(small(kind, 2), bare)).not.toThrow()
+  })
+
+  it.each([
+    ["none", 0],
+    ["one", 1],
+    ["three", 3],
+    ["six", 6],
+  ])("a cave with %s ways in has as many tunnels off the map", (entrances, count) => {
+    const map = generateMap({ kind: "cavern", seed: 9, picks: { entrances } }, kit)
+    const off = (p: { x: number; y: number }) =>
+      p.x < 0 || p.y < 0 || p.x > map.width || p.y > map.height
+    const strokes = map.entities.find((e) => e.toolId === "cave")?.strokes ?? []
+    const out = strokes.filter((s) => s.points.length > 1 && s.points.some(off))
+    expect(out).toHaveLength(count)
+  })
+
+  it.each([
+    ["wilderness", { water: "river", biome: "forest" }],
+    ["wilderness", { water: "pond", biome: "forest" }],
+    ["village", { water: "river" }],
+    ["farm", { water: "pond" }],
+  ] as const)("%s: nothing ends up under the water (%o)", (kind, picks) => {
+    const { entities } = generateMap({ kind, seed: 2, picks: { ...picks, size: "small" } }, kit)
+    const waters = entities.filter((e) => e.toolId === "water").map((e) => e.points ?? [])
+    expect(waters.length).toBeGreaterThan(0)
+    const sunk = entities.filter(
+      (e) =>
+        (e.toolId === "room" || (e.toolId === "object" && e.layer < 0)) &&
+        waters.some((w) => inOutline(w, e.position.x, e.position.y)),
+    )
+    expect(sunk).toEqual([])
   })
 
   it("a dungeon in an outline brings no ground of its own", () => {

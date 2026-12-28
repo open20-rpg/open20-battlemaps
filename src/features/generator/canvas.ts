@@ -9,7 +9,7 @@ import {
   type MapOpening,
   type RoomKit,
 } from "../rooms/room"
-import { boxesOverlap, rectOf, turn, type Box } from "../rooms/shapes"
+import { boxesOverlap, rectOf, rectPoints, turn, type Box } from "../rooms/shapes"
 import { type SpriteBox } from "../rooms/sprites"
 import { noise2d, type Rng } from "./rng"
 
@@ -69,6 +69,8 @@ export interface RoomOptions {
   openings: { at: Vec2; width: number; item?: string; clear: number }[]
   wall?: string | false
   floor?: string | false
+  /** Dims its lights (0 to 1): many close together burn the floor out. */
+  dim?: number
 }
 
 type Shade = (x: number, y: number) => number
@@ -279,7 +281,7 @@ export class Canvas {
     })
   }
 
-  /** A flat patch over the floor: of a texture, or of plain color (with its opacity). */
+  /** A flat patch over the floor: of a texture, or of plain color. */
   pattern(
     points: Vec2[],
     name: string | null,
@@ -409,13 +411,49 @@ export class Canvas {
     return placed
   }
 
+  /**
+   * What makes a roof stand out from the ground: the shadow the building casts
+   * down and to the right, and a chimney where there's a hearth under it. They
+   * belong to the building, so they move with it.
+   */
+  private raiseRoof(room: MapEntity, outline: Vec2[], hearth: Vec2 | null): void {
+    const roofs = room.children?.filter((e) => e.toolId === "roof")
+    if (!room.children || !roofs?.length) return
+    const extras = (draw: () => void) => {
+      const from = this.entities.length
+      draw()
+      return this.entities.splice(from)
+    }
+    const cast = (points: Vec2[], by: number, width: number, layer: number) => {
+      const line = points.map((p) => ({ x: p.x + by, y: p.y + by * 1.2 }))
+      this.path([...line, line[0]], "Soft Shadow", width, { layer, smooth: 0 })
+    }
+    const added = extras(() => {
+      cast(outline, 0.2, 1.9, LAYERS.ground + 10)
+      if (!hearth) return
+      const square = (r: number) =>
+        rectPoints({ x: hearth.x - r, y: hearth.y - r, w: 2 * r, h: 2 * r })
+      cast(square(0.3), 0.24, 0.7, LAYERS.roof + 10)
+      this.pattern(square(0.42), "Grey Brick Floor", { layer: LAYERS.roof + 20, outline: true })
+      this.pattern(square(0.22), null, { color: "#1d1a19", layer: LAYERS.roof + 30, outline: true })
+    })
+    room.children = [...room.children, ...added]
+  }
+
   /** A room that's part of a building: with its outline, and the doors it's given. */
   room(id: string, outline: Vec2[], o: RoomOptions): boolean {
     const kit = this.kit.recipe(id)
     if (!kit) return false
     const openings: MapOpening[] = o.openings.map((p) => ({ ...p, at: this.toMap(p.at) }))
     const points = outline.map(this.toMap)
-    this.push(createFittedRoom(kit, points, { ...o, openings }))
+    const room = this.push(createFittedRoom(kit, points, { ...o, openings }))
+    const { dim } = o
+    if (dim !== undefined)
+      room.children = room.children?.map((e) =>
+        e.toolId === "light"
+          ? { ...e, params: { ...e.params, intensity: Number(e.params.intensity) * dim } }
+          : e,
+      )
     return true
   }
 
@@ -427,15 +465,40 @@ export class Canvas {
     o: { seed: number; props?: PropValues; rotation?: number; floor?: string | false },
   ): MapEntity | null {
     const kit = this.kit.recipe(id)
-    return kit ? this.push(createRoom(kit, { center: this.toMap(at), size, ...o })) : null
+    if (!kit) return null
+    const room = this.push(createRoom(kit, { center: this.toMap(at), size, ...o }))
+    if (o.props?.roof === true) {
+      const rot = o.rotation ?? 0
+      const spot = (x: number, y: number) => {
+        const d = turn({ x: x * size.w, y: y * size.h }, rot)
+        return { x: at.x + d.x, y: at.y + d.y }
+      }
+      const side = o.seed % 2 === 0 ? 1 : -1
+      this.raiseRoof(
+        room,
+        [spot(-0.5, -0.5), spot(0.5, -0.5), spot(0.5, 0.5), spot(-0.5, 0.5)],
+        COLD.test(id) ? null : spot(side * (0.22 + (o.seed % 7) * 0.018), -0.2),
+      )
+    }
+    return room
   }
 
   /** What a recipe places, over ground that's already there. */
-  furniture(id: string, outline: Vec2[], o: { seed: number; props?: PropValues }): boolean {
+  furniture(
+    id: string,
+    outline: Vec2[],
+    o: { seed: number; props?: PropValues; rotation?: number },
+  ): boolean {
     const kit = this.kit.recipe(id)
     if (!kit) return false
-    this.push(createRoomIn(kit, outline.map(this.toMap), o))
+    const room = this.push(createRoomIn(kit, outline.map(this.toMap), o))
+    if (o.props?.roof === true) this.raiseRoof(room, outline, null)
     return true
+  }
+
+  /** Whether a recipe has a setting of that name. */
+  hasProp(id: string, prop: string): boolean {
+    return !!this.kit.recipe(id)?.loaded.recipe.props?.some((p) => p.id === prop)
   }
 
   recipeSize(id: string): { w: number; h: number } | null {
@@ -525,6 +588,9 @@ export class Canvas {
     return terrain ? [terrain, ...this.entities] : this.entities
   }
 }
+
+/** Buildings nobody lights a fire in. */
+const COLD = /barn|stable|warehouse|granary|shed|chapel|temple|coop|stall|market|theater|mill/
 
 /** Tiles per bucket of what's taken. */
 const BUCKET = 4

@@ -1,4 +1,4 @@
-import { type Vec2 } from "../map/model/types"
+import { type MapEntity, type Vec2 } from "../map/model/types"
 import { type PropValues } from "../rooms/recipe"
 import { Canvas, smooth, type GeneratorKit } from "./canvas"
 import { LEVEL, type MapDraft } from "./dungeon"
@@ -15,6 +15,7 @@ import {
   pond,
   river,
   roads,
+  ruts,
   type Waters,
 } from "./outdoors"
 import { type Rng } from "./rng"
@@ -31,14 +32,35 @@ interface Place {
   props?: (biome: string) => PropValues
   /** Its floor is a lawn, which only some places have. */
   lawn?: boolean
+  /** The lands it suits; any, if not said. */
+  suits?: (biome: string) => boolean
 }
+
+/** Where nothing green grows, and what a place would bring of it. */
+const BARREN = ["desert", "volcanic"]
+const GREENERY = /bush|flower|clover|grass|fern|moss|shrub/i
+const green = (biome: string) => !BARREN.includes(biome)
+const wooded = (biome: string) => green(biome) && biome !== "snow"
 
 const ruinsFor = (biome: string) =>
   biome === "desert" || biome === "volcanic" ? "desert" : biome === "snow" ? "snow" : "forest"
 
 /** What may be found out there: recipes with no walls around them. */
 export const PLACES: Record<string, Place[]> = {
-  clearing: [{ id: "clearing", props: (b) => ({ variant: season(b), density: 25 }) }],
+  clearing: [
+    { id: "clearing", props: (b) => ({ variant: season(b), density: 25 }), suits: green },
+    {
+      id: "giant-tree",
+      props: (b) => ({ variant: b === "autumn" ? "autumn" : "green", forest: 0 }),
+      suits: wooded,
+    },
+    {
+      id: "quarry",
+      props: (b) => ({ variant: b === "desert" ? "sandstone" : "granite" }),
+      suits: (b) => !green(b),
+    },
+    { id: "giant-nest", props: () => ({ variant: "dragon" }), suits: (b) => !green(b) },
+  ],
   camp: [
     { id: "camp", props: () => ({ trees: false }) },
     { id: "war-camp", props: () => ({ palisade: true }) },
@@ -76,15 +98,31 @@ export const PLACES: Record<string, Place[]> = {
 function placeSize(c: Canvas, place: Place | undefined, rng: Rng) {
   const size = place && c.recipeSize(place.id)
   if (!size) return null
-  const k = Math.min(rng.range(0.95, 1.15), (c.width * 0.42) / size.w, (c.height * 0.5) / size.h)
+  const k = Math.min(rng.range(1.1, 1.4), (c.width * 0.42) / size.w, (c.height * 0.5) / size.h)
   return { w: Math.round(size.w * k), h: Math.round(size.h * k) }
 }
 
-/** Where nothing green grows, and what a place would bring of it. */
-const BARREN = ["desert", "volcanic"]
-const GREENERY = /bush|flower|clover|grass|fern|moss|shrub/i
+/** Places where people have worn the grass off. */
+const TRODDEN = new Set(["battlefield", "camp", "war-camp"])
 
 /** Puts a place down, and says how far (0 to 1) from it things may grow. */
+/** Bare ground that fades into what's around, instead of the patch with an edge a place comes with. */
+export function tread(
+  c: Canvas,
+  put: MapEntity,
+  at: Vec2,
+  box: { w: number; h: number },
+  texture: string,
+): void {
+  put.children = put.children?.filter((e) => e.toolId !== "pattern")
+  const rough = c.noise("trodden", 1.8)
+  const wide = c.noise("trodden shape", 5)
+  c.paint(texture, (x, y) => {
+    const r = Math.hypot((x - at.x) / (box.w / 2), (y - at.y) / (box.h / 2))
+    return 1 - smooth(0.72, 1.08, r + (rough(x, y) - 0.5) * 0.3 + (wide(x, y) - 0.5) * 0.35)
+  })
+}
+
 export function putPlace(
   c: Canvas,
   place: Place | undefined,
@@ -101,6 +139,10 @@ export function putPlace(
   })
   if (put && BARREN.includes(biome))
     put.children = put.children?.filter((e) => !GREENERY.test(String(e.params.asset)))
+  if (put && TRODDEN.has(place.id)) {
+    const land = BIOMES[biome] ?? BIOMES.forest
+    tread(c, put, at, box, land.hot ? land.floor : land.road)
+  }
   c.takeRect(at.x - box.w / 2, at.y - box.h / 2, box.w, box.h)
   return (x, y) => {
     const d = Math.hypot(
@@ -118,8 +160,10 @@ export function makeWilderness(o: Resolved, kit: GeneratorKit, rng: Rng): MapDra
   const c = new Canvas(w, h, rng, kit, LEVEL)
   layGround(c, b)
   const dice = rng.fork("layout")
-  const places = PLACES[picks.place]
-  const place = places && dice.pick(places)
+  const places = PLACES[picks.place]?.filter(
+    (p) => c.recipeSize(p.id) && (p.suits?.(picks.biome) ?? true),
+  )
+  const place = places?.length ? dice.pick(places) : undefined
   const box = placeSize(c, place, dice)
   const wet = picks.water !== "none"
   const lean = dice.chance(0.5) ? 1 : -1
@@ -234,6 +278,10 @@ export function crossRiver(
   return best.p
 }
 
+const RUTS: Record<string, string> = {
+  desert: "Sandy Cart Track",
+}
+
 const TRAVELERS = [
   "Town/Covered Wagon",
   "SRD Mounts and Vehicles/Carriage",
@@ -323,6 +371,9 @@ export function makeRoad(o: Resolved, kit: GeneratorKit, rng: Rng): MapDraft {
     ways.push({ line: door, width: 2.4 })
   }
   roads(c, b, ways)
+  // Snow covers them up.
+  for (const v of b.cold ? [] : ways)
+    if (v.line.length > 2) ruts(c, v.line, RUTS[picks.biome] ?? "Cart Track", stream)
   if (stream) crossRiver(c, way, stream, 7.2, width + 0.3)
 
   let clear: (x: number, y: number) => number = () => 1
