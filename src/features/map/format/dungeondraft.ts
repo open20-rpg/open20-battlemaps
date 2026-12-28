@@ -349,6 +349,8 @@ function patterns(im: Importer, level: string, raw: Json): MapEntity[] {
             // The texture turns with its shape: the node's rotation plus the texture's own.
             rotation: wrapDeg(deg(num(pt.rotation, 0) + num(pt.shape_rotation, 0))),
             outline: bool(pt.outline, false),
+            // Dungeondraft's patterns cast no shadow (ours do unless told not to).
+            shadow: false,
           },
         }),
       ]
@@ -403,6 +405,8 @@ function paths(im: Importer, level: string, raw: Json): MapEntity[] {
             [PATH_WIDTH_TILES]: num(pa.width, PX) / PX,
             smoothness: num(pa.smoothness, 0),
             blockLight: bool(pa.block_light, false),
+            // Its paths, like its patterns, cast no shadow.
+            shadow: false,
             transitionIn: transition(pa.fade_in, pa.grow),
             transitionOut: transition(pa.fade_out, pa.shrink),
           },

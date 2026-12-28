@@ -9,6 +9,7 @@ import {
   type LineTriangle,
 } from "./lineGeometry"
 import { type MapEntity, type Vec2 } from "../model/types"
+import { drawLayer, SHADOW_LAYER } from "../model/drawOrder"
 import { type TextureRequest, TEXTURE_PX_PER_TILE } from "./assets"
 import { quickboxRoof, roofFaceShade, roofGeometry, slopeUv, type RoofType } from "./roofGeometry"
 import { wearOverlay, wornMesh } from "./buildingWear"
@@ -78,8 +79,12 @@ export interface RenderEnv {
 export const SHADOW_KINDS = ["objects", "walls", "portals", "paths", "patterns", "roofs"] as const
 export type ShadowKind = (typeof SHADOW_KINDS)[number]
 
-/** Whether an entity casts its shadow (on unless its Shadow switch is off). */
-const castsShadow = (e: MapEntity) => e.params.shadow !== false
+/**
+ * Whether an entity casts its shadow (on unless its Shadow switch is off).
+ * What lies under the shadows casts none: it would fall on the thing itself.
+ */
+export const castsShadow = (e: MapEntity) =>
+  e.params.shadow !== false && drawLayer(e) > SHADOW_LAYER
 
 /** A black silhouette of a polygon (content space), for shadows. */
 function polygonSilhouette(points: Vec2[]): Graphics {

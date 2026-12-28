@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { roofShade, shadeColor } from "./entities"
+import { castsShadow, roofShade, shadeColor } from "./entities"
 import { EXPORT_BAND_BYTES, exportBands, exportPxPerTile } from "./exportMap"
 import {
   chaikinLoop,
@@ -76,6 +76,22 @@ describe("export", () => {
 })
 
 describe("renderers", () => {
+  it("casts no shadow from under the shadow layer, where it would fall on itself", () => {
+    const pattern = (layer: number, params = {}): MapEntity => ({
+      id: "p",
+      toolId: "pattern",
+      level: "0",
+      layer,
+      position: { x: 0, y: 0 },
+      rotation: 0,
+      params,
+    })
+    expect(castsShadow(pattern(-400))).toBe(false)
+    expect(castsShadow(pattern(-200))).toBe(false)
+    expect(castsShadow(pattern(100))).toBe(true)
+    expect(castsShadow(pattern(100, { shadow: false }))).toBe(false)
+  })
+
   it("shades roof faces by their angle to the sun", () => {
     expect(roofShade(45, 45, 0.4)).toBeCloseTo(1)
     expect(roofShade(225, 45, 0.4)).toBeCloseTo(0.6)

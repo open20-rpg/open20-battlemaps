@@ -12,5 +12,11 @@ export function drawLayer(entity: Pick<MapEntity, "toolId" | "layer">): number {
 
 const PORTAL_DRAW_LAYER = 650
 
+/**
+ * Where the shared shadow layer sits: above floors/caves/terrain (−200 and
+ * below), under everything that casts a shadow.
+ */
+export const SHADOW_LAYER = -150
+
 /** Draw order: layer bucket first, then document order within it. */
 export const zFor = (layer: number, index: number) => (layer + 1000) * 100000 + index
