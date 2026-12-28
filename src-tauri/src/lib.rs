@@ -40,6 +40,8 @@ pub fn run() {
             pack::release_library_search,
             pack::library_tags,
             pack::resolve_assets,
+            pack::list_recipes,
+            pack::measure_assets,
             pack::asset_thumbnails,
             pack::create_user_pack,
             pack::update_user_pack,

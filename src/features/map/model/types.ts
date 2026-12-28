@@ -88,6 +88,18 @@ export interface MapEntity {
   locked?: boolean
   /** Text content (Text tool). */
   text?: string
+  /**
+   * A furnished room (Rooms tool): its size in its own frame, before
+   * `rotation`; `position` is its center. It selects, moves and transforms as
+   * one thing, and what's drawn is its `children`: plain entities in map
+   * coordinates, laid out from its recipe again whenever its size or
+   * properties change. They're saved with it, so a map looks the same without
+   * the recipe's pack. Its `points`, when it has them, are its outline —
+   * `size` is then their box — and take any shape. The children's ids are only unique inside the room, and they
+   * carry no level: it's the room's (see model/rooms.ts).
+   */
+  size?: { w: number; h: number }
+  children?: MapEntity[]
   params: Record<string, unknown>
 }
 

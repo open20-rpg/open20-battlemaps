@@ -53,7 +53,9 @@ describe("missing assets", () => {
   })
 
   it("collects the ids of single assets, selections and terrain slots", () => {
-    expect(assetRefsOf(ENTITIES[3])).toEqual([{ paramKey: "wall", id: DD_WALL }])
+    expect(assetRefsOf(ENTITIES[3])).toEqual([
+      { paramKey: "wall", id: DD_WALL, entity: ENTITIES[3] },
+    ])
     expect(collectAssetIds(ENTITIES).sort()).toEqual([DD_TABLE, DD_WALL, OK_TREE].sort())
   })
 

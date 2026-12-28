@@ -47,6 +47,11 @@ export function subtractPolygon(
   }))
 }
 
+/** What `a` and `b` share, as separate outlines (holes are dropped: neither has any). */
+export function intersectPolygon(a: readonly Vec2[], b: readonly Vec2[]): Vec2[][] {
+  return polygonClipping.intersection([toRing(a)], [toRing(b)]).map(([outer]) => fromRing(outer))
+}
+
 /** Whether segments ab and cd cross at a point inside both (touching ends don't count). */
 function properlyCross(a: Vec2, b: Vec2, c: Vec2, d: Vec2): boolean {
   const o = (p: Vec2, q: Vec2, r: Vec2) => (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x)

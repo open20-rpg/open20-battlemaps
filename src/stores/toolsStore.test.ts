@@ -21,6 +21,7 @@ describe("toolsStore", () => {
       // Lights and floors start filtered out.
       filter: [
         "objects",
+        "rooms",
         "walls",
         "portals",
         "paths",

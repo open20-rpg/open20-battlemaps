@@ -8,6 +8,7 @@ import {
   createTerrainBehavior,
   createWaterBehavior,
 } from "./paint"
+import { createRoomBehavior } from "./rooms"
 import { createSelectBehavior } from "./select"
 import {
   createPrefabsBehavior,
@@ -42,6 +43,7 @@ export type { PointerInfo, ToolBehavior, ToolCtx } from "./types"
  * the Levels control).
  */
 export const TOOL_BEHAVIORS: Record<string, ToolBehavior> = {
+  room: createRoomBehavior(),
   build: createBuildBehavior(),
   wall: createWallBehavior(),
   portal: portalBehavior,

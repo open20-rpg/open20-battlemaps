@@ -19,6 +19,7 @@ import {
 } from "../../map/model/geometry"
 import { bridgeHoles, subtractPolygon } from "../../map/model/clip"
 import { sameOutline } from "../../map/model/links"
+import { drawnEntities } from "../../map/model/rooms"
 import { type MapEntity, type Vec2 } from "../../map/model/types"
 import { type AssetSelection } from "../params"
 import {
@@ -359,14 +360,14 @@ export function screenAngle(d: Vec2): number {
   return (Math.atan2(d.y, -d.x) * 180) / Math.PI
 }
 
-/** Nearest wall segment to `p` on the level, within `maxDist` tiles. */
+/** Nearest wall segment to `p` on the level (furnished rooms' too), within `maxDist` tiles. */
 export function nearestWall(
   entities: readonly MapEntity[],
   p: Vec2,
   maxDist: number,
 ): { point: Vec2; angle: number } | null {
   let best: { point: Vec2; angle: number; d: number } | null = null
-  for (const e of entities) {
+  for (const e of drawnEntities(entities)) {
     if (e.toolId !== "wall" || !e.points) continue
     for (const [a, b] of segmentsOf(e.points, e.closed)) {
       const { point } = closestOnSegment(p, a, b)

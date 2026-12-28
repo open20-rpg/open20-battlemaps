@@ -150,6 +150,18 @@ export function updateEntity(id: string, patch: Partial<MapEntity>): void {
 }
 
 /**
+ * Put other entities in the place of existing ones (by id), at the same
+ * height in the drawing order; locked ones stay.
+ */
+export function replaceEntities(parts: ReadonlyMap<string, readonly MapEntity[]>): void {
+  if (parts.size === 0) return
+  edit((map) => ({
+    ...map,
+    entities: map.entities.flatMap((e) => (e.locked ? [e] : (parts.get(e.id) ?? [e]))),
+  }))
+}
+
+/**
  * Point every use of asset `from` at `to` (Replace Assets): in all entities,
  * or only in `entityIds`. One undo step. A repair, not an edit: locked
  * entities get it too (a missing asset would have no other fix).

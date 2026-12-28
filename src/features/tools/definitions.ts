@@ -27,6 +27,8 @@ import {
   LuMountainSnow,
   LuMousePointer2,
   LuRuler,
+  LuShuffle,
+  LuSofa,
   LuPaintBucket,
   LuRotateCcw,
   LuReplace,
@@ -356,6 +358,16 @@ export const TOOL_TREE: ToolNode[] = [
     nameKey: "tools.design",
     icon: LuDraftingCompass,
     children: [
+      tool("room", "tools.room", LuSofa, {
+        params: [
+          shape("rectangle"),
+          { kind: "roomRecipe", paramKey: "recipe", default: null },
+          { kind: "roomProps", paramKey: "props", default: {} },
+          button("shuffle", "tools.roomShuffle", LuShuffle),
+        ],
+        // The properties are the recipe's: another one starts from its own.
+        normalizeParams: (merged, patch) => ("recipe" in patch ? { ...merged, props: {} } : merged),
+      }),
       tool("build", "tools.build", LuHouse, {
         params: [
           shapeMode(),

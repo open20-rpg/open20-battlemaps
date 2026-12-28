@@ -106,7 +106,7 @@ export function clearPackReferences(packId: string): void {
 
 /** Every asset id an entity references (a single `asset`, or `{ assets }` selections). */
 export function entityAssetIds(entity: MapEntity): string[] {
-  const out: string[] = []
+  const out: string[] = (entity.children ?? []).flatMap(entityAssetIds)
   for (const value of Object.values(entity.params)) {
     if (typeof value === "string" && value.includes("|")) out.push(value)
     else if (

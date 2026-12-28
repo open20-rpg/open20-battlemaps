@@ -9,6 +9,7 @@ import {
   LuMountainSnow,
   LuPaintbrush,
   LuRoute,
+  LuSofa,
   LuTriangle,
   LuType,
 } from "react-icons/lu"
@@ -55,6 +56,7 @@ const kind = (
 
 export const SELECT_KINDS: SelectKind[] = [
   kind("objects", LuBox, ["object", "scatter"]),
+  kind("rooms", LuSofa, ["room"]),
   kind("walls", LuBrickWall, ["wall"]),
   kind("portals", LuDoorOpen, ["portal"]),
   // Floors are big and under everything else: off by default.

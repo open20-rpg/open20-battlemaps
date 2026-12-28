@@ -9,6 +9,7 @@
 //! - [`registry`]: persistent registry of installed packs & on-disk layout.
 //! - [`install`]: streaming extraction with progress events.
 //! - [`library`]: asset-browser search over installed packs.
+//! - [`recipes`]: furnished rooms' recipes, and measuring their sprites.
 //! - [`recolor`]: `recolor://` protocol and colorable-asset support.
 //! - [`tags`]: pack tag groups (Library "Tags" tab).
 //! - [`userpack`]: packs created in the app (import, edit, export).
@@ -23,6 +24,7 @@ mod format;
 mod install;
 mod library;
 mod optimize;
+mod recipes;
 mod recolor;
 mod registry;
 mod tags;
@@ -33,8 +35,8 @@ pub use commands::*;
 pub(crate) use compress::clear_temp as clear_optimize_temp;
 pub use library::LibraryState;
 pub use recolor::recolor_protocol;
-pub(crate) use userpack::clear_previews;
 pub(crate) use tags::prewarm as prewarm_tags;
+pub(crate) use userpack::clear_previews;
 
 use std::io;
 use std::path::Path;

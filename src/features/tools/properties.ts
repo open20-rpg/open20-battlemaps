@@ -3,7 +3,9 @@ import { DEFAULT_FONT } from "../fonts/catalog"
 import { DEFAULT_CUSTOM_COLOR } from "../../lib/colors"
 import { type AssetCategory } from "../../lib/categories"
 import { normalizeDegrees } from "../map/model/geometry"
+import { isRoom } from "../map/model/rooms"
 import { type MapEntity } from "../map/model/types"
+import { roomProperties } from "../rooms/properties"
 import {
   LIGHT_PRESETS,
   OBJECT_LAYER_VALUES,
@@ -249,13 +251,17 @@ export const ENTITY_PROPERTIES: Record<string, EntityProperty[]> = {
   ],
 }
 
+/** An entity's editable properties: its tool's, or for a room its recipe's own. */
+const propertiesOf = (e: MapEntity): EntityProperty[] =>
+  isRoom(e) ? roomProperties(e) : (ENTITY_PROPERTIES[e.toolId] ?? [])
+
 /**
  * The properties every entity in `entities` has (by key, in the first one's
  * order): what the Select tool can show for a multi-selection.
  */
 export function sharedProperties(entities: readonly MapEntity[]): EntityProperty[] {
   if (entities.length === 0) return []
-  const lists = entities.map((e) => ENTITY_PROPERTIES[e.toolId] ?? [])
+  const lists = entities.map(propertiesOf)
   // An asset browser shows one tool's category: only for a single kind of element.
   const oneTool = entities.every((e) => e.toolId === entities[0].toolId)
   return lists[0].filter(
@@ -277,7 +283,7 @@ export function propertyPatches(
   all: readonly MapEntity[] = entities,
 ): Map<string, Partial<MapEntity>> {
   const patches = new Map<string, Partial<MapEntity>>()
-  const propOf = (e: MapEntity) => ENTITY_PROPERTIES[e.toolId]?.find((p) => p.spec.paramKey === key)
+  const propOf = (e: MapEntity) => propertiesOf(e).find((p) => p.spec.paramKey === key)
   for (const e of entities) {
     const prop = propOf(e)
     if (!prop) continue
