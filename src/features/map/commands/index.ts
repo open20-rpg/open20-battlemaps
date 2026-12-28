@@ -45,7 +45,11 @@ export function createMap(
   height: number,
   buildingWear: BuildingWear = DEFAULT_BUILDING_WEAR,
 ): void {
-  const doc = createDocument(width, height, buildingWear)
+  startMap(createDocument(width, height, buildingWear))
+}
+
+/** Start on a document nobody has saved yet: a blank one, or a generated map. */
+export function startMap(doc: MapDocument): void {
   useMapStore.setState({ map: doc })
   // A fresh document starts with a clean history.
   useMapStore.temporal.getState().clear()

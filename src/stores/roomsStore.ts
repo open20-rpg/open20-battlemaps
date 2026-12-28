@@ -17,6 +17,8 @@ interface RoomsState {
   ensureLoaded: () => Promise<void>
   /** Measure what a recipe places, so {@link roomKit} can give it out. */
   prepare: (key: string) => Promise<void>
+  /** The same for sprites that aren't a recipe's, by asset id: {@link spriteBox} has them then. */
+  measure: (ids: readonly string[]) => Promise<void>
 }
 
 /** Sprite sizes by asset id (null: it doesn't exist). */
@@ -55,18 +57,28 @@ export const useRoomsStore = create<RoomsState>()((set, get) => ({
     if (!loaded || get().ready.has(key)) return
     const running = preparing.get(key)
     if (running) return running
-    const ids = recipeSpriteIds(loaded.recipe, loaded.packId).filter((id) => !boxes.has(id))
-    const work = withLoading(i18n.t("loading.loadingAssets"), async () => {
-      const found = ids.length > 0 ? await measureAssets(ids) : []
-      ids.forEach((id, i) => boxes.set(id, found[i]))
-      set((s) => ({ ready: new Set(s.ready).add(key) }))
-    }).finally(() => preparing.delete(key))
+    const work = get()
+      .measure(recipeSpriteIds(loaded.recipe, loaded.packId))
+      .then(() => set((s) => ({ ready: new Set(s.ready).add(key) })))
+      .finally(() => preparing.delete(key))
     preparing.set(key, work)
     return work
+  },
+
+  measure: async (wanted) => {
+    const ids = wanted.filter((id) => !boxes.has(id))
+    if (ids.length === 0) return
+    await withLoading(i18n.t("loading.loadingAssets"), async () => {
+      const found = await measureAssets(ids)
+      ids.forEach((id, i) => boxes.set(id, found[i]))
+    })
   },
 }))
 
 const boxOf = (id: string) => boxes.get(id) ?? undefined
+
+/** A sprite's size, once it's measured (undefined: it isn't, or there's no such sprite). */
+export const spriteBox = boxOf
 
 /** What a room of recipe `key` is laid out with; undefined until it's prepared (or if it's gone). */
 export function roomKit(key: string): RoomKit | undefined {

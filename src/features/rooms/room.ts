@@ -1,7 +1,7 @@
 import { flipEntity, newId, normalizeDegrees, transformEntity } from "../map/model/geometry"
 import { ROOM_TOOL } from "../map/model/rooms"
 import { type MapEntity, type Vec2 } from "../map/model/types"
-import { fillsShape, layoutRoom } from "./layout"
+import { fillsShape, layoutRoom, type FitOpening, type RoomFit } from "./layout"
 import { isRectangle } from "./outline"
 import { rectOf } from "./shapes"
 import { clampSize, type LoadedRecipe, type PropValues } from "./recipe"
@@ -29,6 +29,8 @@ export const seedOf = (room: MapEntity): number =>
   typeof room.params.seed === "number" ? room.params.seed : 1
 
 export const propsOf = (room: MapEntity): PropValues => (room.params.props as PropValues) ?? {}
+
+const fitOf = (room: MapEntity): RoomFit | undefined => room.params.fit as RoomFit | undefined
 
 const round = (n: number) => Math.round(n * 1e4) / 1e4
 const roundPoint = (p: Vec2): Vec2 => ({ x: round(p.x), y: round(p.y) })
@@ -83,6 +85,7 @@ function childrenOf(room: MapEntity, { loaded, boxOf }: RoomKit): MapEntity[] {
       outline: room.points?.map((p) => fromMap(room, p)),
       seed: seedOf(room),
       props: propsOf(room),
+      fit: fitOf(room),
       boxOf,
     })
   } catch (error) {
@@ -195,12 +198,44 @@ export function createRoomIn(
     layer: ROOM_LAYER,
     level: at.level,
     position: { x: 0, y: 0 },
-    rotation: 0,
+    rotation: at.rotation ?? 0,
     size: { w: 1, h: 1 },
     params: { recipe: kit.loaded.key, seed: at.seed, props: at.props ?? {} },
     children: [],
   }
   return reshapeRoom(start, points, kit)
+}
+
+/** A door or window for {@link createFittedRoom}, by its place on the map. */
+export type MapOpening = Omit<FitOpening, "u" | "v"> & { at: Vec2 }
+
+/**
+ * A room that's part of something larger (a dungeon, a tavern): with the
+ * outline `points`, its back turned `rotation` degrees, the doors it's given
+ * and the walls and floor of the place.
+ */
+export function createFittedRoom(
+  kit: RoomKit,
+  points: Vec2[],
+  at: Omit<Parameters<typeof createRoomIn>[2], "rotation"> & {
+    rotation?: number
+    openings: readonly MapOpening[]
+    wall?: string | false
+    floor?: string | false
+  },
+): MapEntity {
+  const empty: RoomKit = {
+    ...kit,
+    loaded: { ...kit.loaded, recipe: { ...kit.loaded.recipe, place: [] } },
+  }
+  const room = createRoomIn(empty, points, at)
+  const { w, h } = room.size ?? { w: 1, h: 1 }
+  const openings = at.openings.map(({ at: p, ...rest }) => {
+    const own = fromMap(room, p)
+    return { ...rest, u: round(own.x / w), v: round(own.y / h) }
+  })
+  const fit: RoomFit = { openings, wall: at.wall, floor: at.floor }
+  return furnish({ ...room, params: { ...room.params, fit } }, kit)
 }
 
 /**

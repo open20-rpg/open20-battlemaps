@@ -47,6 +47,8 @@ export interface Blocker {
    * things mind.
    */
   kind: "solid" | "clear" | "window"
+  /** The floor by a door the room was given: not even what a recipe puts at a set spot takes it. */
+  door?: boolean
   /** Whose it is: what's placed near it on purpose may use the room it keeps around. */
   of?: ItemSet
 }
@@ -601,7 +603,10 @@ export function runRule(
       // A spot written down is taken as is, if it's in the room at all at this
       // size; the middle of a zone, only if there's nothing in the way.
       const site = floor.zones.get("bounds") ?? zone
-      const ok = rule.at ? contains(site, setBox(a.set, at, 0)) : fits(floor, a, at, 0)
+      const box = setBox(a.set, at, 0)
+      const inTheWay = () =>
+        isSolid(rule) && floor.blockers.some((b) => b.door && boxesOverlap(box, b.box))
+      const ok = rule.at ? contains(site, box) && !inTheWay() : fits(floor, a, at, 0)
       if (ok) placed = [put(floor, a, at, 0)]
       break
     }

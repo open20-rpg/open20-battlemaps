@@ -1,4 +1,4 @@
-import { pointInPolygon } from "../map/model/geometry"
+import { closestOnSegment, dist, pointInPolygon, segmentsOf } from "../map/model/geometry"
 import { quickboxRoof } from "../map/render/roofGeometry"
 import { type MapEntity, type Vec2 } from "../map/model/types"
 import {
@@ -62,8 +62,32 @@ export interface LayoutInput {
   outline?: Vec2[]
   seed: number
   props?: PropValues
+  fit?: RoomFit
   /** Measures a sprite by its asset id. */
   boxOf: BoxOf
+}
+
+/** A door or window a room is given, in place of its recipe's own. */
+export interface FitOpening {
+  /** Where, as fractions of the room's box: it goes on the wall nearest to there. */
+  u: number
+  v: number
+  width: number
+  /** The portal's name; without one the wall is left to whoever is on the other side. */
+  item?: string
+  /** How deep to keep the floor free behind it (0 for windows). */
+  clear: number
+}
+
+/**
+ * What a room gives up to be part of a building or a dungeon: its doors are
+ * where its neighbours' are, and its walls and floor, the place's.
+ */
+export interface RoomFit {
+  openings?: FitOpening[]
+  /** A wall's name, or false for none (a cave's chamber). */
+  wall?: string | false
+  floor?: string | false
 }
 
 type NewEntity = Partial<MapEntity> & Pick<MapEntity, "id" | "toolId" | "layer" | "params">
@@ -366,7 +390,49 @@ function addOpenings(
       }
     }
   }
-  b.recipe.openings?.forEach((o, i) => open(s.settle(o), `o${i}`))
+  b.recipe.openings?.forEach((o, i) => {
+    // A room fitted among others has its doors given; only its own partitions' are left.
+    if (b.input.fit?.openings && !o.on) return
+    open(s.settle(o), `o${i}`)
+  })
+}
+
+/** The doors and windows given to a room, on the walls nearest to them. */
+function addFitted(b: RoomBuilder, floor: Floor, outline: Vec2[], openings: FitOpening[]) {
+  const { w, h } = b.input
+  openings.forEach((o, i) => {
+    const wanted = { x: o.u * w, y: o.v * h }
+    let best = { d: Infinity, p: wanted, n: { x: 0, y: 1 } }
+    for (const [from, to] of segmentsOf(outline, true)) {
+      const len = dist(from, to)
+      if (len < 1e-6) continue
+      const { point } = closestOnSegment(wanted, from, to)
+      const d = dist(point, wanted)
+      if (d < best.d - 1e-9) {
+        best = { d, p: point, n: { x: -(to.y - from.y) / len, y: (to.x - from.x) / len } }
+      }
+    }
+    const { p, n } = best
+    const rot = facing(n)
+    if (o.item) {
+      const asset = b.id("portal", o.item)
+      b.add({
+        id: `fit${i}`,
+        toolId: "portal",
+        layer: LAYER.portal,
+        position: p,
+        rotation: rot,
+        scale: 1,
+        params: { asset, blockLight: false, anchored: true, shadow: true },
+      })
+    }
+    const depth = o.clear > 0 ? o.clear : WINDOW_DEPTH
+    floor.blockers.push({
+      kind: o.clear > 0 ? "clear" : "window",
+      door: o.clear > 0,
+      box: { x: p.x + (n.x * depth) / 2, y: p.y + (n.y * depth) / 2, w: o.width, h: depth, rot },
+    })
+  })
 }
 
 function addGround(b: RoomBuilder, floor: Floor, whole: Rect, raw: GroundSpec, id: string) {
@@ -448,7 +514,13 @@ export function layoutRoom(input: LayoutInput): MapEntity[] {
   const main = mainRect(drawn)
   const outline = drawn.map(shifted({ x: -main.x, y: -main.y }))
   const back = shifted(main)
-  return layout({ ...input, w: main.w, h: main.h, outline }).map((e) => ({
+  const openings = input.fit?.openings?.map((o) => ({
+    ...o,
+    u: (o.u * input.w - main.x) / main.w,
+    v: (o.v * input.h - main.y) / main.h,
+  }))
+  const fit = input.fit && { ...input.fit, openings }
+  return layout({ ...input, w: main.w, h: main.h, outline, fit }).map((e) => ({
     ...e,
     position: back(e.position),
     points: e.points?.map(back),
@@ -461,14 +533,14 @@ export const fillsShape = ({ shape }: Recipe): boolean =>
 
 /** The same, in the frame of the rectangle the recipe works with. */
 function layout(input: LayoutInput): MapEntity[] {
-  const { recipe, w, h, outline } = input
+  const { recipe, w, h, outline, fit } = input
   const props = resolveProps(recipe, input.props)
   const s = createScope(recipe, { w, h }, props, seededRandom(input.seed))
   const b = new RoomBuilder(input, recipe, s)
   const whole: Rect = { x: 0, y: 0, w, h }
   const floor: Floor = { zones: new Map(), blockers: [], placed: new Map() }
 
-  const wallSpec = s.settle(recipe.wall)
+  const wallSpec = fit?.wall ?? s.settle(recipe.wall)
   const inset = wallSpec ? s.num(recipe.wallInset, WALL_INSET) : 0
   const shape = s.settle(recipe.shape)
   // A building on grounds of its own keeps its shape: the outline is the grounds'.
@@ -483,7 +555,7 @@ function layout(input: LayoutInput): MapEntity[] {
   // What nothing may leave: the walls or, for a building on grounds of its own, the grounds.
   floor.zones.set("bounds", room && !shape?.rect ? room : site)
 
-  const floorSpec = s.settle(recipe.floor)
+  const floorSpec = fit?.floor ?? s.settle(recipe.floor)
   if (room && floorSpec) b.floor("floor", room.outline, floorSpec)
   for (const raw of recipe.zones ?? []) {
     const zone = s.settle(raw)
@@ -538,6 +610,7 @@ function layout(input: LayoutInput): MapEntity[] {
     })
     b.wall(`p${i}`, points, false, asset, p.color ?? wallColor)
   })
+  if (fit?.openings) addFitted(b, floor, (room ?? site).outline, fit.openings)
   addOpenings(b, floor, room, partitions)
   addRoofs(b, room, whole)
 
