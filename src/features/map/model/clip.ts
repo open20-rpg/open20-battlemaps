@@ -7,7 +7,14 @@ export interface PolygonWithHoles {
   holes: Vec2[][]
 }
 
-const toRing = (points: readonly Vec2[]): Ring => points.map((p) => [p.x, p.y])
+/**
+ * Points for the clipper, on a grid far finer than anyone sees. Turning a
+ * shape leaves edges a hair (1e-15) off each other, and the clipper fails on
+ * those: "Unable to complete output ring".
+ */
+const GRID = 2 ** 16
+const snap = (n: number) => Math.round(n * GRID) / GRID
+const toRing = (points: readonly Vec2[]): Ring => points.map((p) => [snap(p.x), snap(p.y)])
 
 /** A clipper ring as points, without the closing repeat of the first one. */
 function fromRing(ring: Ring): Vec2[] {

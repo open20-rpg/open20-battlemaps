@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { bridgeHoles, subtractPolygon } from "./clip"
+import { bridgeHoles, intersectPolygon, subtractPolygon } from "./clip"
 import { pointInPolygon, rectPolygon } from "./geometry"
 
 const square = (x: number, y: number, size: number) =>
@@ -25,5 +25,19 @@ describe("polygon subtraction", () => {
     expect(pointInPolygon({ x: 0.5, y: 2 }, keyhole)).toBe(true)
     expect(pointInPolygon({ x: 2, y: 2 }, keyhole)).toBe(false)
     expect(pointInPolygon({ x: 3.5, y: 3.5 }, keyhole)).toBe(true)
+  })
+})
+
+describe("polygon intersection", () => {
+  it("copes with the hair-off corners a turned shape is left with", () => {
+    const turned = [
+      { x: 4.440892098500626e-16, y: -1.7763568394002505e-15 },
+      { x: 7, y: 0 },
+      { x: 6.999999999999998, y: 10 },
+      { x: 0, y: 10 },
+    ]
+    const [shared] = intersectPolygon(turned, rectPolygon({ x: 0, y: 5.8 }, { x: 7, y: 10 }))
+    expect(shared).toHaveLength(4)
+    expect(Math.min(...shared.map((p) => p.y))).toBeCloseTo(5.8, 4)
   })
 })
